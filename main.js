@@ -1,9 +1,20 @@
 document.addEventListener('DOMContentLoaded', () => {
     // --- COOKIE CONSENT & ADSENSE LOGIC START ---
-    const cookieBanner = document.getElementById('cookie-banner');
-    const acceptBtn = document.getElementById('accept-cookies');
-    const declineBtn = document.getElementById('decline-cookies');
+    let cookieBanner = document.getElementById('cookie-banner');
     const consent = localStorage.getItem('cookieConsent');
+
+    function updateGtagConsent(granted) {
+        const val = granted ? 'granted' : 'denied';
+        window.dataLayer = window.dataLayer || [];
+        if (typeof window.gtag === 'function') {
+            window.gtag('consent', 'update', {
+                ad_storage: val,
+                ad_user_data: val,
+                ad_personalization: val,
+                analytics_storage: val
+            });
+        }
+    }
 
     // Function to load AdSense dynamically
     function loadAdSense() {
@@ -17,26 +28,45 @@ document.addEventListener('DOMContentLoaded', () => {
         document.head.appendChild(script);
     }
 
-    if (cookieBanner && acceptBtn && declineBtn) {
-        if (consent === 'accepted') {
-            // User previously accepted, load ads immediately
-            loadAdSense();
-        } else if (consent === 'declined') {
-            // User previously declined, do nothing (ads won't load)
-        } else {
-            // No preference set, show banner
-            cookieBanner.style.display = 'flex';
-        }
+    if (!cookieBanner && !consent && document.body) {
+        cookieBanner = document.createElement('div');
+        cookieBanner.id = 'cookie-banner';
+        cookieBanner.className = 'cookie-banner';
+        cookieBanner.setAttribute('role', 'region');
+        cookieBanner.setAttribute('aria-label', 'Cookie consent');
+        cookieBanner.innerHTML =
+            '<p>We use cookies to analyze traffic and serve personalized ads. By clicking "Accept," you consent to our use of cookies. Read our <a href="/privacy-policy">Privacy Policy</a>.</p>' +
+            '<div class="cookie-buttons">' +
+            '<button type="button" id="decline-cookies" class="cookie-btn decline">Decline</button>' +
+            '<button type="button" id="accept-cookies" class="cookie-btn accept">Accept</button>' +
+            '</div>';
+        document.body.appendChild(cookieBanner);
+    }
 
+    const acceptBtn = document.getElementById('accept-cookies');
+    const declineBtn = document.getElementById('decline-cookies');
+
+    if (consent === 'accepted') {
+        updateGtagConsent(true);
+        loadAdSense();
+    } else if (consent === 'declined') {
+        updateGtagConsent(false);
+    } else if (cookieBanner) {
+        cookieBanner.style.display = 'flex';
+    }
+
+    if (cookieBanner && acceptBtn && declineBtn) {
         acceptBtn.addEventListener('click', () => {
             localStorage.setItem('cookieConsent', 'accepted');
             cookieBanner.style.display = 'none';
+            updateGtagConsent(true);
             loadAdSense();
         });
 
         declineBtn.addEventListener('click', () => {
             localStorage.setItem('cookieConsent', 'declined');
             cookieBanner.style.display = 'none';
+            updateGtagConsent(false);
         });
     }
     // --- COOKIE CONSENT & ADSENSE LOGIC END ---
@@ -46,9 +76,12 @@ document.addEventListener('DOMContentLoaded', () => {
     const body = document.body;
     const currentTheme = localStorage.getItem('theme');
 
-    if (currentTheme) {
-        body.classList.add(currentTheme);
-        if (themeSwitch && currentTheme === 'dark-mode') themeSwitch.checked = true;
+    if (currentTheme === 'dark-mode' || currentTheme === 'dark') {
+        body.classList.add('dark-mode');
+        if (themeSwitch) themeSwitch.checked = true;
+    } else if (currentTheme === 'light-mode' || currentTheme === 'light') {
+        body.classList.remove('dark-mode');
+        if (themeSwitch) themeSwitch.checked = false;
     }
 
     if (themeSwitch) {
@@ -350,4 +383,314 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         window.print();
     };
+})();
+
+// --- GLOBAL NON-BLOCKING TOAST & QUICK SEARCH (Ctrl+K) ---
+(function () {
+    let toastStack = null;
+    window.showSiteToast = function (msg, kind) {
+        if (!document.body) return;
+        if (!toastStack) {
+            toastStack = document.createElement('div');
+            toastStack.className = 'dc-toast-stack';
+            toastStack.setAttribute('aria-live', 'polite');
+            document.body.appendChild(toastStack);
+        }
+        const el = document.createElement('div');
+        el.className = 'dc-toast' + (kind === 'warn' ? ' dc-toast-warn' : '');
+        el.setAttribute('role', 'alert');
+        const textSpan = document.createElement('span');
+        textSpan.textContent = String(msg || '');
+        const closeBtn = document.createElement('button');
+        closeBtn.type = 'button';
+        closeBtn.className = 'dc-toast-close';
+        closeBtn.setAttribute('aria-label', 'Close notification');
+        closeBtn.textContent = '×';
+        closeBtn.addEventListener('click', () => el.remove());
+        el.appendChild(textSpan);
+        el.appendChild(closeBtn);
+        toastStack.appendChild(el);
+        setTimeout(() => {
+            if (el.parentNode) el.remove();
+        }, 5500);
+    };
+
+    window.alert = function (msg) {
+        if (document.body) {
+            window.showSiteToast(msg, 'warn');
+        }
+    };
+
+    function ensureToolsDb(cb) {
+        if (Array.isArray(window.TOOLS_DB) && window.TOOLS_DB.length) {
+            cb(window.TOOLS_DB);
+            return;
+        }
+        if (document.querySelector('script[data-dc-tools-db]')) {
+            const check = setInterval(() => {
+                if (Array.isArray(window.TOOLS_DB)) {
+                    clearInterval(check);
+                    cb(window.TOOLS_DB);
+                }
+            }, 50);
+            return;
+        }
+        const s = document.createElement('script');
+        s.src = '/tools_db.js?v=20261128';
+        s.setAttribute('data-dc-tools-db', '1');
+        s.onload = () => cb(window.TOOLS_DB || []);
+        s.onerror = () => cb([]);
+        document.head.appendChild(s);
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        const navMenu = document.querySelector('header .nav-menu, header .navbar');
+        const themeToggle = document.querySelector('header .theme-toggle');
+        if (navMenu && !document.querySelector('.dc-search-trigger')) {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'dc-search-trigger';
+            btn.setAttribute('aria-label', 'Search engineering calculators (Ctrl+K)');
+            btn.innerHTML = '<i class="fas fa-search"></i><span>Search</span><kbd>Ctrl K</kbd>';
+            if (themeToggle && themeToggle.parentNode) {
+                themeToggle.parentNode.insertBefore(btn, themeToggle);
+            } else {
+                navMenu.appendChild(btn);
+            }
+            btn.addEventListener('click', openSearchModal);
+        }
+
+        let modal = null;
+        let input = null;
+        let list = null;
+        let activeIdx = 0;
+        let currentItems = [];
+
+        function buildModal() {
+            modal = document.createElement('div');
+            modal.className = 'dc-search-modal';
+            modal.setAttribute('role', 'dialog');
+            modal.setAttribute('aria-modal', 'true');
+            modal.setAttribute('aria-label', 'Search Engineering Calculators');
+            modal.innerHTML = `
+                <div class="dc-search-dialog">
+                    <div class="dc-search-head">
+                        <i class="fas fa-search"></i>
+                        <input type="text" class="dc-search-input" placeholder="Search 170+ calculators (e.g. pump head, cable sizing, valve cv)..." autocomplete="off">
+                        <button type="button" class="dc-search-close">ESC</button>
+                    </div>
+                    <div class="dc-search-list"></div>
+                </div>
+            `;
+            document.body.appendChild(modal);
+            input = modal.querySelector('.dc-search-input');
+            list = modal.querySelector('.dc-search-list');
+            modal.querySelector('.dc-search-close').addEventListener('click', closeSearchModal);
+            modal.addEventListener('click', (e) => {
+                if (e.target === modal) closeSearchModal();
+            });
+            input.addEventListener('input', () => renderResults(input.value));
+            input.addEventListener('keydown', (e) => {
+                if (e.key === 'ArrowDown') {
+                    e.preventDefault();
+                    if (currentItems.length) {
+                        activeIdx = (activeIdx + 1) % currentItems.length;
+                        highlightItem();
+                    }
+                } else if (e.key === 'ArrowUp') {
+                    e.preventDefault();
+                    if (currentItems.length) {
+                        activeIdx = (activeIdx - 1 + currentItems.length) % currentItems.length;
+                        highlightItem();
+                    }
+                } else if (e.key === 'Enter' && currentItems[activeIdx]) {
+                    e.preventDefault();
+                    window.location.href = '/' + currentItems[activeIdx].href.replace(/^\//, '');
+                } else if (e.key === 'Escape') {
+                    closeSearchModal();
+                }
+            });
+        }
+
+        function highlightItem() {
+            if (!list) return;
+            const els = list.querySelectorAll('.dc-search-item');
+            els.forEach((el, idx) => el.classList.toggle('active', idx === activeIdx));
+            if (els[activeIdx]) els[activeIdx].scrollIntoView({ block: 'nearest' });
+        }
+
+        function renderResults(q) {
+            if (!list) return;
+            ensureToolsDb((tools) => {
+                const term = String(q || '').toLowerCase().trim();
+                const matches = term
+                    ? tools.filter(t => t.name.toLowerCase().includes(term) || t.href.toLowerCase().includes(term) || (t.category || '').toLowerCase().includes(term)).slice(0, 20)
+                    : tools.slice(0, 12);
+                currentItems = matches;
+                activeIdx = 0;
+                list.innerHTML = '';
+                if (!matches.length) {
+                    const empty = document.createElement('div');
+                    empty.className = 'dc-search-empty';
+                    empty.textContent = 'No matching calculators found.';
+                    list.appendChild(empty);
+                    return;
+                }
+                matches.forEach((t, idx) => {
+                    const a = document.createElement('a');
+                    a.className = 'dc-search-item' + (idx === 0 ? ' active' : '');
+                    a.href = '/' + t.href.replace(/^\//, '');
+                    a.innerHTML = `<span class="dc-search-item-main"><i class="${t.icon || 'fas fa-calculator'}"></i><span></span></span><span class="dc-search-item-cat"></span>`;
+                    a.querySelector('.dc-search-item-main span').textContent = t.name;
+                    a.querySelector('.dc-search-item-cat').textContent = t.category || 'tool';
+                    list.appendChild(a);
+                });
+            });
+        }
+
+        function openSearchModal() {
+            if (!modal) buildModal();
+            modal.classList.add('open');
+            input.value = '';
+            renderResults('');
+            setTimeout(() => input.focus(), 20);
+        }
+
+        function closeSearchModal() {
+            if (modal) modal.classList.remove('open');
+        }
+
+        document.addEventListener('keydown', (e) => {
+            if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+                e.preventDefault();
+                if (modal && modal.classList.contains('open')) closeSearchModal();
+                else openSearchModal();
+            } else if (e.key === 'Escape' && modal && modal.classList.contains('open')) {
+                closeSearchModal();
+            }
+        });
+    });
+})();
+
+// --- UNIVERSAL EXPORT TOOLBAR & SHAREABLE CALCULATION LINK ---
+(function () {
+    function collectInputState() {
+        const scope = document.querySelector('main') || document.body;
+        const state = {};
+        scope.querySelectorAll('input[id], select[id], textarea[id]').forEach(el => {
+            const id = el.id;
+            if (!id || id === 'toolSearch' || id === 'theme-switch') return;
+            const type = (el.type || '').toLowerCase();
+            if (type === 'button' || type === 'submit' || type === 'reset' || type === 'password' || type === 'file') return;
+            if (type === 'checkbox' || type === 'radio') {
+                state[id] = Boolean(el.checked);
+            } else {
+                state[id] = el.value;
+            }
+        });
+        return state;
+    }
+
+    function encodeStateBase64(obj) {
+        const json = JSON.stringify(obj);
+        const bytes = new TextEncoder().encode(json);
+        let bin = '';
+        bytes.forEach(b => { bin += String.fromCharCode(b); });
+        return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    }
+
+    function decodeStateBase64(b64url) {
+        const b64 = b64url.replace(/-/g, '+').replace(/_/g, '/');
+        const bin = atob(b64);
+        const bytes = Uint8Array.from(bin, ch => ch.charCodeAt(0));
+        return JSON.parse(new TextDecoder().decode(bytes));
+    }
+
+    window.copyShareableCalculationLink = function () {
+        try {
+            const state = collectInputState();
+            const url = new URL(window.location.href);
+            url.searchParams.set('dc_state', encodeStateBase64(state));
+            const finalUrl = url.toString();
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(finalUrl).then(() => {
+                    if (window.showSiteToast) window.showSiteToast('Shareable calculation link copied to clipboard.');
+                }).catch(() => fallbackCopy(finalUrl));
+            } else {
+                fallbackCopy(finalUrl);
+            }
+        } catch (err) {
+            if (window.showSiteToast) window.showSiteToast('Could not generate share link for this page.', 'warn');
+        }
+    };
+
+    function fallbackCopy(text) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+            document.execCommand('copy');
+            if (window.showSiteToast) window.showSiteToast('Shareable calculation link copied to clipboard.');
+        } catch (_) {
+            if (window.showSiteToast) window.showSiteToast('Copy failed. Please copy the URL from your address bar.', 'warn');
+        }
+        document.body.removeChild(ta);
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        // 1. Restore calculation inputs if dc_state query param is present
+        try {
+            const params = new URLSearchParams(window.location.search);
+            const rawState = params.get('dc_state');
+            if (rawState) {
+                const state = decodeStateBase64(rawState);
+                Object.keys(state).forEach(id => {
+                    const el = document.getElementById(id);
+                    if (!el) return;
+                    const type = (el.type || '').toLowerCase();
+                    if (type === 'checkbox' || type === 'radio') {
+                        el.checked = Boolean(state[id]);
+                    } else {
+                        el.value = state[id];
+                    }
+                    el.dispatchEvent(new Event('change', { bubbles: true }));
+                    el.dispatchEvent(new Event('input', { bubbles: true }));
+                });
+                if (window.showSiteToast) window.showSiteToast('Shared calculation inputs loaded.');
+            }
+        } catch (_) {}
+
+        // 2. Append Copy Share Link to existing export bars or inject full bar into result containers
+        const existingBar = document.querySelector('.export-actions-bar, .export-buttons');
+        if (existingBar) {
+            if (!existingBar.querySelector('.btn-share-link')) {
+                const shareBtn = document.createElement('button');
+                shareBtn.type = 'button';
+                shareBtn.className = 'btn-share-link';
+                shareBtn.innerHTML = '<i class="fas fa-link"></i> Copy Share Link';
+                shareBtn.addEventListener('click', window.copyShareableCalculationLink);
+                existingBar.appendChild(shareBtn);
+            }
+            return;
+        }
+
+        const resultRoot = document.querySelector('#result-container, #results-section, .result-container, #results-card');
+        if (resultRoot && !resultRoot.querySelector('.export-actions-bar')) {
+            const bar = document.createElement('div');
+            bar.className = 'export-actions-bar';
+            bar.innerHTML =
+                '<button type="button" class="btn-export-csv" onclick="exportCalculationToCSV()"><i class="fas fa-file-csv"></i> Export CSV / Excel</button>' +
+                '<button type="button" class="btn-print-sheet" onclick="printCalculationReport()"><i class="fas fa-print"></i> Print Official Sheet</button>' +
+                '<button type="button" class="btn-share-link" onclick="copyShareableCalculationLink()"><i class="fas fa-link"></i> Copy Share Link</button>';
+            const firstHeading = resultRoot.querySelector('h2, h3');
+            if (firstHeading && firstHeading.parentNode === resultRoot) {
+                firstHeading.insertAdjacentElement('afterend', bar);
+            } else {
+                resultRoot.insertAdjacentElement('afterbegin', bar);
+            }
+        }
+    });
 })();
