@@ -16,16 +16,10 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    // Function to load AdSense dynamically
+    // Function to load AdSense dynamically (currently inactive under Option B)
     function loadAdSense() {
-        if (document.querySelector('script[src*="pagead2.googlesyndication.com/pagead/js/adsbygoogle.js"]')) {
-            return;
-        }
-        const script = document.createElement('script');
-        script.src = "https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-5936527763614780";
-        script.async = true;
-        script.crossOrigin = "anonymous";
-        document.head.appendChild(script);
+        // Google AdSense (ca-pub-5936527763614780) is currently inactive for Core Web Vitals.
+        return;
     }
 
     if (!cookieBanner && !consent && document.body) {
@@ -35,7 +29,7 @@ document.addEventListener('DOMContentLoaded', () => {
         cookieBanner.setAttribute('role', 'region');
         cookieBanner.setAttribute('aria-label', 'Cookie consent');
         cookieBanner.innerHTML =
-            '<p>We use cookies to analyze traffic and serve personalized ads. By clicking "Accept," you consent to our use of cookies. Read our <a href="/privacy-policy">Privacy Policy</a>.</p>' +
+            '<p>We use cookies to analyze traffic and improve site experience. By clicking "Accept," you consent to our use of cookies. Read our <a href="/privacy-policy">Privacy Policy</a>.</p>' +
             '<div class="cookie-buttons">' +
             '<button type="button" id="decline-cookies" class="cookie-btn decline">Decline</button>' +
             '<button type="button" id="accept-cookies" class="cookie-btn accept">Accept</button>' +
