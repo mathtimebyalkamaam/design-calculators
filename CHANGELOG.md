@@ -169,3 +169,8 @@
 
 ### Changed
 - Guarded `window.MathJax.typeset()` in [`storage-tank-volume.html`](storage-tank-volume.html) to prevent an uncaught `TypeError` when MathJax is absent.
+
+## [AdSense Option B - Temporary Removal for Core Web Vitals] - 2026-12-20 (Branch: `phase-1a-standards-ip-governance`)
+### Changed
+- Removed `<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-5936527763614780" crossorigin="anonymous"></script>` from `205` HTML pages (zero inline `<ins class="adsbygoogle">` blocks existed; `ads.txt` preserved for future re-activation).
+- Updated [`privacy-policy.html`](privacy-policy.html) to reflect that Google AdSense (`ca-pub-5936527763614780`) is currently inactive on the site.
