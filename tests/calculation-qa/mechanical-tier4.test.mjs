@@ -37,6 +37,36 @@ describe('Phase 4L: Final 18 Mechanical Calculators Regression Suite', () => {
     calc.close();
   });
 
+  it('3b. nozzle-reinforcement.html: t_r uses seamless E=1.0 when on welded seam (E1=0.85) and A41 counts both weld sides', async () => {
+    const calc = boot('nozzle-reinforcement.html');
+    calc.selectOption('#opening-location', 'seam');
+    calc.setInput('#joint-efficiency-shell', 0.85);
+    calc.click('#calculate-nozzle-btn');
+    await new Promise(r => setTimeout(r, 300));
+    const txt = calc.getText('#result-container');
+    const P = parseFloat(calc.document.getElementById('design-pressure').value);
+    const ID_v = parseFloat(calc.document.getElementById('vessel-id').value);
+    const CA_v = parseFloat(calc.document.getElementById('corrosion-allowance-vessel').value);
+    const S = parseFloat(calc.document.getElementById('shell-material-allowable-stress').value);
+    const OD_n = parseFloat(calc.document.getElementById('nozzle-od').value);
+    const t_n_nom = parseFloat(calc.document.getElementById('nozzle-thickness-nom').value);
+    const CA_n = parseFloat(calc.document.getElementById('corrosion-allowance-nozzle').value);
+    const S_n = parseFloat(calc.document.getElementById('nozzle-material-allowable-stress').value);
+    const F = parseFloat(calc.document.getElementById('correction-factor-f').value);
+    const Wo = parseFloat(calc.document.getElementById('weld-leg-outer').value);
+    const R_corr = ID_v / 2 + CA_v;
+    const t_r_expected = (P * R_corr) / (S - 0.6 * P);
+    const t_n = t_n_nom - CA_n;
+    const d = OD_n - 2 * t_n;
+    const fr1 = Math.min(1.0, S_n / S);
+    const A_req_expected = d * t_r_expected * F + 2 * t_n * t_r_expected * F * (1 - fr1);
+    const A41_expected = (Wo ** 2) * fr1;
+    assert.ok(txt.includes(t_r_expected.toFixed(3)), `Expected seamless t_r=${t_r_expected.toFixed(3)} in output`);
+    assert.ok(txt.includes(A_req_expected.toFixed(3)), `Expected A_req=${A_req_expected.toFixed(3)} in output`);
+    assert.ok(txt.includes(A41_expected.toFixed(3)), `Expected two-sided A41=${A41_expected.toFixed(3)} in output`);
+    calc.close();
+  });
+
   it('4. nptbspthreadcalculator.html: thread lookup runs cleanly without NaN/Infinity', async () => {
     const calc = boot('nptbspthreadcalculator.html');
     calc.click('button[onclick="calcThread()"]');
