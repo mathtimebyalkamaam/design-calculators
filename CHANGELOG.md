@@ -147,3 +147,7 @@
 
 ### Changed
 - Guarded `Chart.register(ChartDataLabels)` in [`pcbtrace.html`](pcbtrace.html) with `typeof ChartDataLabels !== 'undefined'` to prevent an uncaught `ReferenceError` when the CDN plugin is absent.
+
+## [Phase 4I - Instrumentation Tier-3 Regression Suite] - 2026-12-20 (Branch: `phase-1a-standards-ip-governance`)
+### Added
+- Created [`tests/calculation-qa/instrumentation-tier3.test.mjs`](tests/calculation-qa/instrumentation-tier3.test.mjs) covering 15 Instrumentation calculators (`impulse-pressure-drop.html`, `impulselinefreezing.html`, `instrument-range.html`, `junctionbox.html`, `loop-impedance.html`, `measurement.html`, `ph-temp-comp.html`, `plc-pid-jitter-impact.html`, `plcscantime.html`, `power-supply-load.html`, `pressuretransmitteroverrange.html`, `profibus.html`, `rtdexcitationcurrentselection.html`, `rtdselfheating.html`, `sealfluidzeroshift.html`); all 15 tests pass (`15 passed, 0 failed`).
