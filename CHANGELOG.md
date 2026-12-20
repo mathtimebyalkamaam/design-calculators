@@ -135,3 +135,8 @@
 ## [Task A (Phase 4F) - Mechanical Tier-2 Regression Suite] - 2026-12-20 (Branch: `phase-1a-standards-ip-governance`)
 ### Added
 - Created [`tests/calculation-qa/mechanical-tier2.test.mjs`](tests/calculation-qa/mechanical-tier2.test.mjs) covering 10 Mechanical Tier-2 calculators (`aircompressorfad.html`, `allowable-stress-safety-factor.html`, `beam-deflection.html`, `bearinglife.html`, `belt-pulley.html`, `bernoulli-equation.html`, `bolt-torque.html`, `chiller-capacity.html`, `conduction-convection-radiation.html`, `cooling-tower-sizing.html`); all 10 tests pass (`10 passed, 0 failed`).
+
+## [Phase 4G - Electrical Tier-3 Regression Suite] - 2026-12-20 (Branch: `phase-1a-standards-ip-governance`)
+### Added
+- Created [`tests/calculation-qa/electrical-tier3.test.mjs`](tests/calculation-qa/electrical-tier3.test.mjs) covering 10 Electrical Tier-3 calculators (`batterylife.html`, `comm-cable-loss.html`, `earthingfaultsimulator.html`, `equipment-relay.html`, `hvac-sizing.html`, `lcresonancecalculator.html`, `lighting-calulator.html`, `motor-efficiency.html`, `electricalresidentialload.html`, `insulationresistance.html`); all 10 tests pass (`10 passed, 0 failed`).
+- Enhanced `MockChart` in [`tests/calculation-qa/harness.mjs`](tests/calculation-qa/harness.mjs) with default `data.datasets` arrays.

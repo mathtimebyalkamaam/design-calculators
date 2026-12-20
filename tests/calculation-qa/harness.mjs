@@ -23,7 +23,9 @@ export function loadCalculator(htmlFile) {
     beforeParse(window) {
       window.MathJax = { typesetPromise: () => Promise.resolve() };
       window.Chart = class MockChart {
-        constructor() {}
+        constructor() {
+          this.data = { labels: [], datasets: [{ data: [] }, { data: [] }, { data: [] }] };
+        }
         destroy() {}
         update() {}
       };
