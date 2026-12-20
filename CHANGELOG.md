@@ -140,3 +140,10 @@
 ### Added
 - Created [`tests/calculation-qa/electrical-tier3.test.mjs`](tests/calculation-qa/electrical-tier3.test.mjs) covering 10 Electrical Tier-3 calculators (`batterylife.html`, `comm-cable-loss.html`, `earthingfaultsimulator.html`, `equipment-relay.html`, `hvac-sizing.html`, `lcresonancecalculator.html`, `lighting-calulator.html`, `motor-efficiency.html`, `electricalresidentialload.html`, `insulationresistance.html`); all 10 tests pass (`10 passed, 0 failed`).
 - Enhanced `MockChart` in [`tests/calculation-qa/harness.mjs`](tests/calculation-qa/harness.mjs) with default `data.datasets` arrays.
+
+## [Phase 4H - Remaining Electrical Calculators Regression Suite] - 2026-12-20 (Branch: `phase-1a-standards-ip-governance`)
+### Added
+- Created [`tests/calculation-qa/electrical-tier4.test.mjs`](tests/calculation-qa/electrical-tier4.test.mjs) covering 13 remaining Electrical calculators (`neutral-earth-fault-current.html`, `pcbtrace.html`, `powertriangletool.html`, `skindepth.html`, `solarcable.html`, `solarpvarray.html`, `symmetricalcomponents.html`, `systemxrcalculator.html`, `transformerinrush.html`, `transmissionline.html`, `unit-converter.html`, `vfd-selection.html`, `industriallighting.html`); all 13 tests pass (`13 passed, 0 failed`).
+
+### Changed
+- Guarded `Chart.register(ChartDataLabels)` in [`pcbtrace.html`](pcbtrace.html) with `typeof ChartDataLabels !== 'undefined'` to prevent an uncaught `ReferenceError` when the CDN plugin is absent.
