@@ -127,3 +127,7 @@
 
 ### Changed
 - Guarded `Chart.register(ChartDataLabels)` in [`batterycharging.html`](batterycharging.html) with `typeof ChartDataLabels !== 'undefined'` to prevent an uncaught `ReferenceError` when the CDN plugin is absent.
+
+## [Task A (Phase 4E) - Instrumentation Tier-2 Regression Suite] - 2026-12-20 (Branch: `phase-1a-standards-ip-governance`)
+### Added
+- Created [`tests/calculation-qa/instrumentation-tier2.test.mjs`](tests/calculation-qa/instrumentation-tier2.test.mjs) covering 10 Instrumentation Tier-2 calculators (`adc-resolution.html`, `baud-rate.html`, `capacitance-level.html`, `capillarylengthtemperatureerror.html`, `controlvalveactuator.html`, `controlvalveleakage.html`, `flowprofiledistortioncalculator.html`, `folink.html`, `hartdevices.html`, `hydrostatic-level.html`); all 10 tests pass (`10 passed, 0 failed`).
