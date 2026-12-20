@@ -92,3 +92,23 @@
 - Fixed `TR-01` division-by-zero guard in [`batterychargersizing.html`](batterychargersizing.html) (`sysVoltage`, `rechargeTime`, `batCells`, `batAh` `> 0`; loads `>= 0`).
 - Fixed `TR-03` unpinned CDNs in [`wirelesshart.html`](wirelesshart.html) (`vis-network@9.1.9`) and [`bearinglife.html`](bearinglife.html), [`belt-pulley.html`](belt-pulley.html), [`boiler-efficiency.html`](boiler-efficiency.html), [`bolt-torque.html`](bolt-torque.html), [`chiller-capacity.html`](chiller-capacity.html) (`mermaid@10.9.1` + `typeof mermaid !== 'undefined'` guard).
 - Guarded `window.MathJax.typesetPromise` / `typeset` calls in [`controlvalveleakage.html`](controlvalveleakage.html), [`plcscantime.html`](plcscantime.html), [`controlvalveactuator.html`](controlvalveactuator.html), [`frictionfactortool.html`](frictionfactortool.html), [`heat-loss-pipes.html`](heat-loss-pipes.html), and [`openchannelflow.html`](openchannelflow.html).
+
+## [Phase 4A - Core Electrical Deep Equation Regression Suite] - 2026-12-20 (Branch: `phase-1a-standards-ip-governance`)
+### Added
+- Created [`tests/calculation-qa/electrical-core.test.mjs`](tests/calculation-qa/electrical-core.test.mjs) covering 10 Core Electrical calculators (`cable-sizing.html`, `voltage-drop.html`, `short-circuit.html`, `transformer-calculator.html`, `grounding.html`, `power-factor.html`, `ups-sizing.html`, `motor-starting.html`, `busbarampacity.html`, `conduit-fill.html`); all 10 tests pass (`10 passed, 0 failed`).
+
+## [Phase 4B - Core Instrumentation Deep Equation Regression Suite] - 2026-12-20 (Branch: `phase-1a-standards-ip-governance`)
+### Added
+- Created [`tests/calculation-qa/instrumentation-core.test.mjs`](tests/calculation-qa/instrumentation-core.test.mjs) covering 10 Core Instrumentation calculators (`valve-cv.html`, `controlvalveauthority.html`, `controlvalvenoise.html`, `dp-flow-conversion.html`, `dp-level.html`, `rtd-lead-comp.html`, `pid-tuning.html`, `intrinsic-safety.html`, `thermowell-wake.html`, `gascompressibility.html`); all 10 tests pass (`10 passed, 0 failed`).
+
+### Changed
+- Guarded unguarded `MathJax.typeset()` / `window.MathJax.typeset()` calls in [`controlvalveauthority.html`](controlvalveauthority.html) and [`controlvalvenoise.html`](controlvalvenoise.html) to prevent uncaught `TypeError` when MathJax is absent.
+
+## [Phase 4C - Core Mechanical Deep Equation Regression Suite] - 2026-12-20 (Branch: `phase-1a-standards-ip-governance`)
+### Added
+- Created [`tests/calculation-qa/mechanical-core.test.mjs`](tests/calculation-qa/mechanical-core.test.mjs) covering 10 Core Mechanical calculators (`pump-head.html`, `pump-power.html`, `darcy-weisbach.html`, `pipe-flow.html`, `air-flow-duct.html`, `heat-exchanger.html`, `asme-vessel.html`, `compressor-power.html`, `boiler-efficiency.html`, `psychrometric.html`); all 10 tests pass (`10 passed, 0 failed`).
+
+## [Phase 5 - CDN & PDF Library Standardization] - 2026-12-20 (Branch: `phase-1a-standards-ip-governance`)
+### Changed
+- Standardized all `15` legacy `jspdf-autotable` (`3.5.23`, `3.5.28`, `3.5.29`) script URLs to `https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.3/jspdf.plugin.autotable.min.js` (`116/116` PDF-enabled calculators now uniform).
+- Verified all `14` QA test suites (`88` tests: `85 passed, 0 failed, 3 skipped REVIEW REQUIRED`).
