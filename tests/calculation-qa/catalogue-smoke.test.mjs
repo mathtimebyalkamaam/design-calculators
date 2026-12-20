@@ -8,9 +8,8 @@ const require = createRequire(path.resolve('package.json'));
 const { JSDOM, VirtualConsole } = require('jsdom');
 
 describe('Catalogue-Wide Rapid Upgrade Regression Suite', () => {
-  it('TR-01: batterychargersizing.html blocks recharge-hrs = 0 without Infinity/NaN', () => {
+  it('TR-01 & Phase 6 UI: batterychargersizing.html blocks recharge-hrs = 0 via inline ValidationMessage without Infinity/NaN', () => {
     const html = fs.readFileSync('batterychargersizing.html', 'utf8');
-    let alerted = '';
     const vc = new VirtualConsole();
     const dom = new JSDOM(html, {
       runScripts: 'dangerously',
@@ -18,7 +17,7 @@ describe('Catalogue-Wide Rapid Upgrade Regression Suite', () => {
       virtualConsole: vc,
       beforeParse(win) {
         win.HTMLElement.prototype.scrollIntoView = () => {};
-        win.alert = (m) => { alerted = String(m); };
+        win.alert = () => {};
         win.Chart = function() { return { data: { labels: [], datasets: [{ data: [] }] }, destroy() {}, update() {} }; };
       }
     });
@@ -26,7 +25,9 @@ describe('Catalogue-Wide Rapid Upgrade Regression Suite', () => {
     doc.getElementById('recharge-hrs').value = '0';
     const btn = doc.querySelector('#calculate-btn, #calc-btn, button[onclick*="calc" i]');
     btn.click();
-    assert.ok(alerted.includes('> 0'), `Expected > 0 validation alert, got "${alerted}"`);
+    const msgEl = doc.getElementById('dc-validation-msg');
+    assert.ok(msgEl && msgEl.textContent.includes('> 0'), 'Expected inline #dc-validation-msg error');
+    assert.equal(msgEl.getAttribute('role'), 'alert');
     const bodyTxt = doc.body.textContent || '';
     assert.ok(!/\bInfinity\b|\bNaN\b/.test(bodyTxt), 'Must not render Infinity or NaN');
     dom.window.close();

@@ -112,3 +112,11 @@
 ### Changed
 - Standardized all `15` legacy `jspdf-autotable` (`3.5.23`, `3.5.28`, `3.5.29`) script URLs to `https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.3/jspdf.plugin.autotable.min.js` (`116/116` PDF-enabled calculators now uniform).
 - Verified all `14` QA test suites (`88` tests: `85 passed, 0 failed, 3 skipped REVIEW REQUIRED`).
+
+## [Phase 6 - Shared UI Foundation & Inline ValidationMessage] - 2026-12-20 (Branch: `phase-1a-standards-ip-governance`)
+### Added
+- Created [`dc-shared-ui.css`](dc-shared-ui.css) implementing dark-mode-compatible `.dc-alert` (`--error`, `--warning`, `--info`) and `.table-responsive` shared UI styles per [`documentation/SHARED_UI_COMPONENT_ARCHITECTURE.md`](documentation/SHARED_UI_COMPONENT_ARCHITECTURE.md).
+
+### Changed
+- Wired `/dc-shared-ui.css` and inline accessible `#dc-validation-msg` (`role="alert"`) into [`batterychargersizing.html`](batterychargersizing.html), replacing native `alert()` on `TR-01` invalid inputs.
+- Updated [`tests/calculation-qa/catalogue-smoke.test.mjs`](tests/calculation-qa/catalogue-smoke.test.mjs) to verify `#dc-validation-msg` rendering.
