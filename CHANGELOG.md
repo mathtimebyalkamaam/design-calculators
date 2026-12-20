@@ -158,3 +158,7 @@
 
 ### Changed
 - Guarded `vis` in `drawNetworkTopology()` in [`wirelesshart.html`](wirelesshart.html) (`if (typeof vis === 'undefined') return;`) and `window.MathJax.typeset()` in [`zoneclassificationhelper.html`](zoneclassificationhelper.html) to prevent uncaught runtime errors when CDNs are unavailable.
+
+## [Phase 4K - Mechanical Tier-3 Regression Suite] - 2026-12-20 (Branch: `phase-1a-standards-ip-governance`)
+### Added
+- Created [`tests/calculation-qa/mechanical-tier3.test.mjs`](tests/calculation-qa/mechanical-tier3.test.mjs) covering 16 Mechanical Tier-3 calculators (`corrosion-rate.html`, `fan-laws.html`, `fatigue.html`, `finned-tube-heat-transfer.html`, `foundation.html`, `frictionfactortool.html`, `fuel-combustion.html`, `furnace-heat-duty.html`, `gas-laws.html`, `gas.html`, `gear-design.html`, `hardness.html`, `heat-loss-pipes.html`, `hydroliccylinder.html`, `jacketed-vessel-heat-transfer.html`, `machining.html`); all 16 tests pass (`16 passed, 0 failed`).
