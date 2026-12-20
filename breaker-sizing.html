@@ -1927,6 +1927,14 @@
                         displayMessage("Motor Breaker: Please fill in all fields with valid numbers.", "error");
                         return null;
                     }
+                    if (motorPower <= 0 || systemVoltage <= 0 || shortCircuitCurrent <= 0 || cableLength <= 0 || numberOfConductors <= 0 || overloadProtectionFactor <= 0) {
+                        displayMessage("Motor Breaker: Power, voltage, fault current, cable length, and overload factor must be greater than zero.", "error");
+                        return null;
+                    }
+                    if (powerFactor <= 0 || powerFactor > 1 || efficiency <= 0 || efficiency > 1) {
+                        displayMessage("Motor Breaker: Power Factor (0-1) and Efficiency (0-100%) must be positive and at most 100%.", "error");
+                        return null;
+                    }
 
                     // 1. Calculate Motor Full Load Amps (FLA)
                     let motorPowerKW = motorPower;
@@ -1958,8 +1966,9 @@
                                               (installationMethod === 'air') ? 1.05 : 0.95;
                     let totalDeratingFactor = tempCorrectionFactor * bundleCorrectionFactor * installMethodFactor;
 
-                    // 4. Minimum Required Cable Ampacity
+                    // 4. Minimum Required Cable Ampacity (with derating applied)
                     let minRequiredCableAmpacity = motorFLA * 1.25;
+                    let deratedRequiredCableAmpacity = minRequiredCableAmpacity / totalDeratingFactor;
 
                     // 5. Voltage Drop over Cable Run
                     const cableData = {
@@ -1996,14 +2005,15 @@
                     const standardBreakerSizes = [15, 20, 25, 30, 35, 40, 45, 50, 60, 70, 80, 90, 100, 110, 125, 150, 175, 200, 225, 250, 300, 350, 400, 450, 500, 600, 700, 800, 1000, 1200, 1600, 2000, 2500, 3000, 4000, 5000, 6000];
                     // selectFactor: MCB=1.25x (tighter thermal class), MCCB=1.50x, ACB=1.60x (larger frames for incomer duty)
                     let selectFactor = (breakerType === 'mcb') ? 1.25 : (breakerType === 'acb') ? 1.60 : 1.50;
-                    let selectedBreakerFrameSize = standardBreakerSizes.find(size => size >= motorFLA * selectFactor) || standardBreakerSizes[standardBreakerSizes.length - 1];
+                    let selectedBreakerFrameSize = standardBreakerSizes.find(size => size >= motorFLA * selectFactor) || null;
 
                     // Coordination adjustment: selective (zone selective) needs wider trip margin
                     let coordFactor = (selectedDeviceCoordination === 'selective') ? 1.10 : 1.00;
 
                     // 8. Instantaneous trip range setting
-                    let magneticTripLowerBound = Math.max(estimatedStartingCurrent * 1.15 * coordFactor, selectedBreakerFrameSize * 5);
-                    let magneticTripUpperBound = Math.max(estimatedStartingCurrent * 1.35 * coordFactor, selectedBreakerFrameSize * 10);
+                    let frameRef = selectedBreakerFrameSize || (motorFLA * selectFactor);
+                    let magneticTripLowerBound = Math.max(estimatedStartingCurrent * 1.15 * coordFactor, frameRef * 5);
+                    let magneticTripUpperBound = Math.max(estimatedStartingCurrent * 1.35 * coordFactor, frameRef * 10);
 
                     // 9. Breaking capacity
                     let breakerIcu = shortCircuitCurrent;
@@ -2027,9 +2037,9 @@
                         "k_{\\text{derating}} = k_{\\text{temp}} \\times k_{\\text{bundle}} \\times k_{\\text{install}} = " + tempCorrectionFactor.toFixed(2) + " \\times " + bundleCorrectionFactor.toFixed(2) + " \\times " + installMethodFactor.toFixed(2) + " = " + totalDeratingFactor.toFixed(2),
                         "Per IEC 60364-5-52 Table B.52.20: temperature correction for " + ambientTemp + "°C, grouping factor for " + numberOfConductors + " conductors, installation method factor for '" + installationMethod + "' method.");
 
-                    stepsHtml += makeStepCard(4, "Minimum Conductor Ampacity Required",
-                        "I_{\\text{cable}} \\ge I_{\\text{FLA}} \\times 1.25 = " + motorFLA.toFixed(2) + " \\times 1.25 = " + minRequiredCableAmpacity.toFixed(2) + "\\text{ A}",
-                        "Conductor must have continuous carrying capacity of at least 125% of FLA to prevent thermal heat buildup.");
+                    stepsHtml += makeStepCard(4, "Minimum Conductor Ampacity Required (Derated)",
+                        "I_{\\text{cable,derated}} \\ge \\frac{I_{\\text{FLA}} \\times 1.25}{k_{\\text{derating}}} = \\frac{" + minRequiredCableAmpacity.toFixed(2) + "}{" + totalDeratingFactor.toFixed(2) + "} = " + deratedRequiredCableAmpacity.toFixed(2) + "\\text{ A}",
+                        "Verify that the selected " + conductorSizeSelected + " mm² " + conductorMaterial + " conductor datasheet ampacity >= " + deratedRequiredCableAmpacity.toFixed(2) + " A.");
 
                     stepsHtml += makeStepCard(5, "Conductor Voltage Drop Sizing",
                         "\\Delta V = \\frac{\\sqrt{3} \\times I \\times L \\times (R\\cos\\phi + X\\sin\\phi)}{1000} = " + voltageDrop.toFixed(2) + "\\text{ V (" + percentVoltageDrop.toFixed(2) + "\\%)}",
@@ -2040,7 +2050,7 @@
                         "Defines overload trip parameters matching thermal capacity curve of the windings.");
 
                     stepsHtml += makeStepCard(7, "Breaker Frame Sizing Selection (Type: " + breakerType.toUpperCase() + ")",
-                        "I_{\\text{frame}} \\ge I_{\\text{FLA}} \\times k_{\\text{type}} = " + motorFLA.toFixed(2) + " \\times " + selectFactor + " \\Rightarrow " + selectedBreakerFrameSize + "\\text{ A (standard size)}",
+                        "I_{\\text{frame}} \\ge I_{\\text{FLA}} \\times k_{\\text{type}} = " + motorFLA.toFixed(2) + " \\times " + selectFactor + " \\Rightarrow " + (selectedBreakerFrameSize ? selectedBreakerFrameSize + "\\text{ A (standard size)}" : "\\text{NO STANDARD RATING AVAILABLE (>6000 A)}"),
                         "Breaker type '" + breakerType.toUpperCase() + "' sizing factor = " + selectFactor + "× (MCB=1.25, MCCB=1.50, ACB=1.60 per NEC 430.52 and IEC 60947-2). Next standard catalog frame chosen.");
 
                     stepsHtml += makeStepCard(8, "Instantaneous Magnetic Trip Range (Coordination: " + selectedDeviceCoordination + ")",
@@ -2059,10 +2069,11 @@
                         calculatedMotorFLA: motorFLA.toFixed(2) + " A",
                         estimatedStartingCurrent: estimatedStartingCurrent.toFixed(2) + " A",
                         deratingAdjustmentFactor: totalDeratingFactor.toFixed(2),
-                        requiredCableAmpacity: minRequiredCableAmpacity.toFixed(2) + " A",
+                        requiredCableAmpacityBase: minRequiredCableAmpacity.toFixed(2) + " A",
+                        requiredCableAmpacityDerated: deratedRequiredCableAmpacity.toFixed(2) + " A (verify " + conductorSizeSelected + " mm² rating)",
                         calculatedVoltageDrop: voltageDrop.toFixed(2) + " V (" + percentVoltageDrop.toFixed(2) + "%)",
                         thermalTripSetting: thermalTripSetting.toFixed(2) + " A",
-                        recommendedBreakerFrameSize: selectedBreakerFrameSize.toFixed(0) + " A",
+                        recommendedBreakerFrameSize: selectedBreakerFrameSize ? selectedBreakerFrameSize.toFixed(0) + " A" : "NO STANDARD RATING AVAILABLE",
                         recommendedMagneticTripRange: magneticTripLowerBound.toFixed(0) + " A to " + magneticTripUpperBound.toFixed(0) + " A",
                         minimumBreakingCapacity: breakerIcu.toFixed(2) + " kA",
                         minimumConductorAreaRequired: calculatedMinConductorArea.toFixed(2) + " mm²"
@@ -2109,6 +2120,14 @@
                         displayMessage("PCC/MCC Breaker: Please fill in all fields with valid numbers.", "error");
                         return null;
                     }
+                    if (pccMccTotalLoad <= 0 || pccMccDemandFactor <= 0 || pccMccDiversityFactor <= 0 || pccMccFutureExpansion < 0 || pccMccVoltage <= 0 || pccMccShortCircuitCurrent <= 0) {
+                        displayMessage("PCC/MCC Breaker: Load, factors, voltage, and short-circuit current must be positive.", "error");
+                        return null;
+                    }
+                    if (pccMccPowerFactor <= 0 || pccMccPowerFactor > 1) {
+                        displayMessage("PCC/MCC Breaker: Power Factor must be between 0 (exclusive) and 1.0.", "error");
+                        return null;
+                    }
 
                     // 1. Unified connected load
                     let totalConnectedLoadKVA = pccMccTotalLoad;
@@ -2144,18 +2163,15 @@
                     // MCB max 125A frame; MCCB and ACB have larger frames
                     const standardBreakerSizes = [15, 20, 25, 30, 35, 40, 45, 50, 60, 70, 80, 90, 100, 110, 125, 150, 175, 200, 225, 250, 300, 350, 400, 450, 500, 600, 700, 800, 1000, 1200, 1600, 2000, 2500, 3000, 4000, 5000, 6000];
                     let pccSelectFactor = (pccMccBreakerType === 'mcb') ? 1.25 : (pccMccBreakerType === 'acb') ? 1.0 : 1.0;
-                    let selectedBreakerFrameSize = standardBreakerSizes.find(size => size >= deratedRequiredCurrent * pccSelectFactor) || standardBreakerSizes[standardBreakerSizes.length - 1];
-                    // Enforce MCB max 125A frame limit
-                    if (pccMccBreakerType === 'mcb' && selectedBreakerFrameSize > 125) {
-                        selectedBreakerFrameSize = 125;
-                    }
+                    let selectedBreakerFrameSize = standardBreakerSizes.find(size => size >= deratedRequiredCurrent * pccSelectFactor) || null;
 
                     // 8. Thermal trip setting (L - Long-Time)
                     let thermalTripSetting = designCurrent;
 
                     // 9. Instantaneous/Short-Time range
-                    let magneticTripLowerBound = selectedBreakerFrameSize * 5;
-                    let magneticTripUpperBound = selectedBreakerFrameSize * 10;
+                    let pccFrameRef = selectedBreakerFrameSize || (deratedRequiredCurrent * pccSelectFactor);
+                    let magneticTripLowerBound = pccFrameRef * 5;
+                    let magneticTripUpperBound = pccFrameRef * 10;
 
                     // 10. Ultimate fault capacity
                     let breakerIcu = pccMccShortCircuitCurrent;
@@ -2174,7 +2190,7 @@
                         "Applies safety buffer factor representing future equipment sizing needs.");
 
                     stepsHtml += makeStepCard(4, "System Sizing Design Current (Amps)",
-                        "I_{\\text{design}} = \\frac{S_{\\text{design}} \\times 1000}{\\sqrt{3} \\times V} = \\frac{" + designLoadKVA.toFixed(2) + " \\times 1000}{1.732 \\times " + pccMccVoltage + "} = " + designCurrent.toFixed(2) + "\\text{ A}",
+                        "I_{\\text{design}} = \\frac{S_{\\text{design}} \\times 1000}{" + (pccMccVoltageType === 'three-phase' ? "\\sqrt{3} \\times " : "") + "V} = \\frac{" + designLoadKVA.toFixed(2) + " \\times 1000}{" + (pccMccVoltageType === 'three-phase' ? "1.732 \\times " : "") + pccMccVoltage + "} = " + designCurrent.toFixed(2) + "\\text{ A}",
                         "Calculates steady state peak phase current under full load operation.");
 
                     stepsHtml += makeStepCard(5, "Continuous Loading Protection Margin",
@@ -2186,7 +2202,7 @@
                         "Applies derating calculations if local room temperature exceeds standard rating baseline (40°C).");
 
                     stepsHtml += makeStepCard(7, "Frame Current Rating Selection (Type: " + pccMccBreakerType.toUpperCase() + ")",
-                        "I_{\\text{frame}} \\ge I_{\\text{derated}} \\times k_{\\text{type}} = " + deratedRequiredCurrent.toFixed(2) + " \\times " + pccSelectFactor.toFixed(2) + " \\Rightarrow " + selectedBreakerFrameSize + "\\text{ A}",
+                        "I_{\\text{frame}} \\ge I_{\\text{derated}} \\times k_{\\text{type}} = " + deratedRequiredCurrent.toFixed(2) + " \\times " + pccSelectFactor.toFixed(2) + " \\Rightarrow " + (selectedBreakerFrameSize ? selectedBreakerFrameSize + "\\text{ A}" : "\\text{NO STANDARD RATING AVAILABLE (>6000 A)}"),
                         "Breaker type '" + pccMccBreakerType.toUpperCase() + "' selected. ACB/MCCB = standard 1× frame sizing; MCB limited to max 125A frame per IEC 60947-2. Selects next catalog standard frame.");
 
                     stepsHtml += makeStepCard(8, "Long-Time Thermal Trip Trip Calibration (L)",
@@ -2208,7 +2224,7 @@
                         systemDesignCurrent: designCurrent.toFixed(2) + " A",
                         continuousLoadingAdjusted: requiredContinuousCurrent.toFixed(2) + " A",
                         temperatureDeratedRequirement: deratedRequiredCurrent.toFixed(2) + " A",
-                        recommendedBreakerFrameSize: selectedBreakerFrameSize.toFixed(0) + " A",
+                        recommendedBreakerFrameSize: selectedBreakerFrameSize ? selectedBreakerFrameSize.toFixed(0) + " A" : "NO STANDARD RATING AVAILABLE",
                         longTimeThermalTripSetting: thermalTripSetting.toFixed(2) + " A",
                         instantaneousMagneticTripRange: magneticTripLowerBound.toFixed(0) + " A to " + magneticTripUpperBound.toFixed(0) + " A",
                         minimumRequiredBreakingCapacity: breakerIcu.toFixed(2) + " kA"
@@ -2246,6 +2262,10 @@
                         displayMessage("Transformer Breaker: Please fill in all fields with valid numbers.", "error");
                         return null;
                     }
+                    if (transformerKVA <= 0 || primaryVoltage <= 0 || secondaryVoltage <= 0 || transformerImpedance <= 0) {
+                        displayMessage("Transformer Breaker: kVA, primary/secondary voltages, and impedance (%Z) must be greater than zero.", "error");
+                        return null;
+                    }
 
                     // 1. Calculate Primary Full Load Current
                     let primaryFLA = (transformerKVA * 1000) / (Math.sqrt(3) * primaryVoltage);
@@ -2255,10 +2275,10 @@
 
                     // 3. Primary Breaker Frame Sizing
                     const standardBreakerSizes = [15, 20, 25, 30, 35, 40, 45, 50, 60, 70, 80, 90, 100, 110, 125, 150, 175, 200, 225, 250, 300, 350, 400, 450, 500, 600, 700, 800, 1000, 1200, 1600, 2000, 2500, 3000, 4000, 5000, 6000];
-                    let selectedPrimaryBreakerSize = standardBreakerSizes.find(size => size >= primaryFLA * 1.25) || standardBreakerSizes[standardBreakerSizes.length - 1];
+                    let selectedPrimaryBreakerSize = standardBreakerSizes.find(size => size >= primaryFLA * 1.25) || null;
 
                     // 4. Secondary Breaker Frame Sizing
-                    let selectedSecondaryBreakerSize = standardBreakerSizes.find(size => size >= secondaryFLA * 1.25) || standardBreakerSizes[standardBreakerSizes.length - 1];
+                    let selectedSecondaryBreakerSize = standardBreakerSizes.find(size => size >= secondaryFLA * 1.25) || null;
 
                     // 5. Secondary side max fault current
                     let secondaryFaultCurrent = secondaryFLA / transformerImpedance;
@@ -2289,11 +2309,11 @@
                         "Calculates steady-state full load current on secondary distribution winding.");
 
                     stepsHtml += makeStepCard(3, "Primary Protective Breaker Size Sizing",
-                        "I_{\\text{primary\\_breaker}} \\ge I_{\\text{FLA, primary}} \\times 1.25 = " + primaryFLA.toFixed(2) + " \\times 1.25 = " + selectedPrimaryBreakerSize + "\\text{ A}",
+                        "I_{\\text{primary\\_breaker}} \\ge I_{\\text{FLA, primary}} \\times 1.25 \\Rightarrow " + (selectedPrimaryBreakerSize ? selectedPrimaryBreakerSize + "\\text{ A}" : "\\text{NO STANDARD RATING AVAILABLE (>6000 A)}"),
                         "Sizes primary circuit breaker to withstand startup and continuous load current profiles per NEC 450.3.");
 
                     stepsHtml += makeStepCard(4, "Secondary Protective Breaker Size Sizing",
-                        "I_{\\text{secondary\\_breaker}} \\ge I_{\\text{FLA, secondary}} \\times 1.25 = " + secondaryFLA.toFixed(2) + " \\times 1.25 = " + selectedSecondaryBreakerSize + "\\text{ A}",
+                        "I_{\\text{secondary\\_breaker}} \\ge I_{\\text{FLA, secondary}} \\times 1.25 \\Rightarrow " + (selectedSecondaryBreakerSize ? selectedSecondaryBreakerSize + "\\text{ A}" : "\\text{NO STANDARD RATING AVAILABLE (>6000 A)}"),
                         "Sizes secondary circuit breaker standard rating to protect against distribution circuit overload faults.");
 
                     stepsHtml += makeStepCard(5, "Secondary Winding Short Circuit Current",
@@ -2312,9 +2332,9 @@
                         "I_{\\text{cu, secondary}} \\ge I_{\\text{sc, sec}} = " + (secondaryFaultCurrent/1000).toFixed(2) + "\\text{ kA}",
                         "Secondary breaker breaking capacity must exceed secondary short circuit rating.");
 
-                    stepsHtml += makeStepCard(9, "Primary Interrupting Capacity (Icu)",
-                        "I_{\\text{cu, primary}} \\ge I_{\\text{sc, pri}} = " + (primaryFaultCurrent/1000).toFixed(2) + "\\text{ kA}",
-                        "Primary breaker breaking capacity must exceed source primary short circuit fault contribution.");
+                    stepsHtml += makeStepCard(9, "Primary Interrupting Capacity (Upstream MV Fault Data Required)",
+                        "I_{\\text{through-fault, pri}} = " + (primaryFaultCurrent/1000).toFixed(2) + "\\text{ kA (Through-fault only)}",
+                        "NOT CALCULATED — UPSTREAM MV FAULT LEVEL DATA REQUIRED. Reflected secondary through-fault current assumes an infinite primary bus and must NOT be used as primary MV breaker Icu.");
 
                     stepsHtml += makeStepCard(10, "Primary Instantaneous Coordination Sizing",
                         "I_{\\text{magnetic}} = [1.15 \\times I_{\\text{inrush}}, 1.40 \\times I_{\\text{inrush}}] = [" + magTripMin.toFixed(0) + ", " + magTripMax.toFixed(0) + "]\\text{ A}",
@@ -2323,13 +2343,13 @@
                     const resultsObj = {
                         primaryFullLoadCurrent: primaryFLA.toFixed(2) + " A",
                         secondaryFullLoadCurrent: secondaryFLA.toFixed(2) + " A",
-                        recommendedPrimaryBreakerSize: selectedPrimaryBreakerSize.toFixed(0) + " A",
-                        recommendedSecondaryBreakerSize: selectedSecondaryBreakerSize.toFixed(0) + " A",
+                        recommendedPrimaryBreakerSize: selectedPrimaryBreakerSize ? selectedPrimaryBreakerSize.toFixed(0) + " A" : "NO STANDARD RATING AVAILABLE",
+                        recommendedSecondaryBreakerSize: selectedSecondaryBreakerSize ? selectedSecondaryBreakerSize.toFixed(0) + " A" : "NO STANDARD RATING AVAILABLE",
                         secondaryFaultCurrent: (secondaryFaultCurrent / 1000).toFixed(2) + " kA",
-                        reflectedPrimaryFaultCurrent: (primaryFaultCurrent / 1000).toFixed(2) + " kA",
+                        reflectedPrimaryThroughFault: (primaryFaultCurrent / 1000).toFixed(2) + " kA (Transformer-limited through-fault referred to primary)",
+                        requiredPrimaryBreakerIcu: "NOT CALCULATED — UPSTREAM MV FAULT LEVEL DATA REQUIRED.",
                         primaryTransientInrushCurrent: primaryInrushCurrent.toFixed(2) + " A",
                         suggestedPrimaryMagneticSettingRange: magTripMin.toFixed(0) + " A to " + magTripMax.toFixed(0) + " A",
-                        primaryMinimumBreakingCapacity: (primaryFaultCurrent / 1000).toFixed(2) + " kA",
                         secondaryMinimumBreakingCapacity: (secondaryFaultCurrent / 1000).toFixed(2) + " kA"
                     };
 

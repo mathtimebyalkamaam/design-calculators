@@ -2672,6 +2672,9 @@
                     }
 
                     // --- 3. Saturation Properties Lookup ---
+                    if (P1_kPa_a < 0.612 || P1_kPa_a > 22064) {
+                        throw new Error("Upstream absolute pressure must be within the subcritical steam range (0.612 kPaa to 22,064 kPaa).");
+                    }
                     const satProps = interpolateSaturated(P1_kPa_a, 1);
                     const T_sat = satProps[0];
                     const hf = satProps[2];
@@ -2691,6 +2694,9 @@
                         h = hg;
                     } else if (steamType === 'saturated_wet') {
                         const x = parseFloat(qualityInput.value);
+                        if (isNaN(x) || x < 0 || x > 1) {
+                            throw new Error("Wet steam quality (dryness fraction x) must be between 0.0 and 1.0.");
+                        }
                         const v_wet = x * vg + (1 - x) * vf;
                         rho1 = 1 / v_wet;
                         h = hf + x * (hg - hf);
@@ -2703,8 +2709,14 @@
                             throw new Error(`For superheated steam, temperature must exceed saturation point (${format(T_sat, 1)}°C / ${format(T_sat * 1.8 + 32, 1)}°F at operating pressure).`);
                         }
 
+                        if (P1_bar_a > 100) {
+                            throw new Error("Superheated polar virial EOS approximation is restricted to pressures <= 100 bara.");
+                        }
                         // Superheated density
                         const props = getSuperheatedSteamProperties(P1_kPa_a, T1_C);
+                        if (!isFinite(props.Z) || props.Z <= 0.1 || !isFinite(props.density) || props.density <= 0) {
+                            throw new Error("Superheated steam EOS produced invalid state properties at the entered P/T.");
+                        }
                         rho1 = props.density;
                         Z = props.Z;
 
@@ -2731,6 +2743,9 @@
 
                     // --- 5. Fluid Expansion factor (Epsilon) ---
                     const P2_Pa_a = P1_Pa_a - dP_Pa;
+                    if (P2_Pa_a <= 0) {
+                        throw new Error("Differential pressure (ΔP) must be strictly less than upstream absolute pressure (P₁).");
+                    }
                     const tau = P2_Pa_a / P1_Pa_a;
 
                     let Epsilon = 1.0;
@@ -2764,6 +2779,9 @@
                             break;
                         }
                         Cd = Cd_new;
+                    }
+                    if (!isFinite(q_m) || isNaN(q_m) || !isFinite(Epsilon) || isNaN(Epsilon)) {
+                        throw new Error("Calculation produced non-finite values. Verify pressure and element inputs.");
                     }
 
                     // --- 7. Flow Conversion Rates ---
@@ -2826,7 +2844,7 @@
                     let stepsHtml = '<h3><i class="fas fa-list-ol" style="color:var(--primary);"></i> Step-by-Step Sizing Derivation</h3>';
 
                     stepsHtml += createStepRow(1, "Steam Phase & Saturation Boundary Verification",
-                        `Solving the thermodynamic phase boundary using the IAPWS-IF97 formulation. The saturation temperature \\(T_{\\text{sat}}\\) is calculated as a function of upstream absolute pressure: \\(T_{\\text{sat}} = f(P_1)\\).`,
+                        `Evaluating steam properties using embedded saturated-steam table interpolation and an approximate polar virial EOS / linear Cp estimate (not a full IAPWS-IF97 implementation). The saturation temperature \\(T_{\\text{sat}}\\) is calculated as a function of upstream absolute pressure: \\(T_{\\text{sat}} = f(P_1)\\).`,
                         `$$ T_{\\text{sat}} = \\mathbf{${format(T_sat, 2)} ^\\circ\\text{C} \\quad (${format(T_sat * 1.8 + 32, 1)} ^\\circ\\text{F})} $$
                          $$ \\text{Thermodynamic Sizing Phase State: } \\mathbf{${steamType.toUpperCase().replace('_', ' ')}} $$`
                     );
@@ -2893,7 +2911,7 @@
                     resultsTbody.innerHTML = `
                         <tr><td>Mass Flow Rate</td><td class="highlight">${format(q_lb_h, 1)} lb/hr</td><td>${format(q_kg_h, 1)} kg/h</td></tr>
                         <tr><td>Thermal Power (Heat Rate)</td><td>${format(E_MW, 3)} MW</td><td>${format(E_Gcal, 3)} Gcal/h</td></tr>
-                        <tr><td>Volumetric Flow</td><td>${format(Q_a, 1)} m³/h (Actual)</td><td>${format(Q_n, 1)} Nm³/h (Normal)</td></tr>
+                        <tr><td>Volumetric Flow</td><td>${format(Q_a, 1)} m³/h (Actual)</td><td>${format(Q_n, 1)} Nm³/h (Normal, 0.804 kg/Nm³ ref.)</td></tr>
                         <tr><td>Steam Properties</td><td>Density: ${format(rho1, 3)} kg/m³</td><td>Viscosity: ${format(mu * 1e6, 2)} µPa·s | Enthalpy: ${format(h, 1)} kJ/kg</td></tr>
                         <tr><td>Discharge Coeff (Cd)</td><td>${format(Cd, 5)}</td><td>Reynolds Number: ${format(Re_D, 0)}</td></tr>
                         <tr><td>Expansion Factor (Epsilon)</td><td>${format(Epsilon, 5)}</td><td>Beta Ratio (Hot): ${format(beta, 5)}</td></tr>
@@ -2965,6 +2983,7 @@
                     }
 
                 } catch (e) {
+                    resultsSection.classList.add('hidden');
                     showMessage(e.message, "error");
                     console.error(e);
                 }

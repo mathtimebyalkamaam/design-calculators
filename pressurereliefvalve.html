@@ -2352,6 +2352,9 @@ document.addEventListener('DOMContentLoaded', function() {
                 if (P_set <= 0 || isNaN(P_set)) throw new Error("Set Pressure must be greater than zero.");
                 if (Overpressure_pct < 0 || isNaN(Overpressure_pct)) throw new Error("Overpressure cannot be negative.");
                 if (P_back < 0 || isNaN(P_back)) throw new Error("Back Pressure cannot be negative.");
+                if (isNaN(Kd) || Kd <= 0 || Kd > 1) throw new Error("Discharge Coefficient (Kd) must be greater than 0 and at most 1.0.");
+                if (isNaN(Kb) || Kb <= 0 || Kb > 1) throw new Error("Backpressure Correction Factor (Kb) must be greater than 0 and at most 1.0.");
+                if (isNaN(Kc) || Kc <= 0 || Kc > 1) throw new Error("Combination Correction Factor (Kc) must be greater than 0 and at most 1.0.");
 
                 const P_original = P_set;
                 const P_atmos = 14.7;
@@ -2415,6 +2418,9 @@ document.addEventListener('DOMContentLoaded', function() {
                         A_req = (W / (C * Kd * P1 * Kb * Kc)) * Math.sqrt((T_R * Z) / M);
                         reactionForce = (W / 366) * Math.sqrt((k * T_R) / ((k + 1) * M));
                     } else {
+                        if (Kb < 1.0) {
+                            throw new Error("Subcritical gas sizing with Kb < 1.0 is temporarily restricted pending API 520 backpressure verification.");
+                        }
                         isCriticalFlow = false;
                         A_req = (W / (735 * F2 * Kd * Kc)) * Math.sqrt((T_R * Z) / (M * P1 * (P1 - P2)));
                         reactionForce = (W / 366) * Math.sqrt((k * T_R) / ((k + 1) * M)) * (r_cf / r);
@@ -2524,6 +2530,9 @@ document.addEventListener('DOMContentLoaded', function() {
                     const T_F = parseFloat(document.getElementById('temp').value);
 
                     if (isNaN(W) || W <= 0) throw new Error("Mass Flow Rate must be a positive number.");
+                    if (P2 / P1 > 0.55) {
+                        throw new Error("Subcritical steam flow detected (P2/P1 > 0.55). Napier choked-flow sizing is not applicable and is restricted.");
+                    }
                     
                     let KN = 1.0;
                     if (P1 > 1500 && P1 <= 3200) {
@@ -2563,7 +2572,7 @@ document.addEventListener('DOMContentLoaded', function() {
                         <div class="step-explanation">Confirms that pressure drop exceeds critical vapor thresholds.</div>
                         <div class="step-equation-panel">
                             $$\\text{Pressure Ratio } r = \\frac{P_2}{P_1} = \\frac{${format(P2, 2)}}{${format(P1, 2)}} = \\mathbf{${format(P2/P1, 3)} \\le 0.55}$$
-                            $$\\mathbf{\\text{Status: Sonic Choked Flow confirmed.}}$$
+                            $\\mathbf{\\text{Status: } P_2/P_1 \\le 0.55 \\text{ (Preliminary Napier estimate; verify against licensed API 520 / ASME Sec. VIII).}}$
                         </div>
                     </div>`;
 
@@ -2793,7 +2802,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     selectedOrifice = { letter: "Custom / Larger than T", area: 26.00 };
                     selectionText = "Exceeds largest standard 'T' orifice. Multiple relief valves in parallel are required.";
                     selectionClass = "warning-text";
-                    displayMessage("Required area exceeds standard 'T' orifice.", "warning");
+                    if (!bpWarning) bpWarning = "Required area exceeds standard 'T' orifice (26.00 in²). Multiple parallel valves required.";
                 } else {
                     selectionText = `API Orifice '${selectedOrifice.letter}' (Area: ${selectedOrifice.area} in²)`;
                     flangeInfo = `Inlet: ${selectedOrifice.typical.split('x')[0].trim()} | Outlet: ${selectedOrifice.typical.split('x')[1].trim()}`;

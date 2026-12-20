@@ -1348,8 +1348,8 @@ background-color: var(--highlight-bg);
 </div>
 
 <div>
-<h3 style="color: var(--primary-color); font-family: 'Montserrat', sans-serif; font-size: 1.25rem;"><span style="color: var(--success-color);">WHY</span> is SIL Verification Mandatory?</h3>
-<p style="font-size: 0.95rem; line-height: 1.7;">SIL verification is legally required by OSHA (PSM 1910.119), EPA Risk Management Programs, and international industrial regulators. It ensures that safety loops are quantitatively robust enough to mitigate identified process hazards. Verification proves that the probability of the safety function failing when demanded does not exceed the tolerable risk criteria set during HAZOP or LOPA safety reviews.</p>
+<h3 style="color: var(--primary-color); font-family: 'Montserrat', sans-serif; font-size: 1.25rem;"><span style="color: var(--success-color);">WHY</span> is SIL Verification Important?</h3>
+<p style="font-size: 0.95rem; line-height: 1.7;">In the U.S., OSHA Process Safety Management (29 CFR 1910.119) and EPA Risk Management Programs require employers to document that process safety equipment conforms to recognized and generally accepted good engineering practices (RAGAGEP)—for example, IEC 61511 / ANSI/ISA-84.00.01 where applied to safety instrumented systems. Quantitative SIL verification helps confirm that safety loops are robust enough to meet the tolerable risk criteria established during HAZOP or LOPA reviews.</p>
 </div>
 
 <div>
@@ -1973,17 +1973,25 @@ window.addEventListener('DOMContentLoaded', function() {
                 showMessage('Validation Error: Failure rates must be greater than 0 FIT.', 'error');
                 return;
             }
+            if ([sSFF, sDC, sBeta, sPTC, lsSFF, lsDC, lsBeta, lsPTC, feSFF, feDC, feBeta, fePTC].some(v => isNaN(v) || v < 0 || v > 1)) {
+                showMessage('Validation Error: SFF, DC, Beta, and PTC percentages must be between 0% and 100%.', 'error');
+                return;
+            }
+            if ([missionYears, sTi, lsTi, feTi].some(v => isNaN(v) || v <= 0) || [sMTTR, lsMTTR, feMTTR].some(v => isNaN(v) || v < 0)) {
+                showMessage('Validation Error: Mission time and test intervals must be > 0, and MTTR >= 0.', 'error');
+                return;
+            }
+
+            if ([sDC, lsDC, feDC].some(d => d >= 0.9999)) {
+                showMessage('Validation Error: DC = 100% is mathematically indeterminate (0/0) when deriving dangerous failure rate from SFF and DC alone. Use DC < 100% (e.g., <= 99.9%) or perform an FMEDA-based verification with explicit DU/DD rates.', 'error');
+                return;
+            }
 
             // Calculation Helper Function
             function calculateSubsystem(type, arch, lambdaFIT, sff, dc, beta, Ti, ptc, mttr) {
                 const lambdaTotal = lambdaFIT * 1e-9; // per hour
                 const lambda_du = lambdaTotal * (1 - sff);
-                let lambda_d;
-                if (Math.abs(dc - 1.0) < 0.0001) {
-                    lambda_d = lambda_du; 
-                } else {
-                    lambda_d = lambda_du / (1 - dc);
-                }
+                const lambda_d = lambda_du / (1 - dc);
                 const lambda_d_capped = Math.min(lambda_d, lambdaTotal);
                 const lambda_dd = lambda_d_capped * dc;
                 const lambda_s = Math.max(0, lambdaTotal - lambda_d_capped);
@@ -1999,10 +2007,15 @@ window.addEventListener('DOMContentLoaded', function() {
 
                 const archSIL = getArchitecturalSIL(type, sff, hft);
 
-                // Effective test intervals
+                // Effective test intervals (dual-population model for imperfect proof testing PTC)
                 const T_eff = ptc * (Ti / 2) + (1 - ptc) * (missionTime / 2);
-                const T_eff_sq = (ptc * ptc * Ti * Ti / 3) + ((1 - ptc * ptc) * missionTime * missionTime / 3);
-                const T_eff_cb = (ptc * ptc * ptc * Ti * Ti * Ti / 4) + ((1 - ptc * ptc * ptc) * missionTime * missionTime * missionTime / 4);
+                const duCoincSq = (ptc * ptc * Ti * Ti / 3) +
+                                  (2 * ptc * (1 - ptc) * (Ti / 2) * (missionTime / 2)) +
+                                  ((1 - ptc) * (1 - ptc) * missionTime * missionTime / 3);
+                const duCoincCb = (Math.pow(ptc, 3) * Math.pow(Ti, 3) / 4) +
+                                  (3 * Math.pow(ptc, 2) * (1 - ptc) * (Ti * Ti / 3) * (missionTime / 2)) +
+                                  (3 * ptc * Math.pow(1 - ptc, 2) * (Ti / 2) * (missionTime * missionTime / 3)) +
+                                  (Math.pow(1 - ptc, 3) * Math.pow(missionTime, 3) / 4);
 
                 const betaD = beta / 2;
 
@@ -2011,36 +2024,39 @@ window.addEventListener('DOMContentLoaded', function() {
                 if (arch === '1oo1') {
                     pfdAvg = lambda_du * (T_eff + mttr) + lambda_dd * mttr;
                 } else if (arch === '1oo2') {
-                    pfdAvg = 2 * Math.pow(1 - beta, 2) * Math.pow(lambda_du, 2) * (T_eff_sq + Ti * mttr + mttr * mttr) +
+                    pfdAvg = 2 * Math.pow(1 - beta, 2) * Math.pow(lambda_du, 2) * (duCoincSq + 2 * T_eff * mttr + mttr * mttr) +
+                             2 * (1 - beta) * (1 - betaD) * lambda_du * lambda_dd * (T_eff * mttr + mttr * mttr) +
+                             2 * Math.pow(1 - betaD, 2) * Math.pow(lambda_dd, 2) * (mttr * mttr) +
                              beta * lambda_du * (T_eff + mttr) +
-                             2 * (1 - betaD) * lambda_dd * mttr +
                              betaD * lambda_dd * mttr;
                 } else if (arch === '2oo2') {
                     pfdAvg = 2 * (1 - beta) * lambda_du * (T_eff + mttr) +
                              beta * lambda_du * (T_eff + mttr) +
-                             2 * lambda_dd * mttr;
+                             (2 - betaD) * lambda_dd * mttr;
                 } else if (arch === '2oo3') {
-                    pfdAvg = 6 * Math.pow(1 - beta, 2) * Math.pow(lambda_du, 2) * (T_eff_sq + Ti * mttr + mttr * mttr) +
+                    pfdAvg = 6 * Math.pow(1 - beta, 2) * Math.pow(lambda_du, 2) * (duCoincSq + 2 * T_eff * mttr + mttr * mttr) +
+                             6 * (1 - beta) * (1 - betaD) * lambda_du * lambda_dd * (T_eff * mttr + mttr * mttr) +
+                             6 * Math.pow(1 - betaD, 2) * Math.pow(lambda_dd, 2) * (mttr * mttr) +
                              beta * lambda_du * (T_eff + mttr) +
-                             3 * lambda_dd * mttr;
+                             betaD * lambda_dd * mttr;
                 } else if (arch === '2oo4') {
-                    pfdAvg = 4 * Math.pow(1 - beta, 3) * Math.pow(lambda_du, 3) * (T_eff_cb + Ti * Ti * mttr + Ti * mttr * mttr + mttr * mttr * mttr) +
+                    pfdAvg = 4 * Math.pow(1 - beta, 3) * Math.pow(lambda_du, 3) * (duCoincCb + 3 * duCoincSq * mttr + 3 * T_eff * mttr * mttr + Math.pow(mttr, 3)) +
                              beta * lambda_du * (T_eff + mttr) +
-                             4 * lambda_dd * mttr;
+                             betaD * lambda_dd * mttr;
                 }
 
-                // High/Continuous demand PFH calculation
+                // High/Continuous demand PFH calculation (DU coincidence uses T_eff + mttr)
                 let pfh = 0;
                 if (arch === '1oo1') {
                     pfh = lambda_du;
                 } else if (arch === '1oo2') {
-                    pfh = 2 * Math.pow(1 - beta, 2) * Math.pow(lambda_du, 2) * mttr + beta * lambda_du;
+                    pfh = 2 * Math.pow(1 - beta, 2) * Math.pow(lambda_du, 2) * (T_eff + mttr) + beta * lambda_du;
                 } else if (arch === '2oo2') {
                     pfh = (2 - beta) * lambda_du;
                 } else if (arch === '2oo3') {
-                    pfh = 6 * Math.pow(1 - beta, 2) * Math.pow(lambda_du, 2) * mttr + beta * lambda_du;
+                    pfh = 6 * Math.pow(1 - beta, 2) * Math.pow(lambda_du, 2) * (T_eff + mttr) + beta * lambda_du;
                 } else if (arch === '2oo4') {
-                    pfh = 4 * Math.pow(1 - beta, 3) * Math.pow(lambda_du, 3) * mttr * mttr + beta * lambda_du;
+                    pfh = 12 * Math.pow(1 - beta, 3) * Math.pow(lambda_du, 3) * (duCoincSq + 2 * T_eff * mttr + mttr * mttr) + beta * lambda_du;
                 }
 
                 return {
@@ -2078,7 +2094,7 @@ window.addEventListener('DOMContentLoaded', function() {
             const achievedSIL = Math.min(quantitativeSIL, sRes.archSIL, lsRes.archSIL, feRes.archSIL);
             const compliant = achievedSIL >= targetSIL;
 
-            // Render Dashboard
+            // Render Dashboard (Quantitative + Route 1H screening only; requires CFSE review)
             renderDashboard(achievedSIL, targetSIL, compliant, demandMode, sifPfd, sifPfh);
 
             // Render Subsystems Table
@@ -2117,9 +2133,9 @@ window.addEventListener('DOMContentLoaded', function() {
             } else if (sff < 0.90) {
                 return hft === 0 ? 2 : (hft === 1 ? 3 : 4);
             } else if (sff < 0.99) {
-                return hft === 0 ? 3 : 4; 
+                return hft === 0 ? 3 : 4;
             } else {
-                return 4; 
+                return hft === 0 ? 3 : 4;
             }
         } else { // Type B
             if (sff < 0.60) {
@@ -2137,22 +2153,21 @@ window.addEventListener('DOMContentLoaded', function() {
     function renderDashboard(achieved, target, compliant, demandMode, pfd, pfh) {
         const statusCard = document.getElementById('status-card');
         const gaugeContainer = document.getElementById('gauge-container');
-        
+
         statusCard.className = 'status-summary-card ' + (compliant ? 'compliant' : 'non-compliant');
-        const headerHtml = compliant ? 
-            `<h4 style="color: var(--success-color);"><i class="fas fa-check-circle"></i> SIF Design Compliant</h4>` :
-            `<h4 style="color: var(--danger-color);"><i class="fas fa-exclamation-triangle"></i> SIF Design Non-Compliant</h4>`;
-            
-        const demandText = demandMode === 'low' ? 
+        const headerHtml = compliant ?
+            `<h4 style="color: var(--success-color);"><i class="fas fa-info-circle"></i> Preliminary Screening Met Target (CFSE Review Required)</h4>` :
+            `<h4 style="color: var(--danger-color);"><i class="fas fa-exclamation-triangle"></i> Preliminary Screening Below Target</h4>`;
+
+        const demandText = demandMode === 'low' ?
             `Average PFD: <strong class="color-sif">${pfd.toExponential(4)}</strong> (Risk Reduction Factor: <strong class="color-sif">${(1/pfd).toFixed(0)}x</strong>)` :
             `Average PFH: <strong class="color-sif">${pfh.toExponential(4)}</strong> failures/hour`;
-            
+
         statusCard.innerHTML = `
             ${headerHtml}
-            <p>The safety instrumented function achieves <strong>SIL ${achieved}</strong> safety integrity. Target requirement was <strong>SIL ${target}</strong>.</p>
+            <p>Preliminary quantitative &amp; Route 1H screening indicates <strong>SIL ${achieved}</strong> (Target: <strong>SIL ${target}</strong>). Systematic Capability (SC), Route 2H prior-use, and Functional Safety Assessment (FSA) are not evaluated here; independent CFSE review is required.</p>
             <p style="margin-top: 10px; font-size: 0.95rem;">${demandText}</p>
         `;
-        
         const colors = ['#ef4444', '#f59e0b', '#eab308', '#2563eb', '#10b981']; 
         const color = colors[achieved];
         
@@ -2315,19 +2330,19 @@ window.addEventListener('DOMContentLoaded', function() {
         );
 
         function getFormulaText(sub) {
-            if (sub.arch === '1oo1') return `\\( PFD_{\\text{avg}} = \\lambda_{\\text{du}} T_{\\text{eff}} + \\lambda_{\\text{dd}} \\text{MTTR} \\)`;
-            if (sub.arch === '1oo2') return `\\( PFD_{\\text{avg}} \\approx 2(1-\\beta)^2 \\lambda_{\\text{du}}^2 T_{\\text{eff,sq}} + \\beta \\lambda_{\\text{du}} T_{\\text{eff}} + 2(1-\\beta_D)\\lambda_{\\text{dd}} \\text{MTTR} + \\beta_D \\lambda_{\\text{dd}} \\text{MTTR} \\)`;
-            if (sub.arch === '2oo2') return `\\( PFD_{\\text{avg}} = 2(1-\\beta)\\lambda_{\\text{du}} T_{\\text{eff}} + \\beta \\lambda_{\\text{du}} T_{\\text{eff}} + 2\\lambda_{\\text{dd}} \\text{MTTR} \\)`;
-            if (sub.arch === '2oo3') return `\\( PFD_{\\text{avg}} \\approx 6(1-\\beta)^2 \\lambda_{\\text{du}}^2 T_{\\text{eff,sq}} + \\beta \\lambda_{\\text{du}} T_{\\text{eff}} + 3\\lambda_{\\text{dd}} \\text{MTTR} \\)`;
-            if (sub.arch === '2oo4') return `\\( PFD_{\\text{avg}} \\approx 4(1-\\beta)^3 \\lambda_{\\text{du}}^3 T_{\\text{eff,cb}} + \\beta \\lambda_{\\text{du}} T_{\\text{eff}} + 4\\lambda_{\\text{dd}} \\text{MTTR} \\)`;
+            if (sub.arch === '1oo1') return `\\( PFD_{\\text{avg}} = \\lambda_{\\text{du}} (T_{\\text{eff}} + \\text{MTTR}) + \\lambda_{\\text{dd}} \\text{MTTR} \\)`;
+            if (sub.arch === '1oo2') return `\\( PFD_{\\text{avg}} \\approx 2(1-\\beta)^2 \\lambda_{\\text{du}}^2 (T_{\\text{du,sq}} + 2T_{\\text{eff}}\\text{MTTR} + \\text{MTTR}^2) + \\beta \\lambda_{\\text{du}} (T_{\\text{eff}} + \\text{MTTR}) + \\beta_D \\lambda_{\\text{dd}} \\text{MTTR} \\)`;
+            if (sub.arch === '2oo2') return `\\( PFD_{\\text{avg}} = 2(1-\\beta)\\lambda_{\\text{du}} (T_{\\text{eff}} + \\text{MTTR}) + \\beta \\lambda_{\\text{du}} (T_{\\text{eff}} + \\text{MTTR}) + (2-\\beta_D)\\lambda_{\\text{dd}} \\text{MTTR} \\)`;
+            if (sub.arch === '2oo3') return `\\( PFD_{\\text{avg}} \\approx 6(1-\\beta)^2 \\lambda_{\\text{du}}^2 (T_{\\text{du,sq}} + 2T_{\\text{eff}}\\text{MTTR} + \\text{MTTR}^2) + \\beta \\lambda_{\\text{du}} (T_{\\text{eff}} + \\text{MTTR}) + \\beta_D \\lambda_{\\text{dd}} \\text{MTTR} \\)`;
+            if (sub.arch === '2oo4') return `\\( PFD_{\\text{avg}} \\approx 4(1-\\beta)^3 \\lambda_{\\text{du}}^3 (T_{\\text{du,cb}} + \\dots) + \\beta \\lambda_{\\text{du}} (T_{\\text{eff}} + \\text{MTTR}) + \\beta_D \\lambda_{\\text{dd}} \\text{MTTR} \\)`;
         }
 
         function getPfhFormulaText(sub) {
             if (sub.arch === '1oo1') return `\\( PFH = \\lambda_{\\text{du}} \\)`;
-            if (sub.arch === '1oo2') return `\\( PFH = 2(1-\\beta)^2 \\lambda_{\\text{du}}^2 \\text{MTTR} + \\beta \\lambda_{\\text{du}} \\)`;
+            if (sub.arch === '1oo2') return `\\( PFH = 2(1-\\beta)^2 \\lambda_{\\text{du}}^2 (T_{\\text{eff}} + \\text{MTTR}) + \\beta \\lambda_{\\text{du}} \\)`;
             if (sub.arch === '2oo2') return `\\( PFH = (2-\\beta)\\lambda_{\\text{du}} \\)`;
-            if (sub.arch === '2oo3') return `\\( PFH = 6(1-\\beta)^2 \\lambda_{\\text{du}}^2 \\text{MTTR} + \\beta \\lambda_{\\text{du}} \\)`;
-            if (sub.arch === '2oo4') return `\\( PFH = 4(1-\\beta)^3 \\lambda_{\\text{du}}^3 \\text{MTTR}^2 + \\beta \\lambda_{\\text{du}} \\)`;
+            if (sub.arch === '2oo3') return `\\( PFH = 6(1-\\beta)^2 \\lambda_{\\text{du}}^2 (T_{\\text{eff}} + \\text{MTTR}) + \\beta \\lambda_{\\text{du}} \\)`;
+            if (sub.arch === '2oo4') return `\\( PFH = 12(1-\\beta)^3 \\lambda_{\\text{du}}^3 (T_{\\text{du,sq}} + 2T_{\\text{eff}}\\text{MTTR} + \\text{MTTR}^2) + \\beta \\lambda_{\\text{du}} \\)`;
         }
 
         const sEffT = ptcText(data.s);
@@ -2380,7 +2395,7 @@ window.addEventListener('DOMContentLoaded', function() {
             `\\( \\text{Achieved SIL} = \\min(\\text{SIL}_{\\text{Quantitative}} [${quantSIL}], \\text{SIL}_{\\text{Arch, Sensor}} [${data.s.res.archSIL}], \\text{SIL}_{\\text{Arch, LS}} [${data.ls.res.archSIL}], \\text{SIL}_{\\text{Arch, FE}} [${data.fe.res.archSIL}]) \\)<br>` +
             `\\( = <strong>SIL ${achievedSIL}</strong> \\)<br><br>` +
             `• Target Level Requirement: <strong>SIL ${targetSIL}</strong><br>` +
-            `• SIF Status: <strong style="color: ${compliant ? 'var(--success-color)' : 'var(--danger-color)'};">${compliant ? 'COMPLIANT ✓' : 'NON-COMPLIANT ✗'}</strong>`,
+            `• Preliminary Screening Status: <strong style="color: ${compliant ? 'var(--success-color)' : 'var(--danger-color)'};">${compliant ? 'MEETS TARGET (CFSE Review Required)' : 'BELOW TARGET'}</strong>`,
             `Verification Finalized: SIF Achieves SIL ${achievedSIL}`
         );
 
@@ -2415,7 +2430,7 @@ window.addEventListener('DOMContentLoaded', function() {
         let html = '<ul>';
 
         if (compliant) {
-            html += `<li><strong style="color: var(--success-color);"><i class="fas fa-check-circle"></i> Verification Succeeded:</strong> The safety loop design achieves SIL ${achieved}, which satisfies the design goal of SIL ${target}. The safety integrity level meets the standard regulatory safety requirements.</li>`;
+            html += `<li><strong style="color: var(--success-color);"><i class="fas fa-check-circle"></i> Preliminary Screening Met Target:</strong> The quantitative &amp; Route 1H screening indicates SIL ${achieved}, which satisfies the target of SIL ${target}. Full IEC 61511 compliance also requires Systematic Capability (SC), Route 2H justification where applicable, and an independent Functional Safety Assessment (FSA).</li>`;
         } else {
             html += `<li><strong style="color: var(--danger-color);"><i class="fas fa-times-circle"></i> Verification Failed:</strong> Achieved SIL ${achieved} is below the target SIL ${target}. Design modifications are mandatory. Refer to the subsystem warnings below to optimize your safety loop.</li>`;
         }

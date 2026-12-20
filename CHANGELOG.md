@@ -31,3 +31,64 @@
 - Replaced stale `SoftwareApplication`/`FAQPage` JSON-LD on [`about.html`](about.html) with accurate `AboutPage` structured data.
 - Removed the 4 trailing-whitespace lines in `about.html`, `contact.html`, `privacy-policy.html`, and `terms-of-service.html` (`git diff --check` now passes with exit code 0).
 - Updated [`documentation/PHASE_1_ACCEPTANCE_REPORT.md`](documentation/PHASE_1_ACCEPTANCE_REPORT.md) to reflect post-remediation status.
+
+## [Phase 2A - Engineering Calculation QA Framework] - 2026-12-20 (Branch: `phase-1a-standards-ip-governance`)
+### Added
+- Created Calculation QA documentation in `documentation/calculation-qa/`: `CALCULATION_SPEC_TEMPLATE.md`, `CALCULATION_QA_FRAMEWORK.md`, `ENGINEERING_CHANGE_CONTROL.md`, `PILOT_TEST_EXECUTION_REPORT.md`, and `PHASE_2A_COMPLETION_REPORT.md`.
+- Created zero-new-dependency JSDOM calculation test harness [`tests/calculation-qa/harness.mjs`](tests/calculation-qa/harness.mjs).
+- Created 3 pilot specifications and 16 independent verification test cases (`ohms-law.html`, `signal-scaling.html`, `reynolds-number.html`); all 16 tests pass.
+
+## [Fast-Track Batch 1 - P0 Safety Containment] - 2026-12-20 (Branch: `phase-1a-standards-ip-governance`)
+### Changed
+- Implemented P0 safety containment across all 7 critical calculators (`arcflash.html`, `orifice-flow.html`, `pressurereliefvalve.html`, `steamflow.html`, `breaker-sizing.html`, `battery-sizing.html`, `sil.html`) without inventing replacement equations or altering unrelated calculators.
+- Converted all 7 test suites in `tests/calculation-qa/critical/*.test.mjs` into containment regression suites (`36 passed, 0 failed, 3 skipped REVIEW REQUIRED`).
+- Created [`documentation/calculation-qa/FAST_TRACK_BATCH_1_COMPLETION_REPORT.md`](documentation/calculation-qa/FAST_TRACK_BATCH_1_COMPLETION_REPORT.md) and updated [`documentation/calculation-qa/P0_INTERIM_SAFETY_RECOMMENDATIONS.md`](documentation/calculation-qa/P0_INTERIM_SAFETY_RECOMMENDATIONS.md).
+
+## [Phase 2C Batch 2 - Orifice Flow, PRV Sizing, Steam Flow] - 2026-12-20 (Branch: `phase-1a-standards-ip-governance`)
+### Changed
+- Fixed `ORI-P0-001` Gas Expansion Factor $Y$ (`1 - (1 - x)^(1/k)`) with `x < 0.25` ISO 5167-2 bounds and `ORI-P1-001` Imperial `BPD` conversion factor (`543439.65`) in [`orifice-flow.html`](orifice-flow.html).
+- Added subcritical (`<= 22,064 kPaa`) and superheated polar virial EOS (`<= 100 bara`, `Z > 0.1`) bounds in [`steamflow.html`](steamflow.html).
+- Verified Batch 1 containment and subcritical gas `Kb = 1.0` vs `Kb < 1.0` in [`pressurereliefvalve.html`](pressurereliefvalve.html).
+- Updated test suites (`orifice-flow.test.mjs`, `pressurereliefvalve.test.mjs`, `steamflow.test.mjs`); all 7 critical suites pass (`35 passed, 0 failed, 3 skipped REVIEW REQUIRED`).
+- Created [`documentation/calculation-qa/FAST_TRACK_BATCH_2_COMPLETION_REPORT.md`](documentation/calculation-qa/FAST_TRACK_BATCH_2_COMPLETION_REPORT.md) and updated Master Register & Priority Matrix.
+
+## [Phase 2C Batch 3 - Breaker Sizing, Battery Sizing] - 2026-12-20 (Branch: `phase-1a-standards-ip-governance`)
+### Changed
+- Separated Transformer reflected through-fault from `NOT CALCULATED — UPSTREAM MV FAULT LEVEL DATA REQUIRED.` in [`breaker-sizing.html`](breaker-sizing.html), applied `totalDeratingFactor` to motor cable ampacity, fixed single-phase LaTeX, and replaced `6000 A` silent clamping with `NO STANDARD RATING AVAILABLE`.
+- Fixed `BAT-P1-001` DoD-adjusted backup time (`131.1 min` at 50% DoD), `BAT-P1-002` `IEEE 485 Derived Ah` factor consistency, `BAT-P1-004` bounded linear temperature interpolation (`-20°C` to `60°C`), negative load/duration guards, and `BAT-P1-003` Ni-Cd restriction in [`battery-sizing.html`](battery-sizing.html).
+- Updated `breaker-sizing.test.mjs` and `battery-sizing.test.mjs`; all 7 critical suites pass (`33 passed, 0 failed, 3 skipped REVIEW REQUIRED`).
+- Created [`documentation/calculation-qa/FAST_TRACK_BATCH_3_COMPLETION_REPORT.md`](documentation/calculation-qa/FAST_TRACK_BATCH_3_COMPLETION_REPORT.md) and updated Master Register & Priority Matrix.
+
+## [Phase 2C Stage 7 - SIL Verification] - 2026-12-20 (Branch: `phase-1a-standards-ip-governance`)
+### Changed
+- Fixed `SIL-P0-001` redundant voting (`1oo2`, `2oo3`, `2oo4`) `DD` unavailability terms in [`sil.html`](sil.html) to use common-cause $\beta_D \lambda_{DD} \cdot \text{MTTR}$ and second-order terms rather than single-channel `DD` penalties.
+- Contained `SIL-P0-002` (`DC = 100%`) by rejecting indeterminate `0/0` derivation when only `SFF` and `DC` are provided.
+- Fixed `SIL-P0-003` dual-population imperfect proof-testing (`duCoincSq` and `duCoincCb`) and `SIL-P1-001` High-Demand `PFH` (`T_eff + MTTR` for `DU` coincidences).
+- Fixed `SIL-P1-002` (`TypeA` `HFT=0` capped at `SIL 3`), replaced `"COMPLIANT ✓"` / `"Verification Succeeded"` with preliminary quantitative & Route 1H screening notices requiring CFSE review, and qualified `SIL-P1-003` OSHA 29 CFR 1910.119 RAGAGEP wording.
+- Updated `tests/calculation-qa/critical/sil.test.mjs`; all 7 critical suites pass (`35 passed, 0 failed, 3 skipped REVIEW REQUIRED`).
+- Created [`documentation/calculation-qa/FAST_TRACK_STAGE_7_SIL_COMPLETION_REPORT.md`](documentation/calculation-qa/FAST_TRACK_STAGE_7_SIL_COMPLETION_REPORT.md) and updated Master Register & Priority Matrix.
+
+## [Phase 2C Stage 8 - Arc Flash (Non-Licensed & Containment)] - 2026-12-20 (Branch: `phase-1a-standards-ip-governance`)
+### Changed
+- Fixed `ARC-P1-001` (`calculateShockBoundaries` returns `0 mm` below `50 V` AC and clarifies Exposed Fixed Circuit Part basis), `ARC-P0-003` (analytical `AFB_mm` inverse scaling without arbitrary zeroing at `E_ref <= 1.2`), and `ARC-P1-002` / canvas label & chart containment in [`arcflash.html`](arcflash.html) so unverified heuristic IE/I_arc/AFB/PPE numbers do not leak into the step-by-step timeline or canvases.
+- Retained `ARC-P0-001`, `ARC-P0-002`, and `ARC-P0-004` under **P0 Safety Containment** (`RESTRICTED`) pending **IEEE 1584-2018** licensing and Electrical PE verification.
+- Updated `tests/calculation-qa/critical/arcflash.test.mjs`; all 7 critical suites pass (`36 passed, 0 failed, 3 skipped REVIEW REQUIRED`).
+- Created [`documentation/calculation-qa/FAST_TRACK_STAGE_8_ARCFLASH_COMPLETION_REPORT.md`](documentation/calculation-qa/FAST_TRACK_STAGE_8_ARCFLASH_COMPLETION_REPORT.md) and updated Master Register & Priority Matrix.
+
+## [Phase 2C - Remaining Non-Licensed P2 Clarity & Warning Fixes] - 2026-12-20 (Branch: `phase-1a-standards-ip-governance`)
+### Changed
+- Fixed `ORI-P2-001` in [`orifice-flow.html`](orifice-flow.html) (clarified user-supplied static `Cd` and ideal-gas `Z = 1` in the Verification Card).
+- Fixed `PRV-P2-001` in [`pressurereliefvalve.html`](pressurereliefvalve.html) (preserved `> 26.00 in²` `T`-orifice overflow warning instead of overwriting it with `"Sizing calculation completed successfully."`).
+- Clarified `0.804 kg/Nm³` STP reference convention in [`steamflow.html`](steamflow.html) volumetric flow output (`STM-P2-001`).
+- Verified all 10 QA test suites (`node --test tests/calculation-qa/pilots/*.test.mjs tests/calculation-qa/critical/*.test.mjs`): `52 passed, 0 failed, 3 skipped (REVIEW REQUIRED)`.
+
+## [Rapid Catalogue-Wide Upgrade] - 2026-12-20 (Branch: `phase-1a-standards-ip-governance`)
+### Added
+- Created [`documentation/FAST_TRACK_MASTER_PROGRESS.md`](documentation/FAST_TRACK_MASTER_PROGRESS.md) tracking all 168 calculators across Electrical (52), Instrumentation (59), Mechanical (56), and Other (1).
+- Created [`documentation/SHARED_UI_COMPONENT_ARCHITECTURE.md`](documentation/SHARED_UI_COMPONENT_ARCHITECTURE.md) defining the 10-component vanilla HTML/CSS/ES module design system.
+- Added [`tests/calculation-qa/catalogue-smoke.test.mjs`](tests/calculation-qa/catalogue-smoke.test.mjs) covering `TR-01`, `TR-03`, and MathJax offline/CDN-absence regression checks.
+
+### Changed
+- Fixed `TR-01` division-by-zero guard in [`batterychargersizing.html`](batterychargersizing.html) (`sysVoltage`, `rechargeTime`, `batCells`, `batAh` `> 0`; loads `>= 0`).
+- Fixed `TR-03` unpinned CDNs in [`wirelesshart.html`](wirelesshart.html) (`vis-network@9.1.9`) and [`bearinglife.html`](bearinglife.html), [`belt-pulley.html`](belt-pulley.html), [`boiler-efficiency.html`](boiler-efficiency.html), [`bolt-torque.html`](bolt-torque.html), [`chiller-capacity.html`](chiller-capacity.html) (`mermaid@10.9.1` + `typeof mermaid !== 'undefined'` guard).
+- Guarded `window.MathJax.typesetPromise` / `typeset` calls in [`controlvalveleakage.html`](controlvalveleakage.html), [`plcscantime.html`](plcscantime.html), [`controlvalveactuator.html`](controlvalveactuator.html), [`frictionfactortool.html`](frictionfactortool.html), [`heat-loss-pipes.html`](heat-loss-pipes.html), and [`openchannelflow.html`](openchannelflow.html).

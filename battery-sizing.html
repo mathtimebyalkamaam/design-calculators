@@ -1925,10 +1925,23 @@
                 valueCell.innerHTML = value;   // Use innerHTML for strong tags
             }
 
-            // Find nearest temp in correction table
-            function findNearestTemperature(targetTemp, tempTable) {
-                const tempKeys = Object.keys(tempTable).map(Number);
-                return tempKeys.reduce((prev, curr) => (Math.abs(curr - targetTemp) < Math.abs(prev - targetTemp) ? curr : prev)).toString();
+            // Bounded linear interpolation for temperature correction table
+            function interpolateTemperatureFactor(targetTemp, tempTable) {
+                const tempKeys = Object.keys(tempTable).map(Number).sort((a, b) => a - b);
+                if (targetTemp < tempKeys[0] || targetTemp > tempKeys[tempKeys.length - 1]) {
+                    throw new Error(`Operating temperature must be between ${tempKeys[0]}°C and ${tempKeys[tempKeys.length - 1]}°C for the supported correction table.`);
+                }
+                for (let i = 0; i < tempKeys.length - 1; i++) {
+                    const t1 = tempKeys[i], t2 = tempKeys[i + 1];
+                    if (targetTemp >= t1 && targetTemp <= t2) {
+                        if (targetTemp === t1) return { factor: tempTable[String(t1)], label: t1 + "°C" };
+                        if (targetTemp === t2) return { factor: tempTable[String(t2)], label: t2 + "°C" };
+                        const ratio = (targetTemp - t1) / (t2 - t1);
+                        const factor = tempTable[String(t1)] + ratio * (tempTable[String(t2)] - tempTable[String(t1)]);
+                        return { factor, label: targetTemp.toFixed(1) + "°C (interpolated)" };
+                    }
+                }
+                return { factor: tempTable[String(tempKeys[0])], label: tempKeys[0] + "°C" };
             }
 
             // Toggle custom voltage
@@ -2273,6 +2286,12 @@
                         if (isNaN(temperature)) throw new Error("Please enter a valid Operating Temperature.");
                         if (isNaN(agingFactor) || agingFactor < 1) throw new Error("Aging Factor must be 1.0 or greater.");
                         if (isNaN(safetyFactor) || safetyFactor < 1) throw new Error("Safety Factor must be 1.0 or greater.");
+                        if ([initialHighLoadValue, normalLoadPowerValue, finalHighLoadValue, initialHighLoadDurationMinutes, finalHighLoadDurationMinutes].some(v => isNaN(v) || v < 0)) {
+                            throw new Error("Load power and duration inputs cannot be negative or empty.");
+                        }
+                        if (batteryType === 'nickel-cadmium') {
+                            throw new Error("Nickel-Cadmium (IEEE 1115) sizing is temporarily restricted pending verified manufacturer Kt/K-factor discharge curves for the full duty profile (including Final High Load).");
+                        }
                         
                         // Standard compatibility checks
                         if (standard === 'is1651' && batteryType !== 'lead-acid') {
@@ -2335,9 +2354,9 @@
                             tempCorrectionFactor = 1 + 0.006 * (temperature - 27);
                             if (tempCorrectionFactor < 0.60) tempCorrectionFactor = 0.60; // Safe clamp
                         } else {
-                            // IEEE 485 / 1115 (baseline 25C) lookup
-                            const nearestTemp = findNearestTemperature(temperature, tempCorrectionFactors[batteryType]);
-                            tempCorrectionFactor = tempCorrectionFactors[batteryType][nearestTemp];
+                            // IEEE 485 (baseline 25C) bounded linear interpolation
+                            const tempRes = interpolateTemperatureFactor(temperature, tempCorrectionFactors[batteryType]);
+                            tempCorrectionFactor = tempRes.factor;
                         }
 
                         const initialDurationHours = initialHighLoadDurationMinutes / 60;
@@ -2424,19 +2443,19 @@ F_3 &= I_3 \\times t_3 = ${i3.toFixed(2)} \\times ${finalDurationHours.toFixed(4
                         if (avgLoadWatts <= 0) throw new Error("Average load is zero. Please check load power and duration inputs.");
                         
                         if ((batteryType === 'lead-acid' || batteryType === 'gel') && numSeriesUnits > 0) {
-                            wattsPerCellRequired = avgLoadWatts / numSeriesUnits;
+                            wattsPerCellRequired = (avgLoadWatts / efficiency) / numSeriesUnits;
                             wattsPerCellBaseline = interpolateWattsPerCell(eodvPerCell.toFixed(2), totalBackupMinutes);
                             if (wattsPerCellBaseline > 0) {
-                                ieee485AhDerived = 100 * (wattsPerCellRequired / wattsPerCellBaseline);
+                                ieee485AhDerived = 100 * (wattsPerCellRequired / wattsPerCellBaseline) * (agingFactor * safetyFactor / tempCorrectionFactor);
                             }
                         }
 
                         // Sizing Energy cross-check
                         const sizingEnergyKwh = (numSeriesUnits * numParallelStrings * selectedUnitAhCapacity * nominalUnitVoltage) / 1000;
 
-                        // Re-calculate actual backup time
+                        // Re-calculate usable backup time respecting DoD, temperature, aging, and safety factors
                         const avgLoadAmps = (avgLoadWatts / systemVoltageValue) / efficiency;
-                        const actualBackupTime = (actualAhProvided * tempCorrectionFactor) / (avgLoadAmps * agingFactor * safetyFactor);
+                        const actualBackupTime = (actualAhProvided * depthOfDischargeValueForCalc * tempCorrectionFactor) / (avgLoadAmps * agingFactor * safetyFactor);
 
                         // Construct stepsHtml
                         let stepsHtml = `
@@ -2552,7 +2571,7 @@ F_3 &= I_3 \\times t_3 = ${i3.toFixed(2)} \\times ${finalDurationHours.toFixed(4
                         addResultRow("<strong>Recommended Bank Configuration</strong>", `<strong>${totalUnits} units</strong> (${numSeriesUnits} cells in series x ${numParallelStrings} in parallel)`);
                         addResultRow("<strong>Selected Unit Size</strong>", `<strong>${selectedUnitAhCapacity} Ah</strong> / <strong>${nominalUnitVoltage} V</strong>`);
                         addResultRow("Total System Capacity Provided", `${actualAhProvided.toFixed(0)} Ah`);
-                        addResultRow("Est. Actual Backup Time", `${(actualBackupTime * 60).toFixed(1)} minutes`);
+                        addResultRow("Est. Usable Backup Time (DoD-Adjusted, Preliminary)", `${(actualBackupTime * 60).toFixed(1)} minutes (at ${(depthOfDischargeValue * 100).toFixed(0)}% DoD; preliminary constant-load estimate — verify with manufacturer curve)`);
                         addResultRow("---", "---"); // Separator
                         addResultRow("<strong>IEEE 485 Parameters</strong>", "");
                         addResultRow("EODV per Cell", `${eodvPerCell} V/cell`);

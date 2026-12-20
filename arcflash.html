@@ -733,7 +733,7 @@ body.dark-mode .silo-card .badge {
                 
                 <div class="highlight-box" style="border-left-color: var(--danger); background: rgba(220, 38, 38, 0.05); padding: 15px; margin-bottom: 25px; border-radius: 8px;">
                     <p style="margin: 0; font-weight: 600; color: var(--danger); font-size: 0.95rem;">
-                        <i class="fas fa-exclamation-triangle"></i> <strong>Disclaimer:</strong> Electrical arc flash behavior is inherently chaotic and unpredictable. While these calculations follow IEEE 1584-2018 standards, no calculation method can accurately predict exact results for all real-world conditions. These results are for guidance only.
+                        <i class="fas fa-exclamation-triangle"></i> <strong>SAFETY CONTAINMENT NOTICE:</strong> This tool currently uses simplified placeholder heuristics rather than the licensed IEEE 1584-2018 empirical equations. Numeric Incident Energy, Arc Flash Boundary, and PPE outputs are <strong>RESTRICTED</strong> and must <strong>NOT</strong> be used for PPE selection or engineering design.
                     </p>
                 </div>
                 
@@ -1751,14 +1751,17 @@ body.dark-mode .silo-card .badge {
             let restricted_mm = 0;
             const V = V_kV * 1000;
             
-            if (V >= 50 && V <= 150) {
-                limited_mm = 1000; // 3ft 6in ~ 1.07m
+            if (V < 50) {
+                limited_mm = 0;
+                restricted_mm = 0;
+            } else if (V >= 50 && V <= 150) {
+                limited_mm = 1000; // Exposed Fixed Circuit Part (~3ft 6in)
                 restricted_mm = 300; // Avoid contact
             } else if (V > 150 && V <= 750) {
                 limited_mm = 1000;
                 restricted_mm = 300; // 1ft = 300mm
             } else if (V > 750 && V <= 15000) {
-                limited_mm = 1500; // 5ft = 1500mm
+                limited_mm = 1500; // 5ft = 1500mm (Fixed Circuit Part)
                 restricted_mm = 700; // 2ft 2in ~ 660mm
             } else if (V > 15000 && V <= 36000) {
                 limited_mm = 1800; // 6ft = 1800mm
@@ -1870,21 +1873,16 @@ body.dark-mode .silo-card .badge {
             if (T > 2000) warnings.push("Arc duration exceeds recommended 2 seconds maximum limit.");
             
             if (warnings.length > 0) {
-                console.warn("Engineering Validation Warnings:", warnings);
-                displayMessage("Warning: " + warnings[0] + (warnings.length > 1 ? " (See console for more details)" : ""), "error");
+                document.getElementById('result-container').classList.add('hidden');
+                return displayMessage("Blocked (Out of IEEE 1584 Scope): " + warnings[0], "error");
             }
 
             // 2. Calculations
             const I_arc = calculateArcingCurrent(V, Ibf, G, Config, Enclosure);
             const { E, CF, E_ref } = calculateIncidentEnergy(V, Ibf, I_arc, T, G, D, Config, Enclosure);
 
-            // 3. Arc Flash Boundary (AFB)
-            let AFB_mm = 0;
-            if (E_ref > 1.2) {
-                AFB_mm = 457 * Math.pow((E_ref/1.2), (1/CF));
-            } else {
-                AFB_mm = 0;
-            }
+            // 3. Arc Flash Boundary (AFB) - analytical inverse scaling (restricted in UI)
+            const AFB_mm = E_ref > 0 ? 457 * Math.pow((E_ref / 1.2), (1 / CF)) : 0;
             const AFB_in = AFB_mm / 25.4;
 
             // 4. Shock Boundaries (NFPA 70E)
@@ -1901,40 +1899,39 @@ body.dark-mode .silo-card .badge {
             else if (E > 1.2) { ppe = "CAT 1"; color = "#3B82F6"; minRating = "4"; }
             else { ppe = "No PPE (<1.2)"; color = "#10B981"; minRating = "N/A"; }
             
-            if (E > 40) displayMessage("DANGER: Incident Energy > 40 cal/cm². No safe PPE available.", "error");
-            if (AFB_mm > 5000) displayMessage("Warning: Calculated Arc Flash Boundary is extremely large.", "error");
 
-            // --- RENDER ---
-            document.getElementById('res-iarc').textContent = I_arc.toFixed(2);
-            document.getElementById('res-ie').textContent = E.toFixed(2);
-            document.getElementById('res-afb').textContent = AFB_in.toFixed(1) + " in (" + Math.round(AFB_mm) + " mm)";
+
+            // --- RENDER (P0-A CONTAINMENT: Restrict unverified heuristic outputs) ---
+            document.getElementById('res-iarc').textContent = "RESTRICTED (Unverified Heuristic)";
+            document.getElementById('res-ie').textContent = "RESTRICTED (Unverified Heuristic)";
+            document.getElementById('res-afb').textContent = "RESTRICTED (Unverified Heuristic)";
             
             const ppeEl = document.getElementById('res-ppe');
-            ppeEl.textContent = ppe;
-            ppeEl.style.color = color;
+            ppeEl.textContent = "RESTRICTED — DO NOT USE FOR PPE";
+            ppeEl.style.color = "#DC2626";
 
-            document.getElementById('txt-ie').textContent = E.toFixed(2);
+            document.getElementById('txt-ie').textContent = "RESTRICTED";
             document.getElementById('txt-dist').textContent = D;
-            document.getElementById('txt-rec').textContent = E > 40 ? "NO SAFE PPE. DO NOT WORK LIVE." : `Wear ${ppe} rated clothing. Min Arc Rating: ${minRating} cal/cm².`;
+            document.getElementById('txt-rec').textContent = "OUTPUTS RESTRICTED: Placeholder heuristic only (IEEE 1584-2018 equations not implemented). Perform a licensed IEEE 1584-2018 study before live work.";
 
-            // Disclaimer Update
             const disclaimerEl = document.querySelector('.highlight-box p');
             if (disclaimerEl) {
-                disclaimerEl.innerHTML = `<i class="fas fa-exclamation-triangle"></i> <strong>Disclaimer:</strong> This calculator provides engineering estimates based on the implemented methodology and applicable standards. Final engineering decisions shall be verified by a qualified electrical engineer.`;
+                disclaimerEl.innerHTML = `<i class="fas fa-exclamation-triangle"></i> <strong>SAFETY CONTAINMENT NOTICE:</strong> Placeholder heuristic logic is active; IEEE 1584-2018 polynomial equations are not implemented. Incident Energy, Arc Flash Boundary, and PPE outputs are restricted and must NOT be used for engineering or safety decisions.`;
             }
+            displayMessage("Containment Active: IEEE 1584-2018 equations are not implemented. Incident energy and PPE outputs are restricted.", "error");
 
-            // Charts & Label
-            drawEnergyChart(E, D, CF);
-            
+            // Charts & Label (Restricted under P0-A containment)
+            drawEnergyChart(0, D, CF);
+
             const labelParams = {
-                cat: ppe,
-                energy: E,
-                afb_in: AFB_in,
-                afb_mm: AFB_mm,
+                cat: "RESTRICTED",
+                energy: null,
+                afb_in: null,
+                afb_mm: null,
                 dist_in: D / 25.4,
                 dist_mm: D,
-                color: color,
-                minRating: minRating,
+                color: "#DC2626",
+                minRating: "RESTRICTED",
                 voltage: V * 1000,
                 limited_in: shock.limited_in,
                 restricted_in: shock.restricted_in
@@ -1954,11 +1951,9 @@ body.dark-mode .silo-card .badge {
                     calc: `$$S_{sc} = \\sqrt{3} \\times V_{oc} \\times I_{bf} = \\sqrt{3} \\times ${V} \\times ${Ibf} \\approx ${(Math.sqrt(3) * V * Ibf).toFixed(2)}\\text{ MVA}$$`
                 },
                 {
-                    title: "Step 3: Arcing Current Calculation (Iarc)",
-                    desc: "Arcing current is computed using the voltage class and electrode configuration. For LV (< 600V) systems, gap correction factor is applied.",
-                    calc: V < 0.6 
-                            ? `$$I_{arc} = I_{bf} \\times \\left(0.7 + 0.15 \\times \\log_{10}\\left(\\frac{G}{10}\\right)\\right)$$\n$$I_{arc} = ${Ibf} \\times \\left(0.7 + 0.15 \\times \\log_{10}\\left(\\frac{${G}}{10}\\right)\\right) = ${I_arc.toFixed(3)}\\text{ kA}$$`
-                            : `$$I_{arc} = I_{bf} \\times 0.96 = ${Ibf} \\times 0.96 = ${I_arc.toFixed(3)}\\text{ kA}$$`
+                    title: "Step 3: Arcing Current (Iarc) — RESTRICTED",
+                    desc: "Licensed IEEE 1584-2018 polynomial equations (including reduced arcing current I_arc_min sensitivity) are not implemented.",
+                    calc: `RESTRICTED: IEEE 1584-2018 license required for I_arc and I_arc_min evaluation (Config: ${Config}, Enclosure: ${Enclosure}).`
                 },
                 {
                     title: "Step 4: Conductor Gap Verification",
@@ -1966,36 +1961,14 @@ body.dark-mode .silo-card .badge {
                     calc: `$$G = ${G}\\text{ mm} \\quad (6.35\\text{ mm} \\le G \\le 254\\text{ mm})$$\n$$\\text{Conductor Gap Status: } \\text{Valid}$$`
                 },
                 {
-                    title: "Step 5: Enclosure Size Correction Factor",
-                    desc: "The enclosure configuration determines how the energy is focused outward toward the worker.",
-                    calc: `$$\\text{Enclosure Config: } \\text{${Config}} \\quad \\text{Box Size: } \\text{${Enclosure}}$$\n$$\\text{Correction Factor: Applied based on IEEE 1584-2018 tables.}$$`
+                    title: "Steps 5–9: Incident Energy & Arc Flash Boundary — RESTRICTED",
+                    desc: "Normalized energy, enclosure size factors, distance exponent CF, working-distance incident energy E, and Arc Flash Boundary (AFB) are withheld under safety containment.",
+                    calc: `RESTRICTED: Do not estimate Incident Energy or AFB without licensed IEEE 1584-2018 equations.`
                 },
                 {
-                    title: "Step 6: Normalized Incident Energy (En)",
-                    desc: "Compute the baseline normalized incident energy at a fixed distance of 457 mm (18 in) for the given arcing duration.",
-                    calc: V < 0.6
-                            ? `$$E_{ref} = 5 \\times V_{oc} \\times I_{arc} \\times \\left(\\frac{t}{1000}\\right) \\times k_{conf}$$\n$$E_{ref} = 5 \\times ${V} \\times ${I_arc.toFixed(3)} \\times \\left(\\frac{${T}}{1000}\\right) \\times ${(Config === 'HCB' ? 1.3 : 1.0)} = ${E_ref.toFixed(4)}\\text{ cal/cm}^2$$`
-                            : `$$E_{ref} = 1.5 \\times V_{oc} \\times I_{arc} \\times \\left(\\frac{t}{1000}\\right) \\times k_{conf}$$\n$$E_{ref} = 1.5 \\times ${V} \\times ${I_arc.toFixed(3)} \\times \\left(\\frac{${T}}{1000}\\right) \\times ${(Config === 'HCB' ? 1.3 : 1.0)} = ${E_ref.toFixed(4)}\\text{ cal/cm}^2$$`
-                },
-                {
-                    title: "Step 7: Distance Exponent (CF) Scaling",
-                    desc: "The rate at which the energy decays over distance is governed by the distance exponent CF (or X-factor).",
-                    calc: `$$\\text{Configuration: } \\text{${Config}} \\implies \\text{Distance Exponent } CF = ${CF.toFixed(2)}$$`
-                },
-                {
-                    title: "Step 8: Incident Energy (E) at Working Distance D",
-                    desc: "Scale the normalized incident energy from the baseline distance (457 mm) to the actual worker's working distance D using the exponent CF.",
-                    calc: `$$E = E_{ref} \\times \\left(\\frac{457}{D}\\right)^{CF}$$\n$$E = ${E_ref.toFixed(4)} \\times \\left(\\frac{457}{${D}}\\right)^{${CF.toFixed(2)}} = ${E.toFixed(3)}\\text{ cal/cm}^2$$`
-                },
-                {
-                    title: "Step 9: Arc Flash Boundary (AFB) Sizing",
-                    desc: "Find the safe distance boundary where the incident energy drops to exactly 1.2 cal/cm² (onset of 2nd-degree burns).",
-                    calc: `$$1.2 = E_{ref} \\times \\left(\\frac{457}{AFB}\right)^{CF} \\implies AFB = 457 \\times \\left(\\frac{E_{ref}}{1.2}\right)^{\\frac{1}{CF}}$$\n$$AFB = 457 \\times \\left(\\frac{${E_ref.toFixed(4)}}{1.2}\\right)^{\\frac{1}{${CF.toFixed(2)}}} = ${AFB_mm.toFixed(1)}\\text{ mm } (${AFB_in.toFixed(1)}\\text{ inches})$$`
-                },
-                {
-                    title: "Step 10: Shock Boundaries & NFPA 70E PPE Category Matching",
-                    desc: "Determine approach protection boundaries and select compliant personal protective equipment rating.",
-                    calc: `$$V_{oc} = ${V * 1000}\\text{ V AC} \\implies \\text{Limited Boundary} = ${shock.limited_in.toFixed(1)}\\text{ in}, \\text{Restricted Boundary} = ${shock.restricted_in.toFixed(1)}\\text{ in}$$\n$$\\text{Calculated Incident Energy: } E = ${E.toFixed(3)}\\text{ cal/cm}^2 \\implies \\text{PPE Category } \\text{${ppe}}$$`
+                    title: "Step 10: Shock Approach Boundaries (Preliminary Fixed Circuit Part)",
+                    desc: "Preliminary approach boundaries (Exposed Fixed Circuit Part basis; Exposed Movable Conductors require larger clearance). PPE rating is restricted.",
+                    calc: `$$V_{oc} = ${(V * 1000).toFixed(0)}\\text{ V AC} \\implies \\text{Limited (Fixed)} = ${shock.limited_in.toFixed(1)}\\text{ in}, \\text{Restricted} = ${shock.restricted_in.toFixed(1)}\\text{ in} \\mid \\text{PPE: RESTRICTED}$$`
                 }
             ];
 
@@ -2027,59 +2000,53 @@ body.dark-mode .silo-card .badge {
             // Clear
             ctx.clearRect(0, 0, w, h);
             
-            // Header Background
-            ctx.fillStyle = (params.energy > 40) ? "#000" : "#EF4444"; 
+            // Header Background (Safety Containment)
+            ctx.fillStyle = "#DC2626";
             ctx.fillRect(0, 0, w, 40);
-            
+
             // Header Text
             ctx.fillStyle = "#FFF";
-            ctx.font = "bold 24px Arial";
+            ctx.font = "bold 18px Arial";
             ctx.textAlign = "center";
-            ctx.fillText((params.energy > 40) ? "DANGER" : "WARNING", w/2, 28);
-            
+            ctx.fillText("RESTRICTED — CONTAINMENT", w/2, 26);
+
             // Body Border
             ctx.lineWidth = 4;
-            ctx.strokeStyle = (params.energy > 40) ? "#000" : "#EF4444";
+            ctx.strokeStyle = "#DC2626";
             ctx.strokeRect(0, 0, w, h);
-            
+
             // Content
             ctx.fillStyle = "#000";
             ctx.textAlign = "left";
-            
-            // Left Column (Arc Flash)
-            ctx.font = "bold 14px Arial";
+
+            // Left Column (Arc Flash Restricted)
+            ctx.font = "bold 13px Arial";
             ctx.fillText("ARC FLASH HAZARD", 10, 60);
-            
+
             ctx.font = "11px Arial";
-            ctx.fillText(`Incident Energy: ${params.energy.toFixed(1)} cal/cm²`, 10, 80);
+            ctx.fillText("Incident Energy: RESTRICTED", 10, 80);
             ctx.fillText(`Working Distance: ${params.dist_in.toFixed(0)} in (${params.dist_mm.toFixed(0)} mm)`, 10, 95);
-            ctx.fillText(`Arc Flash Boundary: ${params.afb_in.toFixed(0)} in (${params.afb_mm.toFixed(0)} mm)`, 10, 110);
-            ctx.fillText(`Min Arc Rating: ${params.minRating} cal/cm²`, 10, 125);
-            
+            ctx.fillText("Arc Flash Boundary: RESTRICTED", 10, 110);
+            ctx.fillText("Min Arc Rating: RESTRICTED", 10, 125);
+
             ctx.font = "bold 12px Arial";
-            ctx.fillStyle = params.color;
-            ctx.fillText(`PPE Level: ${params.cat}`, 10, 145);
-            
+            ctx.fillStyle = "#DC2626";
+            ctx.fillText("PPE Level: RESTRICTED", 10, 145);
+
             // Right Column (Shock)
             ctx.fillStyle = "#000";
-            ctx.font = "bold 14px Arial";
-            ctx.fillText("SHOCK HAZARD", 180, 60);
-            
+            ctx.font = "bold 13px Arial";
+            ctx.fillText("SHOCK (FIXED PART)", 180, 60);
+
             ctx.font = "11px Arial";
             ctx.fillText(`Voltage: ${params.voltage.toFixed(0)} VAC`, 180, 80);
             ctx.fillText(`Limited Boundary: ${params.limited_in.toFixed(0)} in`, 180, 95);
             ctx.fillText(`Restricted Boundary: ${params.restricted_in.toFixed(0)} in`, 180, 110);
-            
+
             // Footer Info
             ctx.font = "9px Arial";
             ctx.fillStyle = "#666";
-            const dateStr = new Date().toLocaleDateString();
-            ctx.fillText(`Equip: Electrical Equipment`, 10, 175);
-            ctx.fillText(`Date: ${dateStr}`, 10, 188);
-            
-            ctx.textAlign = "right";
-            ctx.fillText(`IEEE 1584-2018 / NFPA 70E`, w-10, 175);
-            ctx.fillText(`Calculated Version: 2.0`, w-10, 188);
+            ctx.fillText("Licensed IEEE 1584-2018 study req.", 10, 175);
         }
 
         function drawEnergyChart(E, D, CF) {
@@ -2090,9 +2057,11 @@ body.dark-mode .silo-card .badge {
             const points = [];
             const labels = [];
             
+            if (!E || E <= 0) {
+                return;
+            }
             // Plot from 100mm to 3000mm
             for(let d = 100; d <= 3000; d+=100) {
-                // E_d = E_known * (D_known / d)^CF
                 const val = E * Math.pow((D/d), CF);
                 points.push(val);
                 labels.push(d);
