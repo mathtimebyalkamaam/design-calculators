@@ -151,3 +151,10 @@
 ## [Phase 4I - Instrumentation Tier-3 Regression Suite] - 2026-12-20 (Branch: `phase-1a-standards-ip-governance`)
 ### Added
 - Created [`tests/calculation-qa/instrumentation-tier3.test.mjs`](tests/calculation-qa/instrumentation-tier3.test.mjs) covering 15 Instrumentation calculators (`impulse-pressure-drop.html`, `impulselinefreezing.html`, `instrument-range.html`, `junctionbox.html`, `loop-impedance.html`, `measurement.html`, `ph-temp-comp.html`, `plc-pid-jitter-impact.html`, `plcscantime.html`, `power-supply-load.html`, `pressuretransmitteroverrange.html`, `profibus.html`, `rtdexcitationcurrentselection.html`, `rtdselfheating.html`, `sealfluidzeroshift.html`); all 15 tests pass (`15 passed, 0 failed`).
+
+## [Phase 4J - Remaining Instrumentation Calculators Regression Suite] - 2026-12-20 (Branch: `phase-1a-standards-ip-governance`)
+### Added
+- Created [`tests/calculation-qa/instrumentation-tier4.test.mjs`](tests/calculation-qa/instrumentation-tier4.test.mjs) covering 15 remaining Instrumentation calculators (`orifice-plate.html`, `rtd-tc-conversion.html`, `snr-calculator.html`, `staticheadcal.html`, `temperaturesensorlag.html`, `tempsensorresponse.html`, `thermocouplecjccalculator.html`, `thermocoupleextensioncable.html`, `turndown.html`, `ultrasoniclevel.html`, `valvecavitationcalculator.html`, `vibrationtransmitter.html`, `wetlegdensitycompensation.html`, `wirelesshart.html`, `zoneclassificationhelper.html`); all 15 tests pass (`15 passed, 0 failed`).
+
+### Changed
+- Guarded `vis` in `drawNetworkTopology()` in [`wirelesshart.html`](wirelesshart.html) (`if (typeof vis === 'undefined') return;`) and `window.MathJax.typeset()` in [`zoneclassificationhelper.html`](zoneclassificationhelper.html) to prevent uncaught runtime errors when CDNs are unavailable.
