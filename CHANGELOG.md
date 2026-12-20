@@ -120,3 +120,10 @@
 ### Changed
 - Wired `/dc-shared-ui.css` and inline accessible `#dc-validation-msg` (`role="alert"`) into [`batterychargersizing.html`](batterychargersizing.html), replacing native `alert()` on `TR-01` invalid inputs.
 - Updated [`tests/calculation-qa/catalogue-smoke.test.mjs`](tests/calculation-qa/catalogue-smoke.test.mjs) to verify `#dc-validation-msg` rendering.
+
+## [Task A (Phase 4D) - Electrical Tier-2 Regression Suite] - 2026-12-20 (Branch: `phase-1a-standards-ip-governance`)
+### Added
+- Created [`tests/calculation-qa/electrical-tier2.test.mjs`](tests/calculation-qa/electrical-tier2.test.mjs) covering 10 Electrical Tier-2 calculators (`relay-coordination.html`, `cable-thermal-rating.html`, `cablepulling.html`, `resistor.html`, `batterycharging.html`, `batterychargersizing.html`, `busbarshortcircuit.html`, `ctsaturation.html`, `earth-conductor-size.html`, `generatorsizing.html`); all 10 tests pass (`10 passed, 0 failed`).
+
+### Changed
+- Guarded `Chart.register(ChartDataLabels)` in [`batterycharging.html`](batterycharging.html) with `typeof ChartDataLabels !== 'undefined'` to prevent an uncaught `ReferenceError` when the CDN plugin is absent.
