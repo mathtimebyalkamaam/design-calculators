@@ -162,3 +162,10 @@
 ## [Phase 4K - Mechanical Tier-3 Regression Suite] - 2026-12-20 (Branch: `phase-1a-standards-ip-governance`)
 ### Added
 - Created [`tests/calculation-qa/mechanical-tier3.test.mjs`](tests/calculation-qa/mechanical-tier3.test.mjs) covering 16 Mechanical Tier-3 calculators (`corrosion-rate.html`, `fan-laws.html`, `fatigue.html`, `finned-tube-heat-transfer.html`, `foundation.html`, `frictionfactortool.html`, `fuel-combustion.html`, `furnace-heat-duty.html`, `gas-laws.html`, `gas.html`, `gear-design.html`, `hardness.html`, `heat-loss-pipes.html`, `hydroliccylinder.html`, `jacketed-vessel-heat-transfer.html`, `machining.html`); all 16 tests pass (`16 passed, 0 failed`).
+
+## [Phase 4L - Final 18 Mechanical Calculators Regression Suite] - 2026-12-20 (Branch: `phase-1a-standards-ip-governance`)
+### Added
+- Created [`tests/calculation-qa/mechanical-tier4.test.mjs`](tests/calculation-qa/mechanical-tier4.test.mjs) covering the final 18 Mechanical calculators (`metalweight.html`, `momentofinertia.html`, `nozzle-reinforcement.html`, `nptbspthreadcalculator.html`, `openchannelflow.html`, `oring.html`, `overall-heat-transfer.html`, `pipe-stress-flexibility.html`, `pipescheduletool.html`, `shaft-power-torque.html`, `specific-heat-enthalpy.html`, `spring.html`, `steam-table.html`, `storage-tank-volume.html`, `thermal-expansion.html`, `unit-converter-mechanical.html`, `vibrationanalysis.html`, `weldingstress.html`); all 18 tests pass (`18 passed, 0 failed`).
+
+### Changed
+- Guarded `window.MathJax.typeset()` in [`storage-tank-volume.html`](storage-tank-volume.html) to prevent an uncaught `TypeError` when MathJax is absent.
