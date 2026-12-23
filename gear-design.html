@@ -1115,6 +1115,14 @@ box-shadow: 0 8px 16px rgba(0,0,0,0.3);
 <div class="calculator-form">
 <form id="gear-design-form">
 
+<div class="form-group">
+<label for="unit-system">Unit System</label>
+<select id="unit-system">
+<option value="metric" selected>Metric SI (kW, MPa, mm)</option>
+<option value="imperial">Imperial USCS (HP, ksi, in)</option>
+</select>
+</div>
+
 <!-- Gear Type Selection -->
 <div class="form-section-header">1. Basic Design Parameters</div>
 <div class="form-row">
@@ -1734,6 +1742,24 @@ box-shadow: 0 8px 16px rgba(0,0,0,0.3);
 document.addEventListener('DOMContentLoaded', function() {
 // --- FORM ELEMENTS ---
 const gearTypeSelect = document.getElementById('gear-type');
+const unitSystemSelect = document.getElementById('unit-system');
+if (unitSystemSelect) {
+    unitSystemSelect.addEventListener('change', () => {
+        const isImp = unitSystemSelect.value === 'imperial';
+        const conv = (id, f, dec = 2) => {
+            const el = document.getElementById(id);
+            if (el && Number.isFinite(parseFloat(el.value))) el.value = (parseFloat(el.value) * f).toFixed(dec);
+        };
+        conv('power', isImp ? 1 / 0.7457 : 0.7457, 2);
+        conv('material-strength', isImp ? 1 / 6.894757 : 6.894757, 1);
+        conv('elastic-coefficient', isImp ? 12.0419 : 1 / 12.0419, 1);
+        document.querySelectorAll('#gear-design-form label').forEach(lbl => {
+            lbl.innerHTML = lbl.innerHTML
+                .replace(/\((kW|HP)\)/g, isImp ? '(HP)' : '(kW)')
+                .replace(/\((MPa|ksi)\)/g, isImp ? '(ksi)' : '(MPa)');
+        });
+    });
+}
 const helixAngleGroup = document.getElementById('helix-angle-group');
 const shaftAngleGroup = document.getElementById('shaft-angle-group');
 const calculateBtn = document.getElementById('calculate-btn');
@@ -1820,17 +1846,18 @@ return true;
 
 // --- CALCULATION LOGIC (PREMIUM 10-STEP AGMA) ---
 function performCalculation() {
+    const isImp = document.getElementById('unit-system') && document.getElementById('unit-system').value === 'imperial';
     const inputs = {
         gearType: gearTypeSelect.value,
-        P: parseFloat(document.getElementById('power').value),
+        P: parseFloat(document.getElementById('power').value) * (isImp ? 0.7457 : 1),
         n_p: parseFloat(document.getElementById('pinion-speed').value),
         i: parseFloat(document.getElementById('gear-ratio').value),
         phi_deg: parseFloat(document.getElementById('pressure-angle').value),
         psi_deg: gearTypeSelect.value === 'helical' ? parseFloat(document.getElementById('helix-angle').value) : 0,
         Sigma_deg: gearTypeSelect.value === 'bevel' ? parseFloat(document.getElementById('shaft-angle').value) : 90,
-        Sat_base: parseFloat(document.getElementById('material-strength').value),
+        Sat_base: parseFloat(document.getElementById('material-strength').value) * (isImp ? 6.894757 : 1),
         BHN: parseFloat(document.getElementById('surface-hardness').value),
-        Cp: parseFloat(document.getElementById('elastic-coefficient').value),
+        Cp: parseFloat(document.getElementById('elastic-coefficient').value) * (isImp ? 1 / 12.0419 : 1),
         Ko: parseFloat(document.getElementById('overload-factor').value),
         FoS_req: parseFloat(document.getElementById('factor-of-safety').value),
         KR: parseFloat(document.getElementById('reliability-factor').value),
@@ -2267,7 +2294,7 @@ exportReportBtn.addEventListener('click', function() {
                 didDrawPage: function (data) {
                     pdf.setFontSize(8);
                     pdf.setTextColor(150);
-                    pdf.text('https://designcalculators.co.in/gear-design', data.settings.margin.left, pdf.internal.pageSize.height - 10);
+                    pdf.text('PRELIMINARY — VERIFY AGAINST PROJECT STANDARDS | https://designcalculators.co.in/gear-design', data.settings.margin.left, pdf.internal.pageSize.height - 10);
                 }
             });
             y = pdf.autoTable.previous.finalY + 10;

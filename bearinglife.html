@@ -1032,6 +1032,13 @@ box-shadow: 0 8px 16px rgba(0,0,0,0.3);
 
 <div class="calculator-form">
 <form id="bearing-life-form">
+<div class="form-group">
+<label for="unit-system">Unit System</label>
+<select id="unit-system">
+<option value="metric" selected>Metric SI (N, mm²/s)</option>
+<option value="imperial">Imperial USCS (lbf, cSt)</option>
+</select>
+</div>
 <!-- Original Form Content (Unchanged) -->
 <div class="form-section-header">Bearing & Load Parameters</div>
 <div class="form-row">
@@ -2078,6 +2085,23 @@ let lastResult = null;
         }
     });
 
+    const unitSysEl = document.getElementById('unit-system');
+    if (unitSysEl) {
+        unitSysEl.addEventListener('change', () => {
+            const isImp = unitSysEl.value === 'imperial';
+            const f = isImp ? 1 / 4.4482216 : 4.4482216;
+            ['dynamic-load-c', 'static-load-c0', 'radial-load-fr', 'axial-load-fa'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el && Number.isFinite(parseFloat(el.value))) {
+                    el.value = (parseFloat(el.value) * f).toFixed(1);
+                }
+            });
+            document.querySelectorAll('#bearing-life-form label').forEach(lbl => {
+                lbl.innerHTML = lbl.innerHTML.replace(/\((N|lbf)\)/g, isImp ? '(lbf)' : '(N)');
+            });
+        });
+    }
+
     resetBtn.addEventListener('click', () => {
         document.getElementById('bearing-life-form').reset();
         resultContainer.classList.remove('show');
@@ -2160,13 +2184,15 @@ function makeStepCard(index, title, subtitle, icon, color, explanation, formula,
 }
 
 function performCalculation() {
+    const isImp = document.getElementById('unit-system') && document.getElementById('unit-system').value === 'imperial';
+    const forceScale = isImp ? 4.4482216 : 1;
     const inputs = {
         type: document.getElementById('bearing-type').value,
         n: parseFloat(document.getElementById('speed').value),
-        C: parseFloat(document.getElementById('dynamic-load-c').value),
-        C0: parseFloat(document.getElementById('static-load-c0').value),
-        Fr: parseFloat(document.getElementById('radial-load-fr').value),
-        Fa: parseFloat(document.getElementById('axial-load-fa').value),
+        C: parseFloat(document.getElementById('dynamic-load-c').value) * forceScale,
+        C0: parseFloat(document.getElementById('static-load-c0').value) * forceScale,
+        Fr: parseFloat(document.getElementById('radial-load-fr').value) * forceScale,
+        Fa: parseFloat(document.getElementById('axial-load-fa').value) * forceScale,
         a1: parseFloat(document.getElementById('reliability-factor').value),
         a2: parseFloat(document.getElementById('material-factor').value),
         a3: parseFloat(document.getElementById('lubrication-factor').value),
@@ -2857,7 +2883,7 @@ exportReportBtn.addEventListener('click', function() {
         pdf.setFontSize(8);
         pdf.setTextColor(130);
         pdf.line(14, 282, 196, 282);
-        pdf.text("Design Calculators - https://designcalculators.co.in/bearinglife", 14, 287);
+        pdf.text("PRELIMINARY — VERIFY AGAINST PROJECT STANDARDS | https://designcalculators.co.in/bearinglife", 14, 287);
         pdf.text(`Page ${i} of ${pageCount}`, 196, 287, { align: 'right' });
     }
     
