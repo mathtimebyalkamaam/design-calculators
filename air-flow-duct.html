@@ -1632,13 +1632,15 @@
             document.getElementById('pdf-btn').addEventListener('click', generatePDF);
         });
 
-        // Colebrook-White Iterative Solver
+        // Colebrook-White Iterative Solver (with Laminar Hagen-Poiseuille fallback for Re <= 2300)
         function solveColebrook(Re, relRough) {
+            if (!Number.isFinite(Re) || Re <= 0) return 0.02;
+            if (Re <= 2300) return 64 / Re;
             let f = 0.02; // Initial guess
-            for(let i=0; i<20; i++) {
+            for(let i=0; i<25; i++) {
                 let term = (relRough / 3.7) + (2.51 / (Re * Math.sqrt(f)));
                 let f_new = Math.pow(-2 * Math.log10(term), -2);
-                if(Math.abs(f - f_new) < 0.000001) return f_new;
+                if(Math.abs(f - f_new) < 1e-7) return f_new;
                 f = f_new;
             }
             return f; // fallback

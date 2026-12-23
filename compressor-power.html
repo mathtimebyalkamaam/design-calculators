@@ -2448,8 +2448,25 @@
             const eta_isen = parseFloat(document.getElementById('eff-isen').value) / 100;
             const eta_mech = parseFloat(document.getElementById('eff-mech').value) / 100;
 
-            if (isNaN(p1) || isNaN(p2) || p1 <= 0 || p2 <= p1) {
-                displayMessage("Invalid pressures. P2 must be > P1.", "error");
+            if (![mw, k, n_poly, z_avg, p1, t1_c, p2, q1_m3h, eta_isen, eta_mech].every(Number.isFinite)) {
+                displayMessage("Please enter valid numeric values for all compressor inputs.", "error");
+                return;
+            }
+            if (p1 <= 0 || p2 <= p1) {
+                displayMessage("Invalid pressures. P1 must be > 0 and P2 must be > P1.", "error");
+                return;
+            }
+            if (mw <= 0 || z_avg <= 0 || q1_m3h <= 0 || t1_c <= -273.15) {
+                displayMessage("Molecular weight, Z-factor, volumetric flow, and absolute temperature must be > 0.", "error");
+                return;
+            }
+            if (eta_isen <= 0 || eta_isen > 1 || eta_mech <= 0 || eta_mech > 1) {
+                displayMessage("Isentropic and mechanical efficiencies must be between 0% and 100%.", "error");
+                return;
+            }
+            const exponent = (mode === 'adiabatic') ? k : n_poly;
+            if (exponent < 1.0) {
+                displayMessage("Polytropic/adiabatic exponent must be >= 1.0.", "error");
                 return;
             }
 
@@ -2459,8 +2476,8 @@
             const p2_kpa = p2 * 100;
             const r_p = p2 / p1; // Pressure Ratio
 
-            // Exponent n or k
-            const exponent = (mode === 'adiabatic') ? k : n_poly;
+            // Exponent n or k (isothermal limit when exponent -> 1)
+            const isIsothermal = Math.abs(exponent - 1) < 1e-6;
             const m_exp = (exponent - 1) / exponent;
 
             // Mass Flow (kg/h) -> kg/s
@@ -2470,13 +2487,14 @@
             const m_dot = (q1_m3h * rho1) / 3600; // kg/s
 
             // Discharge Temp T2
-            const t2_k = t1_k * Math.pow(r_p, m_exp);
+            const t2_k = isIsothermal ? t1_k : t1_k * Math.pow(r_p, m_exp);
             const t2_c = t2_k - 273.15;
 
-            // Head Calculation (kJ/kg)
-            // Head = [Z R T1 / (n-1/n)] * [ (P2/P1)^((n-1)/n) - 1 ]
-            // Note: R_specific is J/kgK. Result in J/kg. Divide by 1000 for kJ/kg.
-            const head_j_kg = (z_avg * R_specific * t1_k / m_exp) * (Math.pow(r_p, m_exp) - 1);
+            // Head Calculation (J/kg)
+            // Head = [Z R T1 / (n-1/n)] * [ (P2/P1)^((n-1)/n) - 1 ], or Z R T1 ln(P2/P1) as n -> 1
+            const head_j_kg = isIsothermal
+                ? (z_avg * R_specific * t1_k * Math.log(r_p))
+                : (z_avg * R_specific * t1_k / m_exp) * (Math.pow(r_p, m_exp) - 1);
             
             // Gas Power (kW) = m_dot * Head / eta_isen
             const p_gas = (m_dot * head_j_kg) / (eta_isen * 1000); // kW
