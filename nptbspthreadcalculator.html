@@ -2604,15 +2604,29 @@
             const angle = (std === 'NPT') ? 60 : 55;
 
             // Custom Drill Logic (Approximation based on standard and Thread %)
-            const pct = parseFloat(document.getElementById('thread-pct').value) || 75;
+            const pct = parseFloat(document.getElementById('thread-pct').value);
+            const designPressure = parseFloat(document.getElementById('design-pressure').value);
+            const engagedTurns = parseFloat(document.getElementById('engaged-threads').value);
+            const allowableShear = parseFloat(document.getElementById('allowable-shear').value);
+
+            if (![pct, designPressure, engagedTurns, allowableShear].every(Number.isFinite)) {
+                displayMessage("Please enter valid numeric values for Thread %, Design Pressure, Engaged Turns, and Allowable Shear.", "error");
+                return;
+            }
+            if (pct <= 0 || pct > 100) {
+                displayMessage("Thread Engagement % must be between 1% and 100%.", "error");
+                return;
+            }
+            if (designPressure < 0 || engagedTurns <= 0 || allowableShear <= 0) {
+                displayMessage("Design Pressure must be >= 0, and Engaged Threads and Allowable Shear Stress must be > 0.", "error");
+                return;
+            }
+
             const diff = data.od - data.drill;
             const adjBite = diff * (pct / 75);
             const finalDrill = data.od - adjBite;
 
             // --- MECHANICAL SAFETY CHECK (BLOW-OUT STRESS ANALYSIS) ---
-            const designPressure = parseFloat(document.getElementById('design-pressure').value) || 500;
-            const engagedTurns = parseFloat(document.getElementById('engaged-threads').value) || 5;
-            const allowableShear = parseFloat(document.getElementById('allowable-shear').value) || 15000;
 
             const L_engage = engagedTurns * pitch;
             const A_bore = (Math.PI * Math.pow(data.minor, 2)) / 4;

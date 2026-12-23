@@ -1637,7 +1637,7 @@
                     <div class="faq-content">
                         <div class="faq-content-inner">
                             <div class="faq-text">
-                                <p>Seating force represents the contact pressure required to deform the metal or soft seal surfaces to block micro-leakage paths (complying with ANSI/FCI 70-2). During the run (throttling phase), the plug is suspended in the fluid flow where force is only needed to overcome dynamic fluid drag and packing friction. In quarter-turn valves, this difference is pronounced at the breakout point (static friction between seat and closure member must be overcome to start rotation).</p>
+                                <p>Seating force represents the contact pressure required to deform the metal or soft seal surfaces to block micro-leakage paths (referencing ANSI/FCI 70-2 leakage classes). During the run (throttling phase), the plug is suspended in the fluid flow where force is only needed to overcome dynamic fluid drag and packing friction. In quarter-turn valves, this difference is pronounced at the breakout point (static friction between seat and closure member must be overcome to start rotation).</p>
                             </div>
                             <div class="faq-diagram">
                                 <svg viewBox="0 0 200 120" xmlns="http://www.w3.org/2000/svg">
@@ -2187,27 +2187,48 @@
             badge.innerText = isCompliant ? textLabel : "NON-COMPLIANT";
         }
 
+        function showValveValidationError(msg) {
+            const box = document.getElementById('assessment-text');
+            if (box) {
+                box.innerHTML = `<div style="background-color:rgba(220,38,38,0.1); border:1px solid var(--danger); color:var(--danger); padding:12px; border-radius:6px; font-size:0.9rem;"><i class="fas fa-exclamation-triangle"></i> <strong>Invalid Input:</strong> ${msg}</div>`;
+            }
+            ['comp-fci', 'comp-isa', 'comp-api', 'comp-iec'].forEach(id => setComplianceBadge(id, false, 'INVALID'));
+        }
+
         function calcLinear() {
             // Inputs
-            const portDia = parseFloat(document.getElementById('port-dia').value) || 0;
+            const portDia = parseFloat(document.getElementById('port-dia').value);
             const plugBalance = document.getElementById('plug-balance').value;
-            const stemDia = parseFloat(document.getElementById('stem-dia').value) || 0;
+            const stemDia = parseFloat(document.getElementById('stem-dia').value);
             const packType = document.getElementById('packing-type').value;
             const flowDir = document.getElementById('flow-dir').value;
-            const stemMast = parseFloat(document.getElementById('stem-mast').value) || 0;
+            const stemMast = parseFloat(document.getElementById('stem-mast').value);
             
-            const dp = parseFloat(document.getElementById('shutoff-dp').value) || 0;
+            const dp = parseFloat(document.getElementById('shutoff-dp').value);
             const leakClass = document.getElementById('leakage-class').value;
-            const safety = parseFloat(document.getElementById('safety-factor').value) || 1.0;
+            const safety = parseFloat(document.getElementById('safety-factor').value);
             
             const failAction = document.getElementById('fail-action').value;
             const actTypeLinear = document.getElementById('act-type-linear').value;
-            const actArea = parseFloat(document.getElementById('act-area').value) || 0;
-            const airSupply = parseFloat(document.getElementById('air-supply').value) || 0;
-            const springMin = parseFloat(document.getElementById('spring-min').value) || 0;
-            const springMax = parseFloat(document.getElementById('spring-max').value) || 0;
+            const actArea = parseFloat(document.getElementById('act-area').value);
+            const airSupply = parseFloat(document.getElementById('air-supply').value);
+            const springMin = parseFloat(document.getElementById('spring-min').value);
+            const springMax = parseFloat(document.getElementById('spring-max').value);
             const fluidService = document.getElementById('fluid-service').value;
             const fluidFactor = FLUID_FACTORS[fluidService] || 1.0;
+
+            if (![portDia, stemDia, stemMast, dp, safety, actArea, airSupply, springMin, springMax].every(Number.isFinite)) {
+                showValveValidationError('All linear valve and actuator inputs must be valid numbers.');
+                return;
+            }
+            if (portDia <= 0 || stemDia <= 0 || stemMast <= 0 || actArea <= 0 || airSupply <= 0 || safety < 1.0) {
+                showValveValidationError('Port diameter, stem diameter, MAST, actuator area, and air supply must be > 0, and safety factor >= 1.0.');
+                return;
+            }
+            if (dp < 0 || springMin < 0 || springMax < springMin) {
+                showValveValidationError('Shutoff dP and spring bench pressures must be non-negative, with spring max >= spring min.');
+                return;
+            }
 
             // Step 1: Geometry
             const seatArea = Math.PI * Math.pow(portDia / 2, 2);
@@ -2393,23 +2414,36 @@
 
         function calcRotary() {
             // Inputs
-            const ballDia = parseFloat(document.getElementById('ball-dia').value) || 0;
-            const shaftDia = parseFloat(document.getElementById('shaft-dia').value) || 0;
-            const offset = parseFloat(document.getElementById('offset').value) || 0;
-            const bearingCoeff = parseFloat(document.getElementById('bearing-coeff').value) || 0;
+            const ballDia = parseFloat(document.getElementById('ball-dia').value);
+            const shaftDia = parseFloat(document.getElementById('shaft-dia').value);
+            const offset = parseFloat(document.getElementById('offset').value);
+            const bearingCoeff = parseFloat(document.getElementById('bearing-coeff').value);
             const fluidService = document.getElementById('fluid-service').value;
             const fluidFactor = FLUID_FACTORS[fluidService] || 1.0;
             
-            const dp = parseFloat(document.getElementById('shutoff-dp').value) || 0;
-            const dynamicDp = parseFloat(document.getElementById('dynamic-dp').value) || 0;
-            const shaftMast = parseFloat(document.getElementById('shaft-mast').value) || 0;
-            const safety = parseFloat(document.getElementById('safety-factor').value) || 1.0;
+            const dp = parseFloat(document.getElementById('shutoff-dp').value);
+            const dynamicDp = parseFloat(document.getElementById('dynamic-dp').value);
+            const shaftMast = parseFloat(document.getElementById('shaft-mast').value);
+            const safety = parseFloat(document.getElementById('safety-factor').value);
             
             // Actuator Torque
-            const tStart = parseFloat(document.getElementById('torque-start').value) || 0;
-            const tEnd = parseFloat(document.getElementById('torque-end').value) || 0;
+            const tStart = parseFloat(document.getElementById('torque-start').value);
+            const tEnd = parseFloat(document.getElementById('torque-end').value);
             const failAction = document.getElementById('fail-action').value;
             const actTypeRotary = document.getElementById('act-type-rotary').value;
+
+            if (![ballDia, shaftDia, offset, bearingCoeff, dp, dynamicDp, shaftMast, safety, tStart, tEnd].every(Number.isFinite)) {
+                showValveValidationError('All rotary valve and actuator inputs must be valid numbers.');
+                return;
+            }
+            if (ballDia <= 0 || shaftDia <= 0 || shaftMast <= 0 || tStart <= 0 || tEnd <= 0 || safety < 1.0) {
+                showValveValidationError('Disc/ball diameter, shaft diameter, MAST, and actuator torques must be > 0, and safety factor >= 1.0.');
+                return;
+            }
+            if (offset < 0 || bearingCoeff < 0 || dp < 0 || dynamicDp < 0) {
+                showValveValidationError('Offset, bearing friction, shutoff dP, and dynamic dP must be non-negative.');
+                return;
+            }
 
             // Step 1: Geometry
             const ballArea = Math.PI * Math.pow(ballDia / 2, 2);

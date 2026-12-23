@@ -2148,11 +2148,20 @@
             const A = parseFloat(document.getElementById('surfaceArea').value);
             const unit = document.getElementById('outputUnit').value;
             const allowance = parseFloat(document.getElementById('corrAllowance').value);
-            const PF = parseFloat(document.getElementById('pittingFactor').value) || 1.0;
+            const pfRaw = document.getElementById('pittingFactor').value;
+            const PF = pfRaw === '' ? 1.0 : parseFloat(pfRaw);
 
             // Validation
-            if (!D || !W || !T || !A) {
-                displayMessage("Please fill in all numerical fields.", "error");
+            if (![D, W, T, A].every(Number.isFinite) || D <= 0 || W <= 0 || T <= 0 || A <= 0) {
+                displayMessage("Density, Weight Loss, Exposure Time, and Surface Area must be valid positive numbers (> 0).", "error");
+                return;
+            }
+            if (Number.isFinite(allowance) && allowance < 0) {
+                displayMessage("Corrosion Allowance cannot be negative.", "error");
+                return;
+            }
+            if (!Number.isFinite(PF) || PF < 1.0) {
+                displayMessage("Pitting Factor must be >= 1.0.", "error");
                 return;
             }
 
