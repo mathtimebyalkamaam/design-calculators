@@ -2293,6 +2293,10 @@
                 displayMessage("Beam length (L) and modulus (E) must be positive numbers.", "error");
                 return;
             }
+            if (loadT === 'point' && (!Number.isFinite(a) || a < 0 || a > L)) {
+                displayMessage("Point load position (a) must be between 0 and beam length L.", "error");
+                return;
+            }
             E = E * 1e9; // Convert GPa to Pa
 
             // 2. Section Properties (I, c, A)
@@ -2316,6 +2320,10 @@
             } else if (shape === 'tube') {
                 const D = parseFloat(document.getElementById('dim-od').value) / 1000;
                 const t = parseFloat(document.getElementById('dim-t').value) / 1000;
+                if (!Number.isFinite(D) || !Number.isFinite(t) || t <= 0 || 2 * t >= D) {
+                    displayMessage("Hollow tube wall thickness t must be > 0 and 2*t < outer diameter D.", "error");
+                    return;
+                }
                 const d = D - 2*t;
                 I = (Math.PI * (Math.pow(D, 4) - Math.pow(d, 4))) / 64;
                 c = D / 2;
@@ -2326,6 +2334,10 @@
                 const b = parseFloat(document.getElementById('ib-b').value) / 1000;
                 const tw = parseFloat(document.getElementById('ib-tw').value) / 1000;
                 const tf = parseFloat(document.getElementById('ib-tf').value) / 1000;
+                if (![h, b, tw, tf].every(Number.isFinite) || tw <= 0 || tf <= 0 || tw >= b || 2 * tf >= h) {
+                    displayMessage("I-beam web/flange thicknesses must be > 0, with tw < b and 2*tf < h.", "error");
+                    return;
+                }
                 I = (b * Math.pow(h, 3) - (b - tw) * Math.pow(h - 2*tf, 3)) / 12;
                 c = h / 2;
                 Area = (2 * b * tf) + ((h - 2*tf) * tw);
