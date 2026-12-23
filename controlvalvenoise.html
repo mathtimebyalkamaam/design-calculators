@@ -741,6 +741,13 @@
             
             <div class="calculator-form">
                 <form id="noise-calculator-form">
+                    <div class="form-group" style="margin-bottom: 14px;">
+                        <label for="unit-system">Unit System</label>
+                        <select id="unit-system">
+                            <option value="imperial" selected>Imperial USCS (psia, °F, ft)</option>
+                            <option value="metric">Metric SI (bar(a), °C, m)</option>
+                        </select>
+                    </div>
                     <h3>1. Service & Valve Data</h3>
                     
                     <div class="form-row">
@@ -2024,15 +2031,35 @@
             }
 
             // --- Core Calculation Logic ---
+            const noiseUnitSel = document.getElementById('unit-system');
+            if (noiseUnitSel) {
+                noiseUnitSel.addEventListener('change', () => {
+                    const isMetric = noiseUnitSel.value === 'metric';
+                    const conv = (id, f, dec = 2) => {
+                        const el = document.getElementById(id);
+                        if (el && Number.isFinite(parseFloat(el.value))) el.value = (parseFloat(el.value) * f).toFixed(dec);
+                    };
+                    ['p1', 'p2', 'pv'].forEach(id => conv(id, isMetric ? 1 / 14.50377 : 14.50377, 2));
+                    conv('distance', isMetric ? 0.3048 : 1 / 0.3048, 2);
+                    const tEl = document.getElementById('temp');
+                    if (tEl && Number.isFinite(parseFloat(tEl.value))) {
+                        const tv = parseFloat(tEl.value);
+                        tEl.value = (isMetric ? (tv - 32) * 5 / 9 : (tv * 9 / 5 + 32)).toFixed(1);
+                    }
+                });
+            }
+
             function calculateNoise() {
                 stepsContainer.innerHTML = '';
                 
                 try {
                     // Common Inputs
+                    const isMetric = noiseUnitSel && noiseUnitSel.value === 'metric';
+                    const pScale = isMetric ? 14.50377 : 1; // bar -> psi
                     const type = fluidTypeSelect.value;
                     const Cv = parseFloat(document.getElementById('valve-cv').value);
-                    const P1 = parseFloat(document.getElementById('p1').value);
-                    const P2 = parseFloat(document.getElementById('p2').value);
+                    const P1 = parseFloat(document.getElementById('p1').value) * pScale;
+                    const P2 = parseFloat(document.getElementById('p2').value) * pScale;
                     const flowRate = parseFloat(document.getElementById('flow-rate').value);
                     
                     const Fd = parseFloat(fdInput.value);
@@ -2042,7 +2069,7 @@
                     const pipeSch = document.getElementById('pipe-schedule').value;
                     
                     const insulationLoss = parseFloat(document.getElementById('insulation').value);
-                    const distance = parseFloat(document.getElementById('distance').value);
+                    const distance = parseFloat(document.getElementById('distance').value) * (isMetric ? 1 / 0.3048 : 1);
 
                     // Validation
                     if (![Cv, P1, P2, flowRate, Fd, FL, insulationLoss, distance].every(Number.isFinite)) {
@@ -2589,13 +2616,13 @@
                     
                     doc.setFontSize(7);
                     doc.setTextColor(100, 116, 139);
-                    doc.text("Certification Disclaimer: For engineering guidance only. Results must be verified against field QA checklists.", 14, 287);
+                    doc.text("PRELIMINARY — VERIFY AGAINST PROJECT STANDARDS. Results must be verified against field QA checklists.", 14, 287);
                     doc.setFont("helvetica", "bold");
                     doc.text(`Page ${i} of ${totalPages}`, 196, 287, { align: "right" });
                 }
 
-                doc.save(`Valve_Noise_Certification_Report_${reportId}.pdf`);
-                showMessage("Commercial-grade Certification PDF downloaded successfully!", "success");
+                doc.save(`Valve_Noise_Engineering_Report_${reportId}.pdf`);
+                showMessage("Engineering PDF downloaded successfully!", "success");
             }
         });
     </script>

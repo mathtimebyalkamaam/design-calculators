@@ -896,6 +896,13 @@
 
             <div class="calculator-form">
                 <form id="cavitation-form">
+                    <div class="form-group" style="margin-bottom: 14px;">
+                        <label for="unit-system">Unit System</label>
+                        <select id="unit-system" onchange="toggleCavUnits()">
+                            <option value="metric" selected>Metric SI (bar(a))</option>
+                            <option value="imperial">Imperial USCS (psia)</option>
+                        </select>
+                    </div>
                     <!-- Controls Row -->
                     <div class="form-row" style="align-items: end;">
                         <div class="form-group">
@@ -1352,12 +1359,27 @@
             document.getElementById('pdf-btn').addEventListener('click', generatePDF);
         });
 
+        function toggleCavUnits() {
+            const sysEl = document.getElementById('unit-system');
+            const isImp = sysEl && sysEl.value === 'imperial';
+            const f = isImp ? 14.50377 : 1 / 14.50377;
+            ['p1', 'p2', 'pv', 'pc'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el && Number.isFinite(parseFloat(el.value))) el.value = (parseFloat(el.value) * f).toFixed(2);
+            });
+            document.querySelectorAll('#cavitation-form label').forEach(lbl => {
+                lbl.innerHTML = lbl.innerHTML.replace(/\[(bar\(a\)|psia)\]/g, isImp ? '[psia]' : '[bar(a)]');
+            });
+        }
+
         function performCalculation() {
             // 1. Get Inputs
-            const p1 = parseFloat(document.getElementById('p1').value);
-            const p2 = parseFloat(document.getElementById('p2').value);
-            const pv = parseFloat(document.getElementById('pv').value);
-            const pc = parseFloat(document.getElementById('pc').value);
+            const isImp = document.getElementById('unit-system') && document.getElementById('unit-system').value === 'imperial';
+            const pScale = isImp ? 1 / 14.50377 : 1;
+            const p1 = parseFloat(document.getElementById('p1').value) * pScale;
+            const p2 = parseFloat(document.getElementById('p2').value) * pScale;
+            const pv = parseFloat(document.getElementById('pv').value) * pScale;
+            const pc = parseFloat(document.getElementById('pc').value) * pScale;
             const fl = parseFloat(document.getElementById('fl').value);
 
             if (![p1, p2, pv, pc, fl].every(Number.isFinite) || p1 <= p2 || p1 <= 0 || p2 < 0) {
@@ -1591,6 +1613,9 @@
                 }
             });
 
+            pdf.setFontSize(8);
+            pdf.setTextColor(130);
+            pdf.text('PRELIMINARY — VERIFY AGAINST PROJECT STANDARDS | designcalculators.co.in', 14, 287);
             pdf.save('Cavitation_Report.pdf');
             displayMessage("PDF Downloaded", "success");
         }

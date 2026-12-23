@@ -1128,6 +1128,13 @@
         
             <div class="calculator-form">
                 <form id="thermowell-calculator-form">
+                    <div class="form-group" style="margin-bottom: 14px;">
+                        <label for="unit-system">Unit System</label>
+                        <select id="unit-system">
+                            <option value="metric" selected>Metric SI (mm, m/s, °C, bar)</option>
+                            <option value="imperial">Imperial USCS (in, ft/s, °F, psi)</option>
+                        </select>
+                    </div>
                     <!-- Thermowell Dimensions -->
                     <div class="form-section">
                         <h3><i class="fas fa-ruler-combined"></i> Thermowell Dimensions</h3>
@@ -2225,21 +2232,41 @@ class="education-section">
             // Global state to hold calculation results for PDF export
             let currentResults = null;
 
+            const twUnitSel = document.getElementById('unit-system');
+            if (twUnitSel) {
+                twUnitSel.addEventListener('change', () => {
+                    const isImp = twUnitSel.value === 'imperial';
+                    const conv = (el, f, dec = 2) => {
+                        if (el && Number.isFinite(parseFloat(el.value))) el.value = (parseFloat(el.value) * f).toFixed(dec);
+                    };
+                    [insertionLengthInput, tipDiameterInput, rootDiameterInput, boreDiameterInput].forEach(el => conv(el, isImp ? 1 / 25.4 : 25.4, 3));
+                    conv(fluidVelocityInput, isImp ? 1 / 0.3048 : 0.3048, 2);
+                    conv(processPressureInput, isImp ? 14.50377 : 1 / 14.50377, 1);
+                    if (processTemperatureInput && Number.isFinite(parseFloat(processTemperatureInput.value))) {
+                        const tv = parseFloat(processTemperatureInput.value);
+                        processTemperatureInput.value = (isImp ? (tv * 9 / 5 + 32) : ((tv - 32) * 5 / 9)).toFixed(1);
+                    }
+                });
+            }
+
             function calculateWakeFrequency(isInitial = false) {
                 const skipScroll = (isInitial === true);
                 clearResults(skipScroll); // Clear previous results
 
                 // --- Input Parsing and Validation ---
-                const L_mm = parseFloat(insertionLengthInput.value);
-                const Dt_mm = parseFloat(tipDiameterInput.value);
-                const Dr_mm = parseFloat(rootDiameterInput.value);
-                const Db_mm = parseFloat(boreDiameterInput.value);
+                const isImp = twUnitSel && twUnitSel.value === 'imperial';
+                const mmScale = isImp ? 25.4 : 1;
+                const L_mm = parseFloat(insertionLengthInput.value) * mmScale;
+                const Dt_mm = parseFloat(tipDiameterInput.value) * mmScale;
+                const Dr_mm = parseFloat(rootDiameterInput.value) * mmScale;
+                const Db_mm = parseFloat(boreDiameterInput.value) * mmScale;
                 const materialKey = thermowellMaterialInput.value;
                 const rho_f = parseFloat(fluidDensityInput.value);
                 const mu_f = parseFloat(fluidViscosityInput.value);
-                const U = parseFloat(fluidVelocityInput.value);
-                const T_C = parseFloat(processTemperatureInput.value);
-                const P_proc = parseFloat(processPressureInput.value);
+                const U = parseFloat(fluidVelocityInput.value) * (isImp ? 0.3048 : 1);
+                const tRaw = parseFloat(processTemperatureInput.value);
+                const T_C = isImp ? (tRaw - 32) * (5 / 9) : tRaw;
+                const P_proc = parseFloat(processPressureInput.value) * (isImp ? 1 / 14.50377 : 1);
                 const thermowellType = thermowellTypeInput.value;
                 const mountingType = mountingTypeInput.value;
 
@@ -2762,7 +2789,7 @@ class="education-section">
                 doc.line(15, 275, 195, 275);
                 doc.setTextColor(148, 163, 184);
                 doc.setFontSize(8);
-                doc.text('Design Calculators | https://designcalculators.co.in', 15, 281);
+                doc.text('PRELIMINARY — VERIFY AGAINST PROJECT STANDARDS | https://designcalculators.co.in', 15, 281);
                 doc.text('Page 1 of 2', 195, 281, { align: 'right' });
                 
                 // Page 2
@@ -2810,7 +2837,7 @@ class="education-section">
                 doc.line(15, 275, 195, 275);
                 doc.setTextColor(148, 163, 184);
                 doc.setFontSize(8);
-                doc.text('Design Calculators | https://designcalculators.co.in', 15, 281);
+                doc.text('PRELIMINARY — VERIFY AGAINST PROJECT STANDARDS | https://designcalculators.co.in', 15, 281);
                 doc.text('Page 2 of 2', 195, 281, { align: 'right' });
                 
                 // Save PDF
