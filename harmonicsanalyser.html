@@ -1976,7 +1976,8 @@
 
             const binWidth = fs / N;
             const magnitudes = [];
-            for (let i = 0; i < N / 2; i++) magnitudes.push(Math.sqrt(re[i] * re[i] + im[i] * im[i]) * 2 / N);
+            // Hann window coherent gain = 0.5, so * 4 / N restores true peak amplitude
+            for (let i = 0; i < N / 2; i++) magnitudes.push(Math.sqrt(re[i] * re[i] + im[i] * im[i]) * 4 / N);
 
             // 2. Extract Harmonics
             const fundBinGuess = Math.round(sysFreq / binWidth);
@@ -1989,6 +1990,10 @@
             }
 
             const I1 = maxVal;
+            if (!Number.isFinite(I1) || I1 <= 1e-6) {
+                if (!silent) displayMessage("Fundamental signal amplitude is zero or too small to analyze.", "error");
+                return;
+            }
             const harmonics = [];
 
             for (let h = 2; h <= 35; h++) {
@@ -2046,10 +2051,14 @@
 
             // 5. Render
             const safeSetText = (id, txt) => { const e = document.getElementById(id); if (e) e.textContent = txt; };
+            const trueRms = Math.sqrt(samples.reduce((s, x) => s + x * x, 0) / samples.length);
+            const peakVal = samples.reduce((m, x) => Math.max(m, Math.abs(x)), 0);
+            const crestFactor = trueRms > 0 ? peakVal / trueRms : 1.414;
+            const kFactor = 1 + harmonics.reduce((acc, c) => acc + Math.pow(c.h * (c.mag / I1), 2), 0);
 
             safeSetText('res-thd', THD.toFixed(1) + "%");
             safeSetText('res-fund', I1.toFixed(1) + " A");
-            safeSetText('res-rms', Math.sqrt(I1 * I1 / 2 + sumSquares / 2).toFixed(1) + " A");
+            safeSetText('res-rms', trueRms.toFixed(1) + " A");
             safeSetText('res-dom', domH);
 
             const diagCard = document.getElementById('diag-card');
@@ -2058,7 +2067,7 @@
             const sTag = document.getElementById('source-tag');
             if (sTag) { sTag.textContent = diagnosis; sTag.className = `rec-tag ${tagClass}`; }
 
-            safeSetText('source-desc', desc);
+            safeSetText('source-desc', `${desc} (Crest Factor: ${crestFactor.toFixed(2)}, Transformer K-Factor: ${kFactor.toFixed(2)})`);
 
             checkIEEE519(THD, harmonics);
             if (!silent) {
