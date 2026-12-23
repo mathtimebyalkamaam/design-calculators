@@ -1283,6 +1283,13 @@
 
             <div class="calculator-form">
                 <form id="compressor-form">
+                    <div class="form-group" style="margin-bottom: 16px;">
+                        <label for="unit-system">Unit System</label>
+                        <select id="unit-system">
+                            <option value="metric" selected>Metric SI (bar(a), °C, m³/h, kW)</option>
+                            <option value="imperial">Imperial USCS (psia, °F, ACFM, HP)</option>
+                        </select>
+                    </div>
                     <!-- Controls Row -->
                     <div class="form-row" style="align-items: end;">
                         <div class="form-group">
@@ -1456,7 +1463,7 @@
 
                 <!-- PDF Report Footer -->
                 <div class="pdf-footer">
-                    <div>Generated dynamically via designcalculators.co.in</div>
+                    <div>PRELIMINARY — VERIFY AGAINST PROJECT STANDARDS | designcalculators.co.in</div>
                     <div>&copy; 2026 Design Calculators. All rights reserved.</div>
                 </div>
 
@@ -2434,22 +2441,49 @@
 
             document.getElementById('calculate-btn').addEventListener('click', performCalculation);
             document.getElementById('pdf-btn').addEventListener('click', generatePDF);
+            const compUnitSel = document.getElementById('unit-system');
+            if (compUnitSel) {
+                compUnitSel.addEventListener('change', () => {
+                    const isImp = compUnitSel.value === 'imperial';
+                    const conv = (id, f, dec = 2) => {
+                        const el = document.getElementById(id);
+                        if (el && Number.isFinite(parseFloat(el.value))) el.value = (parseFloat(el.value) * f).toFixed(dec);
+                    };
+                    conv('p1', isImp ? 14.50377 : 1 / 14.50377, 2);
+                    conv('p2', isImp ? 14.50377 : 1 / 14.50377, 2);
+                    conv('flow-rate', isImp ? 0.588578 : 1 / 0.588578, 1);
+                    const t1El = document.getElementById('t1');
+                    if (t1El && Number.isFinite(parseFloat(t1El.value))) {
+                        const tv = parseFloat(t1El.value);
+                        t1El.value = (isImp ? (tv * 9 / 5 + 32) : ((tv - 32) * 5 / 9)).toFixed(1);
+                    }
+                    document.querySelectorAll('#compressor-form label').forEach(lbl => {
+                        lbl.innerHTML = lbl.innerHTML
+                            .replace(/\[(bar\(a\)|psia)\]/g, isImp ? '[psia]' : '[bar(a)]')
+                            .replace(/\[(°C|°F|&deg;C|&deg;F)\]/g, isImp ? '[°F]' : '[°C]')
+                            .replace(/\[(m³\/h|ACFM)\]/g, isImp ? '[ACFM]' : '[m³/h]');
+                    });
+                });
+            }
             initFaqAccordion();
         });
 
         function performCalculation() {
             // 1. Get Inputs
+            const unitSysEl = document.getElementById('unit-system');
+            const isImp = unitSysEl && unitSysEl.value === 'imperial';
             const mode = document.getElementById('process-type').value;
             const mw = parseFloat(document.getElementById('mol-weight').value);
             const k = parseFloat(document.getElementById('k-ratio').value);
             const n_poly = parseFloat(document.getElementById('n-exp').value);
             const z_avg = parseFloat(document.getElementById('z-avg').value);
             
-            const p1 = parseFloat(document.getElementById('p1').value); // bar a
-            const t1_c = parseFloat(document.getElementById('t1').value); // C
-            const p2 = parseFloat(document.getElementById('p2').value); // bar a
+            const p1 = parseFloat(document.getElementById('p1').value) * (isImp ? 1 / 14.50377 : 1); // bar a
+            const t1_raw = parseFloat(document.getElementById('t1').value);
+            const t1_c = isImp ? (t1_raw - 32) * (5 / 9) : t1_raw; // C
+            const p2 = parseFloat(document.getElementById('p2').value) * (isImp ? 1 / 14.50377 : 1); // bar a
             
-            const q1_m3h = parseFloat(document.getElementById('flow-rate').value); // m3/h
+            const q1_m3h = parseFloat(document.getElementById('flow-rate').value) * (isImp ? 1 / 0.588578 : 1); // m3/h
             const eta_isen = parseFloat(document.getElementById('eff-isen').value) / 100;
             const eta_mech = parseFloat(document.getElementById('eff-mech').value) / 100;
 

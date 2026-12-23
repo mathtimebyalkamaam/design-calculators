@@ -1077,6 +1077,14 @@ main.container {
 <div class="calculator-form">
 <form id="pump-head-form">
 
+<div class="form-group" style="margin-bottom: 16px;">
+<label for="unit-system">Unit System</label>
+<select id="unit-system">
+<option value="metric" selected>Metric SI (°C, mm, m)</option>
+<option value="imperial">Imperial USCS (°F, in, ft)</option>
+</select>
+</div>
+
 <!-- Fluid Properties -->
 <div class="form-section">
 <h3><i class="fas fa-droplet"></i> Fluid Properties</h3>
@@ -2540,6 +2548,35 @@ const downloadBtn = document.getElementById('download-btn');
 const resultContainer = document.getElementById('result-container');
 const fluidTypeSelect = document.getElementById('fluid-type');
 const customProperties = document.getElementById('custom-properties');
+const pumpUnitSelect = document.getElementById('unit-system');
+if (pumpUnitSelect) {
+    pumpUnitSelect.addEventListener('change', () => {
+        const isImp = pumpUnitSelect.value === 'imperial';
+        const conv = (id, f, dec = 2) => {
+            const el = document.getElementById(id);
+            if (el && Number.isFinite(parseFloat(el.value))) el.value = (parseFloat(el.value) * f).toFixed(dec);
+        };
+        const tEl = document.getElementById('fluid-temperature');
+        if (tEl && Number.isFinite(parseFloat(tEl.value))) {
+            const tv = parseFloat(tEl.value);
+            tEl.value = (isImp ? (tv * 9 / 5 + 32) : ((tv - 32) * 5 / 9)).toFixed(1);
+        }
+        ['suction-pipe-diameter', 'discharge-pipe-diameter'].forEach(id => conv(id, isImp ? 1 / 25.4 : 25.4, 2));
+        ['suction-pipe-length', 'discharge-pipe-length', 'static-suction-head', 'static-discharge-head'].forEach(id => conv(id, isImp ? 1 / 0.3048 : 0.3048, 2));
+        document.querySelectorAll('#pump-head-form label').forEach(lbl => {
+            lbl.innerHTML = lbl.innerHTML
+                .replace(/\((°C|°F|&deg;C|&deg;F)\)/g, isImp ? '(°F)' : '(°C)')
+                .replace(/\((mm|in)\)/g, isImp ? '(in)' : '(mm)')
+                .replace(/\((m|ft)\)/g, isImp ? '(ft)' : '(m)');
+        });
+    });
+}
+try {
+    const qp = new URLSearchParams(window.location.search);
+    if (qp.has('flow')) document.getElementById('flow-rate').value = qp.get('flow');
+    if (qp.has('diam')) document.getElementById('discharge-pipe-diameter').value = qp.get('diam');
+    if (qp.has('temp')) document.getElementById('fluid-temperature').value = qp.get('temp');
+} catch (_) {}
 
 const fluidDatabase = {
 'water': {
@@ -2668,16 +2705,19 @@ resetBtn.addEventListener('click', function() {
 });
 
 calculateBtn.addEventListener('click', function() {
+    const unitSysEl = document.getElementById('unit-system');
+    const isImp = unitSysEl && unitSysEl.value === 'imperial';
     const fluidType = fluidTypeSelect.value;
-    const temperature = parseFloat(document.getElementById('fluid-temperature').value);
+    const tempRaw = parseFloat(document.getElementById('fluid-temperature').value);
+    const temperature = isImp ? (tempRaw - 32) * (5 / 9) : tempRaw;
     const rawFlowRate = parseFloat(document.getElementById('flow-rate').value);
     const flowRateUnit = document.getElementById('flow-rate-unit').value;
     const pumpEff = parseFloat(document.getElementById('pump-efficiency').value) / 100;
     
-    const suctDiam = parseFloat(document.getElementById('suction-pipe-diameter').value) / 1000;
-    const suctLen = parseFloat(document.getElementById('suction-pipe-length').value);
+    const suctDiam = parseFloat(document.getElementById('suction-pipe-diameter').value) * (isImp ? 0.0254 : 0.001);
+    const suctLen = parseFloat(document.getElementById('suction-pipe-length').value) * (isImp ? 0.3048 : 1);
     const suctMat = document.getElementById('suction-pipe-material').value;
-    const suctHead = parseFloat(document.getElementById('static-suction-head').value);
+    const suctHead = parseFloat(document.getElementById('static-suction-head').value) * (isImp ? 0.3048 : 1);
     
     const suctPressRaw = parseFloat(document.getElementById('suction-vessel-pressure').value) || 0;
     const suctPressUnit = document.getElementById('suction-pressure-unit').value;
@@ -2687,10 +2727,10 @@ calculateBtn.addEventListener('click', function() {
     const suctCheck = parseInt(document.getElementById('suct-check').value) || 0;
     const suctFoot = parseInt(document.getElementById('suct-foot').value) || 0;
     
-    const discDiam = parseFloat(document.getElementById('discharge-pipe-diameter').value) / 1000;
-    const discLen = parseFloat(document.getElementById('discharge-pipe-length').value);
+    const discDiam = parseFloat(document.getElementById('discharge-pipe-diameter').value) * (isImp ? 0.0254 : 0.001);
+    const discLen = parseFloat(document.getElementById('discharge-pipe-length').value) * (isImp ? 0.3048 : 1);
     const discMat = document.getElementById('discharge-pipe-material').value;
-    const discHead = parseFloat(document.getElementById('static-discharge-head').value);
+    const discHead = parseFloat(document.getElementById('static-discharge-head').value) * (isImp ? 0.3048 : 1);
     
     const discPressRaw = parseFloat(document.getElementById('discharge-vessel-pressure').value) || 0;
     const discPressUnit = document.getElementById('discharge-pressure-unit').value;
@@ -3007,6 +3047,11 @@ calculateBtn.addEventListener('click', function() {
     
     document.getElementById('standard-reference').innerHTML = "Calculations are based on Bernoulli energy conservation, Colebrook-White friction factor (solved via Newton-Raphson iterations to ±10^-7 tolerance), and fitting K-factors referenced in ASME B31.3 and ISO 5167.";
     
+    const handoffLink = document.querySelector('.workflow-handoff a');
+    if (handoffLink) {
+        const flowM3h = flowRate * 3600;
+        handoffLink.href = `/pump-power.html?flow=${flowM3h.toFixed(2)}&head=${tdh.toFixed(2)}&eff=${(pumpEff * 100).toFixed(1)}`;
+    }
     resultContainer.style.display = 'block';
     setTimeout(() => resultContainer.classList.add('show'), 10);
     downloadBtn.classList.add('show');
@@ -3168,7 +3213,7 @@ downloadBtn.addEventListener('click', function() {
     y += 4;
     doc.text('This calculation output is derived from physical energy equations (Bernoulli conservation principles) and Colebrook-White', margin, y);
     y += 4;
-    doc.text('friction formulations. Results are for guidance only and do not replace professional engineering certification.', margin, y);
+    doc.text('PRELIMINARY — VERIFY AGAINST PROJECT STANDARDS. Results are for guidance only and do not replace professional engineering certification.', margin, y);
     
     doc.save(`Pump_Head_Sizing_Report_${new Date().getTime()}.pdf`);
     displayMessage('PDF downloaded successfully!', 'success');
