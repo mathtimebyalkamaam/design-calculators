@@ -1717,10 +1717,16 @@
                 const isMetric = sys === 'metric';
 
                 // 1. Inputs
-                const m_fuel = parseFloat(document.getElementById('fuel-input-rate').value) || 0;
-                const hhv = parseFloat(document.getElementById('fuel-hhv').value) || 0;
-                const T_fuel = parseFloat(document.getElementById('fuel-temp').value) || (isMetric ? 25 : 77);
-                const m_fluid = parseFloat(document.getElementById('fluid-mass-flow').value) || 0;
+                const m_fuel = parseFloat(document.getElementById('fuel-input-rate').value);
+                const hhv = parseFloat(document.getElementById('fuel-hhv').value);
+                const T_fuelRaw = parseFloat(document.getElementById('fuel-temp').value);
+                const T_fuel = Number.isFinite(T_fuelRaw) ? T_fuelRaw : (isMetric ? 25 : 77);
+                const m_fluid = parseFloat(document.getElementById('fluid-mass-flow').value);
+
+                if (![m_fuel, hhv, m_fluid].every(Number.isFinite) || m_fuel <= 0 || hhv <= 0 || m_fluid <= 0) {
+                    displayMessage("Fuel Input Rate, Fuel HHV, and Process Fluid Mass Flow must be positive numbers (> 0).", "error");
+                    return;
+                }
 
                 let C = (parseFloat(document.getElementById('fuel-c').value) || 0);
                 let H = (parseFloat(document.getElementById('fuel-h').value) || 0);
@@ -1745,12 +1751,27 @@
 
                 C /= 100; H /= 100; S /= 100; O /= 100; N_fuel /= 100; H2O_fuel /= 100;
 
-                const O2_meas = parseFloat(document.getElementById('flue-o2').value) || 0;
-                const T_stack = parseFloat(document.getElementById('stack-temp').value) || 0;
+                const O2_meas = parseFloat(document.getElementById('flue-o2').value);
+                const T_stack = parseFloat(document.getElementById('stack-temp').value);
                 const CO_ppm = parseFloat(document.getElementById('flue-co').value) || 0;
-                const T_amb = parseFloat(document.getElementById('amb-temp').value) || (isMetric ? 25 : 77);
-                const T_air_in = parseFloat(document.getElementById('air-in-temp').value) || T_amb;
-                const Rad_loss_pct = parseFloat(document.getElementById('rad-loss').value) || 1.5;
+                const T_ambRaw = parseFloat(document.getElementById('amb-temp').value);
+                const T_amb = Number.isFinite(T_ambRaw) ? T_ambRaw : (isMetric ? 25 : 77);
+                const T_airRaw = parseFloat(document.getElementById('air-in-temp').value);
+                const T_air_in = Number.isFinite(T_airRaw) ? T_airRaw : T_amb;
+                const Rad_loss_pct = parseFloat(document.getElementById('rad-loss').value);
+
+                if (!Number.isFinite(O2_meas) || O2_meas < 0 || O2_meas >= 21) {
+                    displayMessage("Flue Gas O2 must be between 0% and 20.9%.", "error");
+                    return;
+                }
+                if (!Number.isFinite(T_stack) || T_stack <= T_amb) {
+                    displayMessage("Stack Temperature must be greater than Ambient Temperature.", "error");
+                    return;
+                }
+                if (!Number.isFinite(Rad_loss_pct) || Rad_loss_pct < 0 || Rad_loss_pct >= 50 || CO_ppm < 0) {
+                    displayMessage("Radiation Loss % (0–50%) and Flue CO (ppm) must be non-negative.", "error");
+                    return;
+                }
 
                 // 2. Heating Value Conversion (ISO 13705 / IS 1448)
                 let lhv = 0;
