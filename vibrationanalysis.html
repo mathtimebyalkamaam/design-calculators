@@ -1063,6 +1063,14 @@ font-size: 0.78em !important;
 <div class="calculator-form">
 <form id="vibration-form">
 
+<div class="form-group">
+<label for="unit-system">Unit System</label>
+<select id="unit-system">
+<option value="metric" selected>Metric SI (m, mm, GPa, kg)</option>
+<option value="imperial">Imperial USCS (ft, in, Mpsi, lb)</option>
+</select>
+</div>
+
 <!-- System Type -->
 <div class="form-group">
 <label for="system-type">System Type</label>
@@ -1929,16 +1937,18 @@ window.addEventListener('DOMContentLoaded', function() {
         vibrationAnalysisDiv.innerHTML = '';
         
         // Get inputs
+        const vibUnitEl = document.getElementById('unit-system');
+        const isImp = vibUnitEl && vibUnitEl.value === 'imperial';
         const system = systemType.value;
-        const L = parseFloat(length.value); // meters
-        const d = parseFloat(diameter.value) / 1000; // convert mm to m
-        const h = parseFloat(thickness.value) / 1000; // convert mm to m
-        const E = parseFloat(modulus.value) * 1e9; // convert GPa to Pa
-        const rho = parseFloat(density.value); // kg/m³
+        const L = parseFloat(length.value) * (isImp ? 0.3048 : 1); // meters
+        const d = parseFloat(diameter.value) * (isImp ? 0.0254 : 0.001); // m
+        const h = parseFloat(thickness.value) * (isImp ? 0.0254 : 0.001); // m
+        const E = parseFloat(modulus.value) * (isImp ? 6.894757e9 : 1e9); // Pa
+        const rho = parseFloat(density.value) * (isImp ? 16.01846 : 1); // kg/m³
         const nu = parseFloat(poissonRatio.value); // Poisson's ratio
-        const m_conc = parseFloat(massConcentrated.value); // kg
-        const x_c_val = parseFloat(massLocation.value); // meters
-        const k_supp_input = parseFloat(supportStiffness.value); // MN/m
+        const m_conc = parseFloat(massConcentrated.value) * (isImp ? 0.453592 : 1); // kg
+        const x_c_val = parseFloat(massLocation.value) * (isImp ? 0.3048 : 1); // meters
+        const k_supp_input = parseFloat(supportStiffness.value) * (isImp ? 175.1268 : 1); // MN/m
         const k_supp = k_supp_input > 0 ? k_supp_input * 1e6 : Infinity; // convert to N/m
         const m_class = machineClass.value;
         const omega_op = parseFloat(operatingSpeed.value); // RPM
@@ -2997,7 +3007,7 @@ window.addEventListener('DOMContentLoaded', function() {
             doc.setFont("helvetica", "italic");
             doc.setFontSize(7.0);
             doc.setTextColor(150, 150, 150);
-            const disclaimer = "Disclaimer: This calculation report is for preliminary design evaluation purposes under linear beam models. Real-world machinery contains non-linear oil-film bearings, support couplings, and structural joints. Always verify using finite element models (FEA) and physical experimental modal analysis (bump testing) prior to industrial build commissioning.";
+            const disclaimer = "PRELIMINARY — VERIFY AGAINST PROJECT STANDARDS. This calculation report is for preliminary design evaluation purposes under linear beam models. Real-world machinery contains non-linear oil-film bearings, support couplings, and structural joints. Always verify using finite element models (FEA) and physical experimental modal analysis (bump testing) prior to industrial build commissioning.";
             doc.text(doc.splitTextToSize(disclaimer, 180), 15, y);
             
             stampPage(3, 3);

@@ -1108,6 +1108,14 @@ mjx-container {
 <div class="calculator-form">
 <form id="weld-form">
 
+<div class="form-group">
+<label for="unit-system">Unit System</label>
+<select id="unit-system">
+<option value="metric" selected>Metric SI (kN, kN·m, mm, MPa)</option>
+<option value="imperial">Imperial USCS (kips, kip·ft, in, ksi)</option>
+</select>
+</div>
+
 <!-- Weld Joint Type -->
 <div class="form-group">
 <label for="joint-type">Weld Joint Type</label>
@@ -1936,16 +1944,18 @@ window.addEventListener('DOMContentLoaded', function() {
         stressAnalysisDiv.innerHTML = '';
         
         // Get inputs
+        const weldUnitEl = document.getElementById('unit-system');
+        const isImp = weldUnitEl && weldUnitEl.value === 'imperial';
         const joint = jointType.value;
         const loading = loadingType.value;
-        const P = parseFloat(appliedLoad.value) * 1000; // Convert kN to N
-        const M = parseFloat(bendingMoment.value) * 1000000; // Convert kN·m to N·mm
-        const a = parseFloat(weldLegSize.value);
-        const L = parseFloat(weldLength.value);
+        const P = parseFloat(appliedLoad.value) * (isImp ? 4448.2216 : 1000); // N
+        const M = parseFloat(bendingMoment.value) * (isImp ? 1355818 : 1000000); // N·mm
+        const a = parseFloat(weldLegSize.value) * (isImp ? 25.4 : 1); // mm
+        const L = parseFloat(weldLength.value) * (isImp ? 25.4 : 1); // mm
         const n = parseInt(weldLines.value);
         const electrode = electrodeType.value;
         const Sy = parseFloat(baseMaterial.value);
-        const Su = parseFloat(document.getElementById('base-ultimate').value);
+        const Su = parseFloat(document.getElementById('base-ultimate').value) * (isImp ? 6.894757 : 1); // MPa
         const FS = parseFloat(safetyFactor.value);
         const quality = parseFloat(weldQuality.value);
         const code = designCode.value;
@@ -2822,7 +2832,7 @@ window.addEventListener('DOMContentLoaded', function() {
             doc.setFont("helvetica", "italic");
             doc.setFontSize(6.5);
             doc.setTextColor(150, 150, 150);
-            const disclaimerText = "Disclaimer: This weld report is generated under linear beam model assumptions. Real welds include local residual tension stresses, thermal heat affected zones, and geometrical discontinuities. Always verify critical load joints with comprehensive 3D finite element analysis (FEA) and physical quality inspection methods.";
+            const disclaimerText = "PRELIMINARY — VERIFY AGAINST PROJECT STANDARDS. This weld report is generated under linear beam model assumptions. Real welds include local residual tension stresses, thermal heat affected zones, and geometrical discontinuities. Always verify critical load joints with comprehensive 3D finite element analysis (FEA) and physical quality inspection methods.";
             doc.text(doc.splitTextToSize(disclaimerText, 178), 15, y);
             
             stampPage(3, 3);
