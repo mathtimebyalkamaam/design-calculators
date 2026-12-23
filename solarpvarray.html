@@ -1610,7 +1610,21 @@
             const MountAdd = parseFloat(document.getElementById('site-mount').value);
             const TargetCap = parseFloat(document.getElementById('sys-target').value) * 1000; // W
 
-            if([Pmod, Voc, Vmp].some(x => x<=0)) return displayMessage("Check Module Inputs", "error");
+            if ([Pmod, Voc, Vmp, Isc, InvVmax, InvVmin, InvMpptMax, InvIdc, InvPac, TargetCap].some(x => isNaN(x) || x <= 0)) {
+                return displayMessage("Module ratings, inverter limits, and target capacity must all be positive numbers.", "error");
+            }
+            if ([TcVoc, TcVmp, Tmin, Tmax, MountAdd].some(isNaN)) {
+                return displayMessage("Temperature and temperature-coefficient inputs must be valid numbers.", "error");
+            }
+            if (Vmp > Voc) {
+                return displayMessage("Module Vmp cannot exceed Voc.", "error");
+            }
+            if (Tmin > Tmax) {
+                return displayMessage("Site minimum temperature cannot exceed maximum temperature.", "error");
+            }
+            if (InvVmin >= InvVmax) {
+                return displayMessage("Inverter minimum voltage must be less than maximum DC voltage.", "error");
+            }
 
             // 2. Temp Corrections
             // Max Voc occurs at Tmin. Standard is 25C.
@@ -1622,6 +1636,9 @@
             const T_cell_max = Tmax + MountAdd;
             const deltaT_hot = T_cell_max - 25;
             const Vmp_min = Vmp * (1 + (TcVmp/100) * deltaT_hot);
+            if (!Number.isFinite(Voc_max) || Voc_max <= 0 || !Number.isFinite(Vmp_min) || Vmp_min <= 0) {
+                return displayMessage("Temperature-corrected module voltage must remain positive. Check temperature coefficients.", "error");
+            }
             
             // 3. String Sizing
             // Max panels: N * Voc_max < InvVmax
