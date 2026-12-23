@@ -1069,7 +1069,7 @@
                         <button type="button" id="add-voltage-harmonic-btn" class="btn secondary" style="flex: 0 1 auto; font-size: 0.9rem; padding: 10px 15px;"><i class="fas fa-plus"></i> Add Voltage Harmonic</button>
                     </div>
 
-                    <h3 style="margin-top: 30px;">IEEE 519 Standard Compliance Data</h3>
+                    <h3 style="margin-top: 30px;">PCC &amp; Resonance Reference Data (IEEE 519 Basis)</h3>
                     <div class="form-row">
                         <div class="form-group">
                             <label for="pcc-short-circuit-current" class="math-content">PCC Short Circuit Current ($I_{SC}$) (kA) <span class="tooltip"><i class="fas fa-info-circle info-icon"></i><span class="tooltiptext">The maximum available symmetrical short-circuit current at the Point of Common Coupling (PCC). Usually in kiloamperes (kA).</span></span></label>
@@ -1078,6 +1078,17 @@
                         <div class="form-group">
                             <label for="max-demand-load-current" class="math-content">Maximum Demand Load Current ($I_L$) (A) <span class="tooltip"><i class="fas fa-info-circle info-icon"></i><span class="tooltiptext">The maximum demand load current at the PCC, for 15 or 30 minute average.</span></span></label>
                             <input type="number" id="max-demand-load-current" min="1" step="1" value="100" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="cap-bank-mvar" class="math-content">PFC Capacitor Bank ($Q_c$) (MVAr, optional) <span class="tooltip"><i class="fas fa-info-circle info-icon"></i><span class="tooltiptext">Optional: Enter connected capacitor bank MVAr (e.g., 0.5 for 500 kVAr) to check parallel harmonic resonance order hr = sqrt(MVA_sc / MVAr_c).</span></span></label>
+                            <input type="number" id="cap-bank-mvar" min="0" step="0.05" value="0">
+                        </div>
+                        <div class="form-group">
+                            <label for="sys-freq">System Frequency (Hz)</label>
+                            <select id="sys-freq">
+                                <option value="50" selected>50 Hz</option>
+                                <option value="60">60 Hz</option>
+                            </select>
                         </div>
                     </div>
                     
@@ -2025,6 +2036,20 @@
                     addResultRow("THD - Voltage (THD-V)", `${thd_voltage_percent.toFixed(2)} %`, isVoltageFail);
                     addResultRow("ISC/IL Ratio", isc_il_ratio.toFixed(2));
                     addResultRow("TDD Result", `${tdd_percent.toFixed(2)} %`, isCurrentFail);
+
+                    const capMvar = parseFloat(document.getElementById('cap-bank-mvar')?.value) || 0;
+                    const sysFreq = parseFloat(document.getElementById('sys-freq')?.value) || 50;
+                    if (capMvar > 0 && fundamentalVoltage > 0 && pccShortCircuitCurrentKA > 0) {
+                        const mvaSc = Math.sqrt(3) * (fundamentalVoltage / 1000) * pccShortCircuitCurrentKA;
+                        const hr = Math.sqrt(mvaSc / capMvar);
+                        const fr = sysFreq * hr;
+                        const nearCharHarmonic = [3, 5, 7, 11, 13].some(h => Math.abs(hr - h) <= 0.5);
+                        addResultRow(
+                            "Parallel Resonance Order (hr)",
+                            `h = ${hr.toFixed(2)} (${fr.toFixed(1)} Hz)${nearCharHarmonic ? ' — NEAR HARMONIC' : ''}`,
+                            nearCharHarmonic
+                        );
+                    }
                     
                     // --- Populate NEW Step-by-Step Cards ---
                     

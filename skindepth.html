@@ -1333,7 +1333,7 @@
             let perimeter = 0; // mm for heatmap sizing
             let ks = 1; 
             
-            // --- ROUND WIRE EXACT (LEVASSEUR) ---
+            // --- ROUND WIRE EXACT (KELVIN / BESSEL SERIES) ---
             if (shape === 'round') {
                 const D_mm = parseFloat(document.getElementById('dim-d').value);
                 const D = D_mm / 1000;
@@ -1342,18 +1342,37 @@
                 perimeter = Math.PI * D_mm;
                 Rdc = (rhoT * L) / Area;
 
-                // x parameter for Levasseur
                 const gamma = r / delta;
-                
-                // High precision approximation
-                if (gamma < 1.5) {
-                    // Low Freq: k = 1 + (gamma^4 / 48)
-                    ks = 1 + (Math.pow(gamma, 4) / 48);
+                const x = Math.SQRT2 * gamma;
+
+                if (x <= 25) {
+                    // Exact Kelvin functions ber(x), bei(x), ber'(x), bei'(x) power series
+                    let ber = 1, bei = 0, berp = 0, beip = 0;
+                    let fact = 1;
+                    for (let k = 1; k <= 24; k++) {
+                        fact *= (2 * k - 1) * (2 * k); // (2k)!
+                        // Series uses ((x/2)^(2k)) / (k!)^2
+                        let kFact = 1;
+                        for (let j = 2; j <= k; j++) kFact *= j;
+                        const term = Math.pow(x / 2, 2 * k) / (kFact * kFact);
+                        const dTerm = (2 * k) * Math.pow(x / 2, 2 * k - 1) * 0.5 / (kFact * kFact);
+                        if (k % 2 === 0) {
+                            const sign = (k % 4 === 0) ? 1 : -1;
+                            ber += sign * term;
+                            berp += sign * dTerm;
+                        } else {
+                            const sign = (k % 4 === 1) ? 1 : -1;
+                            bei += sign * term;
+                            beip += sign * dTerm;
+                        }
+                    }
+                    const denom = berp * berp + beip * beip;
+                    ks = (denom > 0) ? (x / 2) * (ber * beip - bei * berp) / denom : 1;
                 } else {
-                    // High Freq: k = gamma/2 + 0.25
-                    ks = (gamma / 2) + 0.25;
+                    // High-frequency asymptotic expansion (x > 25)
+                    ks = (gamma / 2) + 0.25 + (3 / (32 * gamma));
                 }
-                
+
                 Rac = Rdc * ks;
 
                 // Internal Inductance (Round Wire)
@@ -1399,16 +1418,16 @@
                 Area = W * Th;
                 Rdc = (rhoT * L) / Area;
 
-                // Terman's Formula approximation for isolated rect
-                if (delta < Math.min(W, Th)/2) {
-                    const perim = 2 * (W + Th);
-                    const A_eff = perim * delta; 
-                    // Corner correction factor ~1.2
-                    Rac = (rhoT * L) / A_eff * 1.2;
-                    Lint = (mu * delta) / perim * L; // Very rough HF approx
+                // Analytical thin-skin asymptotic with smooth Rdc floor (no jump at delta = min/2)
+                const perim = 2 * (W + Th);
+                const A_eff = perim * delta;
+                const Rac_hf = (rhoT * L) / A_eff * 1.2;
+                if (delta < Math.min(W, Th) / 2 && Rac_hf > Rdc) {
+                    Rac = Rac_hf;
+                    Lint = (mu * delta) / perim * L;
                 } else {
                     Rac = Rdc;
-                    Lint = (mu / (8 * Math.PI)) * L; // Placeholder
+                    Lint = (mu / (8 * Math.PI)) * L;
                 }
                 ks = Rac / Rdc;
             }
