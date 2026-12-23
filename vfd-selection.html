@@ -1073,6 +1073,19 @@
                             <input type="number" id="altitude" min="0" step="10" value="500" required>
                         </div>
                         <div class="form-group">
+                            <label for="carrier-freq">Carrier / Switching Frequency ($f_{sw}$)
+                                <span class="tooltip"><i class="fas fa-info-circle info-icon"></i>
+                                <span class="tooltiptext">Higher PWM switching frequencies reduce motor acoustic noise but increase IGBT switching losses, requiring VFD current derating.</span>
+                                </span>
+                            </label>
+                            <select id="carrier-freq">
+                                <option value="4" selected>4 kHz (Base Rating - 0% Derating)</option>
+                                <option value="8">8 kHz (Low Noise - 10% Derating)</option>
+                                <option value="12">12 kHz (Quiet - 20% Derating)</option>
+                                <option value="16">16 kHz (Ultra-Quiet - 30% Derating)</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
                             <label for="enclosure-type">Enclosure Type
                                 <span class="tooltip"><i class="fas fa-info-circle info-icon"></i>
                                 <span class="tooltiptext">The NEMA or IP rating required for the VFD's installation environment to protect its internal components.</span>
@@ -1940,7 +1953,12 @@
                             `Derating Factor = ${altitudeDeratingFactor.toFixed(2)}\\n${vfdCurrentAfterTemp.toFixed(2)} \\text{ A} \\times ${altitudeDeratingFactor.toFixed(2)} = ${vfdCurrentAfterAltitude.toFixed(2)} \\text{ A}$`
                         );
                         
-                        const finalRequiredVFDCurrent = vfdCurrentAfterAltitude;
+                        const carrierFreqKHz = parseFloat(document.getElementById('carrier-freq')?.value) || 4;
+                        let carrierDeratingFactor = 1.0;
+                        if (carrierFreqKHz >= 16) carrierDeratingFactor = 1.30;
+                        else if (carrierFreqKHz >= 12) carrierDeratingFactor = 1.20;
+                        else if (carrierFreqKHz >= 8) carrierDeratingFactor = 1.10;
+                        const finalRequiredVFDCurrent = vfdCurrentAfterAltitude * carrierDeratingFactor;
 
                         const vfdKVAFromCurrent = (motorPhaseType === 'three' ? Math.sqrt(3) : 1) * supplyVoltage * finalRequiredVFDCurrent / 1000;
                         const suggestedVFD_KW = vfdKVAFromCurrent * 0.95;
@@ -1958,7 +1976,12 @@
                         if (!finalSuggestedVFD_HP) finalSuggestedVFD_HP = suggestedVFD_HP.toFixed(2);
                         const finalSuggestedVFD_KW = finalSuggestedVFD_HP * 0.7457;
 
-                        let brakingResistorRecommendation = (brakingRequired === 'yes') ? "<strong>Required.</strong> Size based on inertia, decel time, and duty cycle." : "Not required based on selection.";
+                        let brakingResistorRecommendation = "Not required based on selection.";
+                        if (brakingRequired === 'yes') {
+                            const vBrakeBus = 1.15 * Math.SQRT2 * supplyVoltage;
+                            const rBrakeEst = (vBrakeBus * vBrakeBus) / (motorRatedPowerKW * 1000);
+                            brakingResistorRecommendation = `<strong>Required.</strong> Est. Peak Power: ${motorRatedPowerKW.toFixed(2)} kW, Min Bus-Clamped Resistance ≈ ${rBrakeEst.toFixed(1)} Ω (verify duty cycle &amp; drive min Ω).`;
+                        }
                         let lineLoadReactorRecommendation = "None requested.";
                         if (lineReactorRequired === 'yes') {
                             lineLoadReactorRecommendation = "<strong>Line and/or Load Reactors specified.</strong>";
@@ -2005,13 +2028,14 @@
                         addResultRow("---", "---");
                         addResultRow("Derating: Ambient Temp (>40°C)", `${((tempDeratingFactor - 1) * 100).toFixed(1)}%`);
                         addResultRow("Derating: Altitude (>1000m)", `${((altitudeDeratingFactor - 1) * 100).toFixed(1)}%`);
+                        addResultRow("Derating: Switching Freq", `${carrierFreqKHz} kHz (+${((carrierDeratingFactor - 1) * 100).toFixed(0)}%)`);
                         addResultRow("---", "---");
                         addResultRow("Braking Resistor", `${brakingResistorRecommendation}`);
                         addResultRow("Reactor Recommendation", `${lineLoadReactorRecommendation}`);
                         addResultRow("Harmonic Mitigation", `${harmonicMitigation.charAt(0).toUpperCase() + harmonicMitigation.slice(1)}`);
                         addResultRow("Enclosure Type", `${enclosureType.toUpperCase()}`);
                         
-                        standardReference.innerHTML = `VFD selection adheres to principles from <strong>IEC 61800</strong> series, <strong>IEEE 519</strong> (Harmonics), and <strong>NEMA MG 1 Part 31</strong> (Motor/Drive Compatibility). Sizing is based on motor FLC, service factor, load profile (overload), and environmental derating (temp, altitude). <strong>Final selection must be verified against VFD manufacturer's specific datasheets.</strong>`;
+                        standardReference.innerHTML = `VFD selection is developed with reference to principles from <strong>IEC 61800</strong> series, <strong>IEEE 519</strong> (Harmonics), and <strong>NEMA MG 1 Part 31</strong> (Motor/Drive Compatibility). Sizing is based on motor FLC, service factor, load profile (overload), and environmental/switching derating. <strong>Final selection must be verified against the VFD manufacturer's specific datasheets.</strong>`;
 
                         resultContainer.style.display = 'block';
                         setTimeout(() => {
