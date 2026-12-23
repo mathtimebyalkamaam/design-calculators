@@ -120,4 +120,46 @@ describe('Phase 4C: Deep Equation Regression Suite — 10 Core Mechanical Calcul
     assert.ok(!/\bNaN\b|\bInfinity\b/.test(txt));
     calc.close();
   });
+
+  it('11. heat-exchanger.html (1-2 Shell-and-Tube): Bowman-Mueller-Nagle F-factor stays in (0, 1.0]', async () => {
+    const calc = boot('heat-exchanger.html');
+    calc.selectOption('hx-type', 'shell-1-2');
+    calc.click('#calculate-hx-btn');
+    await new Promise(r => setTimeout(r, 650));
+    const txt = calc.getText('#result-container');
+    const fMatch = txt.match(/LMTD Correction Factor \(F\)\s*([0-9.]+)/);
+    assert.ok(fMatch, 'Expected LMTD Correction Factor (F) in result table');
+    const fVal = Number(fMatch[1]);
+    assert.ok(fVal > 0 && fVal <= 1.0, `Expected 0 < F <= 1.0, got ${fVal}`);
+    assert.ok(!/\bNaN\b|\bInfinity\b/.test(txt));
+    calc.close();
+  });
+
+  it('12. compressor-power.html (Isothermal limit): k = 1.0 computes finite positive power without NaN/Infinity', async () => {
+    const calc = boot('compressor-power.html');
+    calc.setInput('k-ratio', '1.0');
+    calc.click('#calculate-btn');
+    await new Promise(r => setTimeout(r, 650));
+    const txt = calc.getText('#result-container');
+    assert.ok(!/\bNaN\b|\bInfinity\b/.test(txt));
+    assert.ok(/Brake Power/i.test(txt));
+    calc.close();
+  });
+
+  it('13. Mechanical Phase 3 workflow handoff links exist on flagship Mechanical pages', async () => {
+    const pairs = [
+      ['pump-head.html', '/pump-power.html'],
+      ['asme-vessel.html', '/nozzle-reinforcement.html'],
+      ['pipe-flow.html', '/pipe-stress-flexibility.html'],
+      ['darcy-weisbach.html', '/frictionfactortool.html'],
+      ['heat-exchanger.html', '/overall-heat-transfer.html'],
+      ['compressor-power.html', '/aircompressorfad.html']
+    ];
+    for (const [page, target] of pairs) {
+      const calc = boot(page);
+      const link = calc.window.document.querySelector(`a[href="${target}"]`);
+      assert.ok(link, `Expected workflow handoff link to ${target} in ${page}`);
+      calc.close();
+    }
+  });
 });
