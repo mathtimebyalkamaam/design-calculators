@@ -1702,6 +1702,14 @@
                 displayMessage("Calibration pressure, operating pressure, and tap distance must be positive numbers.", "error");
                 return;
             }
+            if (P_cal > 210 || P_op > 210) {
+                displayMessage("Pressures must be subcritical (<= 210 bar) for two-phase drum level measurement.", "error");
+                return;
+            }
+            if (T_amb_cal <= 0 || T_amb_op <= 0) {
+                displayMessage("Ambient wet-leg temperatures must be > 0°C to prevent reference leg freezing.", "error");
+                return;
+            }
 
             // 2. Physics Engine Sizing
             const H_m = H_mm / 1000;
@@ -1733,6 +1741,10 @@
             const span_op = urv_op - lrv_op;
 
             // D. Level Compensation (True Level vs Indicated Level)
+            if (span_cal <= 0 || span_op <= 0) {
+                displayMessage("Invalid fluid density span (liquid density must exceed steam density).", "error");
+                return;
+            }
             // Solve DP = H * (rho_g - rho_ref) + h * (rho_f - rho_g)
             // h = [ DP - H * (rho_g - rho_ref) ] / (rho_f - rho_g)
             const level_actual_pct = ((DP_meas - lrv_op) / span_op) * 100;
