@@ -1850,6 +1850,12 @@
                                     <option value="aluminum">Aluminum (Al)</option>
                                 </select>
                             </div>
+                            <div class="form-group">
+                                <label for="feeder-temp">Conductor Temperature (&deg;C) <span class="tooltip"><i
+                                            class="fas fa-info-circle info-icon"></i><span class="tooltiptext">Operating
+                                            temperature for resistivity correction (20&deg;C reference, 70&deg;C PVC, 90&deg;C XLPE).</span></span></label>
+                                <input type="number" id="feeder-temp" min="-40" max="250" step="1" value="20">
+                            </div>
                         </div>
                         <div class="form-row">
                             <div class="form-group">
@@ -3230,10 +3236,16 @@
                         feederLength = validateAndParseFloat('feeder-length', 'Feeder Cable Length');
                         feederSize = parseFloat(document.getElementById('feeder-size').value);
                         feederMaterial = document.getElementById('feeder-material').value;
+                        const feederTemp = parseFloat(document.getElementById('feeder-temp')?.value ?? 20);
+                        if (isNaN(feederTemp) || feederTemp < -40 || feederTemp > 250) {
+                            throw new Error("Feeder Conductor Temperature must be between -40°C and 250°C.");
+                        }
 
                         if (feederLength <= 0) throw new Error("Feeder Cable Length must be greater than zero.");
 
-                        resistivity = (feederMaterial === 'copper') ? 0.0172 : 0.0282;
+                        const rho20 = (feederMaterial === 'copper') ? 0.01724 : 0.02826;
+                        const alpha20 = (feederMaterial === 'copper') ? 0.00393 : 0.00403;
+                        resistivity = rho20 * (1 + alpha20 * (feederTemp - 20));
                         R_cable = resistivity * (feederLength / feederSize);
                         X_cable = 0.08 * (feederLength / 1000);
                         R0_cable = 3.0 * R_cable;
