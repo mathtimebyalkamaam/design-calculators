@@ -2220,16 +2220,28 @@ class="guide-section" style="display: flex; flex-wrap: wrap; gap: 30px; align-it
                     return 1.0;
                 }
                 
-                // For Shell-and-Tube (1-2)
+                // For Shell-and-Tube (1-2) — Bowman-Mueller-Nagle analytical LMTD correction factor
                 if (hxType === 'shell-1-2') {
-                    if (R === 1) {
-                         const F_num = (Math.sqrt(2) * (1 - P)) / P;
-                         const F_den = Math.log( ( (2 - P) * (1 - Math.sqrt(0.5)) ) / ( (2 - P) * (1 + Math.sqrt(0.5)) ) );
-                         if (isFinite(F_num / F_den)) return F_num / F_den;
+                    if (P <= 0 || P >= 1) return NaN;
+                    if (Math.abs(R - 1) < 1e-6) {
+                        const sqrt2 = Math.SQRT2;
+                        const argNum = 2 - P * (2 - sqrt2);
+                        const argDen = 2 - P * (2 + sqrt2);
+                        if (argNum <= 0 || argDen <= 0) return NaN;
+                        const F_num = (sqrt2 * P) / (1 - P);
+                        const F_den = Math.log(argNum / argDen);
+                        if (F_den !== 0 && isFinite(F_num / F_den)) return F_num / F_den;
+                        return NaN;
                     } else {
-                        const F_num = (Math.sqrt(R*R + 1) / (R - 1)) * Math.log( (2 - P*(1+R-Math.sqrt(R*R+1))) / (2 - P*(1+R+Math.sqrt(R*R+1))) );
-                        const F_den = Math.log( (1-P) / (1-P*R) );
-                        if (isFinite(F_num / F_den)) return F_num / F_den;
+                        if (1 - P * R <= 0) return NaN;
+                        const S = Math.sqrt(R * R + 1);
+                        const argNum = 2 - P * (1 + R - S);
+                        const argDen = 2 - P * (1 + R + S);
+                        if (argNum <= 0 || argDen <= 0) return NaN;
+                        const F_num = (S / (R - 1)) * Math.log((1 - P) / (1 - P * R));
+                        const F_den = Math.log(argNum / argDen);
+                        if (F_den !== 0 && isFinite(F_num / F_den)) return F_num / F_den;
+                        return NaN;
                     }
                 }
                 
@@ -2403,6 +2415,9 @@ class="guide-section" style="display: flex; flex-wrap: wrap; gap: 30px; align-it
                     if (T_h_out_SI < T_c_in_SI || T_c_out_SI > T_h_in_SI) {
                         displayMessage("Temperature Crossover: Hot fluid cannot exit cooler than cold fluid inlet, and cold fluid cannot exit hotter than hot fluid inlet.", "error"); return;
                     }
+                    if (hxType === 'parallel' && T_h_out_SI < T_c_out_SI) {
+                        displayMessage("Parallel-Flow Crossover: In parallel flow, hot fluid outlet cannot be colder than cold fluid outlet.", "error"); return;
+                    }
 
                     Q_h_SI = C_h_SI * (T_h_in_SI - T_h_out_SI);
                     Q_c_SI = C_c_SI * (T_c_out_SI - T_c_in_SI);
@@ -2429,7 +2444,14 @@ class="guide-section" style="display: flex; flex-wrap: wrap; gap: 30px; align-it
                     
                     P_factor = (T_c_out_SI - T_c_in_SI) / (T_h_in_SI - T_c_in_SI);
                     R_factor = (T_h_in_SI - T_h_out_SI) / (T_c_out_SI - T_c_in_SI); 
-                    F_factor = calculateF(hxType, R_factor, P_factor); 
+                    F_factor = calculateF(hxType, R_factor, P_factor);
+                    if (!Number.isFinite(F_factor) || F_factor <= 0) {
+                        displayMessage("Severe temperature cross in 1-2 shell-and-tube exchanger (F-factor undefined). Use counterflow or multiple shells in series.", "error");
+                        return;
+                    }
+                    if (F_factor < 0.75) {
+                        displayMessage(`Warning: LMTD correction factor F = ${F_factor.toFixed(3)} (< 0.75). Consider multiple shells in series to avoid thermal inefficiency.`, "warning");
+                    }
                     
                     const LMTD_corrected_SI = LMTD_SI * F_factor;
                     const area_calculated_SI = Q_actual_SI / (U_overall_SI * LMTD_corrected_SI);
