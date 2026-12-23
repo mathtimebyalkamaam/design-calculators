@@ -433,6 +433,15 @@
                                 <label for="sys-voltage">System Voltage ($V_{LL}$) [V]</label>
                                 <input type="number" id="sys-voltage" value="415" step="1">
                             </div>
+                            <div class="form-group" style="margin-top:10px;">
+                                <label for="voltage-factor-c">Voltage Factor ($c$) <span class="tooltip"><i class="fas fa-info-circle info-icon"></i><span class="tooltiptext">Equivalent voltage source factor: 1.00 (nominal), 1.05/1.10 (max fault), 0.95 (min fault).</span></span></label>
+                                <select id="voltage-factor-c">
+                                    <option value="1.00" selected>1.00 (Nominal Vn)</option>
+                                    <option value="1.05">1.05 (LV Max Fault)</option>
+                                    <option value="1.10">1.10 (MV/HV Max Fault)</option>
+                                    <option value="0.95">0.95 (Min Fault)</option>
+                                </select>
+                            </div>
                         </div>
                         <div class="vector-input-group">
                             <div class="vector-input-header"><i class="fas fa-network-wired"></i> Upstream Source</div>
@@ -463,6 +472,14 @@
                              <div class="form-group" style="margin-top:10px;">
                                 <label for="tx-xr">X/R Ratio</label>
                                 <input type="number" id="tx-xr" value="6" step="0.1">
+                            </div>
+                            <div class="form-group" style="margin-top:10px;">
+                                <label for="tx-z0-ratio">Transformer $Z_0 / Z_1$ Ratio <span class="tooltip"><i class="fas fa-info-circle info-icon"></i><span class="tooltiptext">From transformer datasheet (typically 0.85–1.0 for YNd11/Dyn11, higher for YNyn0).</span></span></label>
+                                <input type="number" id="tx-z0-ratio" value="1.0" step="0.05" min="0.1">
+                            </div>
+                            <div class="form-group" style="margin-top:10px;">
+                                <label for="cab-z0-ratio">Cable $Z_0 / Z_1$ Ratio <span class="tooltip"><i class="fas fa-info-circle info-icon"></i><span class="tooltiptext">From cable datasheet (typically 2.0–4.0 depending on armour/ground return path).</span></span></label>
+                                <input type="number" id="cab-z0-ratio" value="2.5" step="0.1" min="0.5">
                             </div>
                         </div>
                         
@@ -962,12 +979,11 @@
             // Total Z2 (Negative Seq) approx = Z1 for static
             const Z2_source = Z1_source;
             
-            // Total Z0 (Zero Seq)
-            // Utility usually blocks Z0 (Delta/Star). Transformer secondary is source of Z0.
-            // Z0_tx approx 0.85-1.0 * Z1_tx. Let's use Z1_tx.
-            // Z0_cab approx 2-3 * Z1_cab.
-            const Z0_tx = Z_tx; // Simplified
-            const Z0_cab = new Complex(Z_cab_pu.r * 2.5, Z_cab_pu.i * 3.0); // Approx
+            // Total Z0 (Zero Seq) using user/datasheet Z0/Z1 ratios
+            const txZ0Ratio = parseFloat(document.getElementById('tx-z0-ratio')?.value) || 1.0;
+            const cabZ0Ratio = parseFloat(document.getElementById('cab-z0-ratio')?.value) || 2.5;
+            const Z0_tx = new Complex(Z_tx.r * txZ0Ratio, Z_tx.i * txZ0Ratio);
+            const Z0_cab = new Complex(Z_cab_pu.r * cabZ0Ratio, Z_cab_pu.i * cabZ0Ratio);
             
             // NGR (3 * R_ngr) in PU
             const R_ngr_pu = (3 * R_ngr) / Z_base_ohm;
@@ -998,8 +1014,9 @@
             let I_sc_sym = 0; // kA
             let I_sc_peak = 0;
             
-            // Thevinin Voltage Vth = 1.0 pu
-            const Vth = 1.0;
+            // Equivalent Thevenin Voltage Vth = c * Vn (pu)
+            const cFactor = parseFloat(document.getElementById('voltage-factor-c')?.value) || 1.0;
+            const Vth = cFactor;
             
             let Z_total = new Complex(0,0);
             let formula_txt = "";
@@ -1025,16 +1042,19 @@
                 I_sc_sym = I_pu * I_base;
                 formula_txt = "I_{ll} = \\sqrt{3} V_{ln} / (Z_1 + Z_2)";
             } else if (faultType === 'dlg') {
-                 // Double Line Ground
-                 // I_dlg = -I1 - I0 (simplified mag)
-                 // Z_equiv = Z1 + (Z2*Z0)/(Z2+Z0)
-                 const Z_par = Z2_source.mult(Z0_source).div(Z2_source.add(Z0_source));
-                 const Z_sum = Z1_source.add(Z_par);
-                 const I1 = Vth / Z_sum.mag();
-                 // Current splitting rule for ground path
-                 // For now, simplify to similar mag as 3ph usually unless Z0 low
-                 I_sc_sym = I1 * I_base; // Approximation for demo visual
-                 formula_txt = "I_{dlg} \\approx V / (Z_1 + Z_2 || Z_0)";
+                 // Exact Symmetrical-Component Double Line-to-Ground (B-C-G) Fault
+                 const Z_sum_20 = Z2_source.add(Z0_source);
+                 const Z_par = Z2_source.mult(Z0_source).div(Z_sum_20);
+                 const Z_equiv = Z1_source.add(Z_par);
+                 const I1 = new Complex(Vth, 0).div(Z_equiv);
+                 const I2 = I1.mult(new Complex(-1, 0)).mult(Z0_source).div(Z_sum_20);
+                 const I0 = I1.mult(new Complex(-1, 0)).mult(Z2_source).div(Z_sum_20);
+                 const a = new Complex(-0.5, Math.sqrt(3) / 2);
+                 const a2 = new Complex(-0.5, -Math.sqrt(3) / 2);
+                 const Ib = a2.mult(I1).add(a.mult(I2)).add(I0);
+                 const Ic = a.mult(I1).add(a2.mult(I2)).add(I0);
+                 I_sc_sym = Math.max(Ib.mag(), Ic.mag()) * I_base;
+                 formula_txt = "I_{dlg} = \\max(|I_b|, |I_c|),\\; I_1 = \\frac{c \\cdot V_{ln}}{Z_1 + (Z_2 \\parallel Z_0)}";
             }
 
             // Peak (Making) Current
