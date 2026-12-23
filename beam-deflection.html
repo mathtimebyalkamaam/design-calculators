@@ -901,6 +901,15 @@
                         </div>
                     </div>
 
+                    <!-- Unit System & Beam Config -->
+                    <div class="form-group" style="margin-bottom: 16px;">
+                        <label for="unit-system">Unit System</label>
+                        <select id="unit-system" onchange="toggleBeamUnits()">
+                            <option value="metric" selected>Metric SI (m, mm, N, GPa, MPa)</option>
+                            <option value="imperial">Imperial USCS (ft, in, lbf, Mpsi, ksi)</option>
+                        </select>
+                    </div>
+
                     <!-- Beam & Load Config -->
                     <h4 style="color: var(--primary); margin-bottom: 15px; border-bottom: 1px solid var(--border); padding-bottom: 5px;">1. Beam & Load Configuration</h4>
                     <div class="form-row">
@@ -1910,7 +1919,7 @@
                 <h3>Assumptions</h3>
                 <ul>
                     <li>Linear elastic, homogeneous, isotropic beam material obeying Hooke’s law below proportional limit.</li>
-                    <li>Small deflections (slopes << 1) with negligible transverse shear deformation (slender beams, L/d > 10).</li>
+                    <li>Small deflections (slopes &lt;&lt; 1) with negligible transverse shear deformation (slender beams, L/d &gt; 10).</li>
                     <li>Cross-section is symmetric about the plane of bending without local flange/web buckling.</li>
                 </ul>
             </div>
@@ -2117,37 +2126,79 @@
             }
         }
 
+        function getBeamUnitSys() {
+            const el = document.getElementById('unit-system');
+            return el ? el.value : 'metric';
+        }
+
+        function toggleBeamUnits() {
+            const sys = getBeamUnitSys();
+            const isImp = sys === 'imperial';
+            const prevSys = isImp ? 'metric' : 'imperial';
+            const convertInput = (id, factor, decimals = 3) => {
+                const el = document.getElementById(id);
+                if (!el) return;
+                const v = parseFloat(el.value);
+                if (Number.isFinite(v)) el.value = (v * factor).toFixed(decimals);
+            };
+            const loadType = document.getElementById('load-type').value;
+            convertInput('beam-len', isImp ? 1 / 0.3048 : 0.3048, 2);
+            convertInput('load-pos', isImp ? 1 / 0.3048 : 0.3048, 2);
+            convertInput('load-mag', isImp ? (loadType === 'udl' ? 1 / 14.593903 : 1 / 4.4482216) : (loadType === 'udl' ? 14.593903 : 4.4482216), 2);
+            convertInput('modulus', isImp ? 1 / 6.894757 : 6.894757, 2);
+            ['dim-b', 'dim-h', 'dim-d', 'dim-od', 'dim-t', 'ib-h', 'ib-b', 'ib-tw', 'ib-tf', 'cust-c'].forEach(id => convertInput(id, isImp ? 1 / 25.4 : 25.4, 2));
+            convertInput('cust-i', isImp ? 1 / 41.62314 : 41.62314, 2);
+            convertInput('cust-a', isImp ? 1 / 6.4516 : 6.4516, 2);
+
+            const lenLbl = document.querySelector('label[for="beam-len"]');
+            if (lenLbl) lenLbl.textContent = isImp ? 'Length (L) [ft]' : 'Length (L) [m]';
+            const magLbl = document.querySelector('label[for="load-mag"]');
+            if (magLbl) magLbl.textContent = isImp ? 'Magnitude [lbf or lbf/ft]' : 'Magnitude [N or N/m]';
+            const posLbl = document.querySelector('label[for="load-pos"]');
+            if (posLbl) posLbl.innerHTML = (isImp ? 'Position (a) [ft] ' : 'Position (a) [m] ') + '<span class="tooltip"><i class="fas fa-info-circle info-icon"></i><span class="tooltiptext">Distance from left support.</span></span>';
+            const modLbl = document.querySelector('label[for="modulus"]');
+            if (modLbl) modLbl.textContent = isImp ? "Young's Modulus (E) [Mpsi]" : "Young's Modulus (E) [GPa]";
+            document.querySelectorAll('#shape-dims label').forEach(lbl => {
+                lbl.textContent = lbl.textContent
+                    .replace(/\[(mm|in)\]/g, isImp ? '[in]' : '[mm]')
+                    .replace(/\[(cm4|in4)\]/g, isImp ? '[in4]' : '[cm4]')
+                    .replace(/\[(cm2|in2)\]/g, isImp ? '[in2]' : '[cm2]');
+            });
+        }
+
         function updateShapeInputs() {
             const shape = document.getElementById('shape').value;
+            const isImp = getBeamUnitSys() === 'imperial';
+            const uLen = isImp ? 'in' : 'mm';
             const container = document.getElementById('shape-dims');
             container.innerHTML = ''; // Clear
 
             if (shape === 'rect') {
                 container.innerHTML = `
-                    <div class="form-group" style="margin-top:10px;"><label>Width (b) [mm]</label><input type="number" id="dim-b" value="100"></div>
-                    <div class="form-group" style="margin-top:10px;"><label>Height (h) [mm]</label><input type="number" id="dim-h" value="200"></div>
+                    <div class="form-group" style="margin-top:10px;"><label>Width (b) [${uLen}]</label><input type="number" id="dim-b" value="${isImp ? '3.94' : '100'}"></div>
+                    <div class="form-group" style="margin-top:10px;"><label>Height (h) [${uLen}]</label><input type="number" id="dim-h" value="${isImp ? '7.87' : '200'}"></div>
                 `;
             } else if (shape === 'circle') {
                 container.innerHTML = `
-                    <div class="form-group" style="margin-top:10px;"><label>Diameter (d) [mm]</label><input type="number" id="dim-d" value="100"></div>
+                    <div class="form-group" style="margin-top:10px;"><label>Diameter (d) [${uLen}]</label><input type="number" id="dim-d" value="${isImp ? '3.94' : '100'}"></div>
                 `;
             } else if (shape === 'tube') {
                 container.innerHTML = `
-                    <div class="form-group" style="margin-top:10px;"><label>Outer Dia (D) [mm]</label><input type="number" id="dim-od" value="100"></div>
-                    <div class="form-group" style="margin-top:10px;"><label>Wall Thickness (t) [mm]</label><input type="number" id="dim-t" value="5"></div>
+                    <div class="form-group" style="margin-top:10px;"><label>Outer Dia (D) [${uLen}]</label><input type="number" id="dim-od" value="${isImp ? '3.94' : '100'}"></div>
+                    <div class="form-group" style="margin-top:10px;"><label>Wall Thickness (t) [${uLen}]</label><input type="number" id="dim-t" value="${isImp ? '0.20' : '5'}"></div>
                 `;
             } else if (shape === 'ibeam') {
                 container.innerHTML = `
-                    <div class="form-group" style="margin-top:10px;"><label>Height (h) [mm]</label><input type="number" id="ib-h" value="200"></div>
-                    <div class="form-group" style="margin-top:10px;"><label>Flange Width (b) [mm]</label><input type="number" id="ib-b" value="100"></div>
-                    <div class="form-group" style="margin-top:10px;"><label>Web Thick (tw) [mm]</label><input type="number" id="ib-tw" value="6"></div>
-                    <div class="form-group" style="margin-top:10px;"><label>Flange Thick (tf) [mm]</label><input type="number" id="ib-tf" value="10"></div>
+                    <div class="form-group" style="margin-top:10px;"><label>Height (h) [${uLen}]</label><input type="number" id="ib-h" value="${isImp ? '7.87' : '200'}"></div>
+                    <div class="form-group" style="margin-top:10px;"><label>Flange Width (b) [${uLen}]</label><input type="number" id="ib-b" value="${isImp ? '3.94' : '100'}"></div>
+                    <div class="form-group" style="margin-top:10px;"><label>Web Thick (tw) [${uLen}]</label><input type="number" id="ib-tw" value="${isImp ? '0.24' : '6'}"></div>
+                    <div class="form-group" style="margin-top:10px;"><label>Flange Thick (tf) [${uLen}]</label><input type="number" id="ib-tf" value="${isImp ? '0.39' : '10'}"></div>
                 `;
             } else if (shape === 'custom') {
                 container.innerHTML = `
-                    <div class="form-group" style="margin-top:10px;"><label>Moment of Inertia (I) [cm4]</label><input type="number" id="cust-i" value="2000"></div>
-                    <div class="form-group" style="margin-top:10px;"><label>Distance to NA (c) [mm]</label><input type="number" id="cust-c" value="100"></div>
-                     <div class="form-group" style="margin-top:10px;"><label>Area (A) [cm2]</label><input type="number" id="cust-a" value="50"></div>
+                    <div class="form-group" style="margin-top:10px;"><label>Moment of Inertia (I) [${isImp ? 'in4' : 'cm4'}]</label><input type="number" id="cust-i" value="${isImp ? '48.05' : '2000'}"></div>
+                    <div class="form-group" style="margin-top:10px;"><label>Distance to NA (c) [${uLen}]</label><input type="number" id="cust-c" value="${isImp ? '3.94' : '100'}"></div>
+                     <div class="form-group" style="margin-top:10px;"><label>Area (A) [${isImp ? 'in2' : 'cm2'}]</label><input type="number" id="cust-a" value="${isImp ? '7.75' : '50'}"></div>
                 `;
             }
         }
@@ -2280,14 +2331,15 @@
 
         function performCalculation() {
             // 1. Get Inputs
+            const isImp = getBeamUnitSys() === 'imperial';
             const type = document.getElementById('beam-type').value;
-            const L = parseFloat(document.getElementById('beam-len').value);
+            let L = parseFloat(document.getElementById('beam-len').value);
             const loadT = document.getElementById('load-type').value;
-            const P = parseFloat(document.getElementById('load-mag').value); // N or N/m
-            const a = parseFloat(document.getElementById('load-pos').value);
+            let P = parseFloat(document.getElementById('load-mag').value); // N or N/m (or lbf / lbf/ft)
+            let a = parseFloat(document.getElementById('load-pos').value);
 
             const matKey = document.getElementById('material').value;
-            let E = parseFloat(document.getElementById('modulus').value); // GPa
+            let E = parseFloat(document.getElementById('modulus').value); // GPa (or Mpsi)
             
             if (isNaN(L) || L <= 0 || isNaN(P) || isNaN(E) || E <= 0) {
                 displayMessage("Beam length (L) and modulus (E) must be positive numbers.", "error");
@@ -2297,7 +2349,14 @@
                 displayMessage("Point load position (a) must be between 0 and beam length L.", "error");
                 return;
             }
+            if (isImp) {
+                L = L * 0.3048;
+                a = a * 0.3048;
+                P = P * (loadT === 'udl' ? 14.593903 : 4.4482216);
+                E = E * 6.894757; // Mpsi -> GPa
+            }
             E = E * 1e9; // Convert GPa to Pa
+            const lenFactor = isImp ? 0.0254 : 0.001; // in->m or mm->m
 
             // 2. Section Properties (I, c, A)
             const shape = document.getElementById('shape').value;
@@ -2305,21 +2364,21 @@
             let shapeText = "";
 
             if (shape === 'rect') {
-                const b = parseFloat(document.getElementById('dim-b').value) / 1000;
-                const h = parseFloat(document.getElementById('dim-h').value) / 1000;
+                const b = parseFloat(document.getElementById('dim-b').value) * lenFactor;
+                const h = parseFloat(document.getElementById('dim-h').value) * lenFactor;
                 I = (b * Math.pow(h, 3)) / 12;
                 c = h / 2;
                 Area = b * h;
-                shapeText = `Rect ${b*1000}x${h*1000} mm`;
+                shapeText = `Rect ${(b*1000).toFixed(1)}x${(h*1000).toFixed(1)} mm`;
             } else if (shape === 'circle') {
-                const d = parseFloat(document.getElementById('dim-d').value) / 1000;
+                const d = parseFloat(document.getElementById('dim-d').value) * lenFactor;
                 I = (Math.PI * Math.pow(d, 4)) / 64;
                 c = d / 2;
                 Area = Math.PI * Math.pow(d/2, 2);
-                shapeText = `Circle D=${d*1000} mm`;
+                shapeText = `Circle D=${(d*1000).toFixed(1)} mm`;
             } else if (shape === 'tube') {
-                const D = parseFloat(document.getElementById('dim-od').value) / 1000;
-                const t = parseFloat(document.getElementById('dim-t').value) / 1000;
+                const D = parseFloat(document.getElementById('dim-od').value) * lenFactor;
+                const t = parseFloat(document.getElementById('dim-t').value) * lenFactor;
                 if (!Number.isFinite(D) || !Number.isFinite(t) || t <= 0 || 2 * t >= D) {
                     displayMessage("Hollow tube wall thickness t must be > 0 and 2*t < outer diameter D.", "error");
                     return;
@@ -2328,12 +2387,12 @@
                 I = (Math.PI * (Math.pow(D, 4) - Math.pow(d, 4))) / 64;
                 c = D / 2;
                 Area = (Math.PI/4) * (D*D - d*d);
-                shapeText = `Tube OD=${D*1000}, t=${t*1000}`;
+                shapeText = `Tube OD=${(D*1000).toFixed(1)}, t=${(t*1000).toFixed(1)}`;
             } else if (shape === 'ibeam') {
-                const h = parseFloat(document.getElementById('ib-h').value) / 1000;
-                const b = parseFloat(document.getElementById('ib-b').value) / 1000;
-                const tw = parseFloat(document.getElementById('ib-tw').value) / 1000;
-                const tf = parseFloat(document.getElementById('ib-tf').value) / 1000;
+                const h = parseFloat(document.getElementById('ib-h').value) * lenFactor;
+                const b = parseFloat(document.getElementById('ib-b').value) * lenFactor;
+                const tw = parseFloat(document.getElementById('ib-tw').value) * lenFactor;
+                const tf = parseFloat(document.getElementById('ib-tf').value) * lenFactor;
                 if (![h, b, tw, tf].every(Number.isFinite) || tw <= 0 || tf <= 0 || tw >= b || 2 * tf >= h) {
                     displayMessage("I-beam web/flange thicknesses must be > 0, with tw < b and 2*tf < h.", "error");
                     return;
@@ -2341,11 +2400,11 @@
                 I = (b * Math.pow(h, 3) - (b - tw) * Math.pow(h - 2*tf, 3)) / 12;
                 c = h / 2;
                 Area = (2 * b * tf) + ((h - 2*tf) * tw);
-                shapeText = `I-Beam ${h*1000}x${b*1000}`;
+                shapeText = `I-Beam ${(h*1000).toFixed(1)}x${(b*1000).toFixed(1)}`;
             } else if (shape === 'custom') {
-                I = parseFloat(document.getElementById('cust-i').value) * 1e-8; // cm4 to m4
-                c = parseFloat(document.getElementById('cust-c').value) / 1000;
-                Area = parseFloat(document.getElementById('cust-a').value) * 1e-4; // cm2 to m2
+                I = parseFloat(document.getElementById('cust-i').value) * (isImp ? 4.162314e-7 : 1e-8); // in4/cm4 to m4
+                c = parseFloat(document.getElementById('cust-c').value) * lenFactor;
+                Area = parseFloat(document.getElementById('cust-a').value) * (isImp ? 6.4516e-4 : 1e-4); // in2/cm2 to m2
                 shapeText = "Custom Section";
             }
 
@@ -2786,8 +2845,15 @@
             const addRow = (n, v, u, c="") => {
                 tbody.innerHTML += `<tr style="${c ? 'color:'+c : ''}"><td><strong>${n}</strong></td><td>${v}</td><td>${u}</td></tr>`;
             };
-            addRow("Max Deflection", (maxDef*1000).toFixed(3), "mm", maxDef > defLimit ? "var(--danger)" : "var(--success)");
-            addRow("Bending Stress", (sigma_bend/1e6).toFixed(3), "MPa", sigma_bend > sigmaLimit ? "var(--danger)" : "var(--success)");
+            addRow("Max Deflection", isImp ? `${(maxDef*39.3701).toFixed(4)} in (${(maxDef*1000).toFixed(3)} mm)` : (maxDef*1000).toFixed(3), isImp ? "in" : "mm", maxDef > defLimit ? "var(--danger)" : "var(--success)");
+            addRow("Bending Stress", isImp ? `${(sigma_bend/6.894757e6).toFixed(3)} ksi (${(sigma_bend/1e6).toFixed(2)} MPa)` : (sigma_bend/1e6).toFixed(3), isImp ? "ksi" : "MPa", sigma_bend > sigmaLimit ? "var(--danger)" : "var(--success)");
+            if (maxDef > defLimit || sigma_bend > sigmaLimit || tau_peak > tauLimit) {
+                const diagTips = [];
+                if (maxDef > defLimit) diagTips.push(`Deflection (${(maxDef*1000).toFixed(2)} mm) exceeds allowable (${(defLimit*1000).toFixed(2)} mm): increase section depth h (since I scales with h^3), switch to a higher-modulus alloy, or add an intermediate support.`);
+                if (sigma_bend > sigmaLimit) diagTips.push(`Bending stress (${(sigma_bend/1e6).toFixed(2)} MPa) exceeds allowable (${(sigmaLimit/1e6).toFixed(2)} MPa): increase section modulus S = I/c or select higher-yield steel.`);
+                if (tau_peak > tauLimit) diagTips.push(`Shear stress (${(tau_peak/1e6).toFixed(2)} MPa) exceeds allowable (${(tauLimit/1e6).toFixed(2)} MPa): thicken web/cross-section area.`);
+                tbody.innerHTML += `<tr><td colspan="3" style="background:rgba(220,38,38,0.08); color:var(--danger); padding:10px; border-radius:6px;"><strong><i class="fas fa-tools"></i> Why Did It Fail? (Diagnostic Advisor):</strong><ul style="margin:6px 0 0 18px;">${diagTips.map(t => `<li>${t}</li>`).join('')}</ul></td></tr>`;
+            }
             addRow("Peak Shear Stress", (tau_peak/1e6).toFixed(3), "MPa", tau_peak > tauLimit ? "var(--danger)" : "var(--success)");
             addRow("Max Shear Force", (maxV/1000).toFixed(4), "kN");
             addRow("Max Bending Moment", (maxM/1000).toFixed(4), "kNm");
@@ -3004,7 +3070,7 @@
                 pdf.setFontSize(8);
                 pdf.setTextColor(130);
                 pdf.line(14, 282, 196, 282);
-                pdf.text("Design Calculators - https://designcalculators.co.in/beam-deflection", 14, 287);
+                pdf.text("PRELIMINARY — VERIFY AGAINST PROJECT STANDARDS | https://designcalculators.co.in/beam-deflection", 14, 287);
                 pdf.text(`Page ${i} of ${pageCount}`, 196, 287, { align: 'right' });
             }
 

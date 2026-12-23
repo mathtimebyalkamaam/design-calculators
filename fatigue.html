@@ -1221,6 +1221,14 @@ height: 300px;
 <div class="calculator-form">
 <form id="fatigue-form">
 
+<div class="form-group">
+<label for="unit-system">Unit System</label>
+<select id="unit-system">
+<option value="metric" selected>Metric SI (MPa, mm, °C)</option>
+<option value="imperial">Imperial USCS (ksi, in, °F)</option>
+</select>
+</div>
+
 <!-- Material Selection -->
 <div class="form-group">
 <label for="material-type">Material Type</label>
@@ -2098,6 +2106,29 @@ window.addEventListener('DOMContentLoaded', function() {
     }
     
     let lastResult = null; // Store last calculations for PDF generation
+    const unitSystemSelect = document.getElementById('unit-system');
+    if (unitSystemSelect) {
+        unitSystemSelect.addEventListener('change', function () {
+            const isImp = this.value === 'imperial';
+            const conv = (el, f, dec = 2) => {
+                if (!el) return;
+                const v = parseFloat(el.value);
+                if (Number.isFinite(v)) el.value = (v * f).toFixed(dec);
+            };
+            [ultimateStrength, yieldStrength, stressAmplitude, meanStress].forEach(el => conv(el, isImp ? 1 / 6.894757 : 6.894757, 1));
+            conv(componentSize, isImp ? 1 / 25.4 : 25.4, 2);
+            if (temperature) {
+                const tv = parseFloat(temperature.value);
+                if (Number.isFinite(tv)) temperature.value = (isImp ? (tv * 9 / 5 + 32) : ((tv - 32) * 5 / 9)).toFixed(1);
+            }
+            document.querySelectorAll('#fatigue-form label').forEach(lbl => {
+                lbl.innerHTML = lbl.innerHTML
+                    .replace(/\((MPa|ksi)\)/g, isImp ? '(ksi)' : '(MPa)')
+                    .replace(/\((mm|in)\)/g, isImp ? '(in)' : '(mm)')
+                    .replace(/\((°C|°F|&deg;C|&deg;F)\)/g, isImp ? '(°F)' : '(°C)');
+            });
+        });
+    }
     
     // Set canvas dimensions properly
     function resizeCanvas() {
@@ -2205,16 +2236,19 @@ window.addEventListener('DOMContentLoaded', function() {
         recommendationsDiv.innerHTML = '';
         
         // Get inputs
+        const unitSystemEl = document.getElementById('unit-system');
+        const isImp = unitSystemEl && unitSystemEl.value === 'imperial';
         const material = materialType.value;
-        const Sut = parseFloat(ultimateStrength.value);
-        const Sy = parseFloat(yieldStrength.value);
-        const sigma_a = parseFloat(stressAmplitude.value);
-        const sigma_m = parseFloat(meanStress.value);
+        const Sut = parseFloat(ultimateStrength.value) * (isImp ? 6.894757 : 1);
+        const Sy = parseFloat(yieldStrength.value) * (isImp ? 6.894757 : 1);
+        const sigma_a = parseFloat(stressAmplitude.value) * (isImp ? 6.894757 : 1);
+        const sigma_m = parseFloat(meanStress.value) * (isImp ? 6.894757 : 1);
         const loading = loadingType.value;
         const surface = surfaceFinish.value;
         const reliabilityVal = parseFloat(reliability.value);
-        const d = parseFloat(componentSize.value);
-        const T = parseFloat(temperature.value);
+        const d = parseFloat(componentSize.value) * (isImp ? 25.4 : 1);
+        const T_raw = parseFloat(temperature.value);
+        const T = isImp ? (T_raw - 32) * (5 / 9) : T_raw;
         const FS_design = parseFloat(safetyFactor.value);
         const method = meanStressMethod.value;
 
@@ -2775,6 +2809,14 @@ window.addEventListener('DOMContentLoaded', function() {
 
     function generateRecommendations(is_safe, actual_FS, Nf, loading, ka, sigma_m, method) {
         let html = '<div class="recommendations-grid">';
+        if (!is_safe) {
+            html += `
+        <div class="recommendation-card" style="grid-column: 1 / -1; border-left: 4px solid #EF4444; background: rgba(239, 68, 68, 0.08);">
+            <span class="badge" style="background:#EF4444; color:#fff;">Diagnostic Advisor</span>
+            <h5><i class="fas fa-tools"></i> Why Did It Fail? Remediation Options</h5>
+            <p>Actual Fatigue Safety Factor (${actual_FS.toFixed(2)}) is below the required margin. To restore infinite/target life: (1) Reduce cyclic stress amplitude $\\sigma_a$ by increasing section area or fillet radii ($K_t$); (2) Upgrade surface finish from rough/machined to ground/polished ($k_a = ${ka.toFixed(2)}$); (3) Introduce compressive residual stress (shot peening/nitriding) if tensile mean stress ($\\sigma_m = ${sigma_m.toFixed(1)}\\text{ MPa}$) is high.</p>
+        </div>`;
+        }
         
         html += `
         <div class="recommendation-card standard">
@@ -3073,7 +3115,7 @@ window.addEventListener('DOMContentLoaded', function() {
 
             // Footer stamp
             pdf.line(14, 282, 196, 282);
-            pdf.text("Disclaimer: Results for guidance only. Validate against actual material specifications.", 14, 287);
+            pdf.text("PRELIMINARY — VERIFY AGAINST PROJECT STANDARDS. Results for guidance only.", 14, 287);
             pdf.text(`Page ${i} of ${pageCount}`, 196, 287, { align: 'right' });
         }
 
