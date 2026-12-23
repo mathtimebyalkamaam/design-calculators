@@ -1849,6 +1849,15 @@ body.dark-mode .faq-svg .svg-fill-light {
                         <h3><i class="fas fa-tint"></i> 1. Fluid & Physical State</h3>
                         <div class="form-row" style="grid-template-columns: 1fr;">
                             <div class="form-group">
+                                <label for="unit-system">Geometry Unit System</label>
+                                <select id="unit-system" onchange="toggleFrictionUnits()">
+                                    <option value="metric" selected>Metric SI (mm, m)</option>
+                                    <option value="imperial">Imperial USCS (in, ft)</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="form-row" style="grid-template-columns: 1fr;">
+                            <div class="form-group">
                                 <label for="fluid-select">Process Fluid Selection</label>
                                 <select id="fluid-select" onchange="updateFluid()">
                                     <option value="water_temp">Water (Dynamic Temp-Dependent)</option>
@@ -3200,8 +3209,27 @@ body.dark-mode .faq-svg .svg-fill-light {
             return { f: f, history: convergenceHistory };
         }
 
+        function toggleFrictionUnits() {
+            const sysEl = document.getElementById('unit-system');
+            const isImp = sysEl && sysEl.value === 'imperial';
+            const conv = (id, f, dec = 3) => {
+                const el = document.getElementById(id);
+                if (el && Number.isFinite(parseFloat(el.value))) el.value = (parseFloat(el.value) * f).toFixed(dec);
+            };
+            ['inp-d', 'inp-w', 'inp-h', 'inp-eps', 'inp-eps-rect'].forEach(id => conv(id, isImp ? 1 / 25.4 : 25.4, 3));
+            ['inp-len', 'inp-len-rect'].forEach(id => conv(id, isImp ? 1 / 0.3048 : 0.3048, 2));
+            document.querySelectorAll('#mod-solver label').forEach(lbl => {
+                lbl.innerHTML = lbl.innerHTML
+                    .replace(/\[(mm|in)\]/g, isImp ? '[in]' : '[mm]')
+                    .replace(/\[(m|ft)\]/g, isImp ? '[ft]' : '[m]');
+            });
+        }
+
         function calcFriction() {
             // 1. Gather all inputs
+            const isImp = document.getElementById('unit-system') && document.getElementById('unit-system').value === 'imperial';
+            const mmScale = isImp ? 25.4 : 1;
+            const mScale = isImp ? 0.3048 : 1;
             const shape = document.getElementById('shape-select').value;
             const flowInput = parseFloat(document.getElementById('inp-flow').value);
             const calcMode = document.getElementById('calc-mode').value;
@@ -3217,15 +3245,15 @@ body.dark-mode .faq-svg .svg-fill-light {
             let H_mm = 0;
 
             if (shape === 'circular') {
-                D_mm = parseFloat(document.getElementById('inp-d').value);
-                L = parseFloat(document.getElementById('inp-len').value);
-                eps_mm = parseFloat(document.getElementById('inp-eps').value);
+                D_mm = parseFloat(document.getElementById('inp-d').value) * mmScale;
+                L = parseFloat(document.getElementById('inp-len').value) * mScale;
+                eps_mm = parseFloat(document.getElementById('inp-eps').value) * mmScale;
             } else {
-                W_mm = parseFloat(document.getElementById('inp-w').value);
-                H_mm = parseFloat(document.getElementById('inp-h').value);
+                W_mm = parseFloat(document.getElementById('inp-w').value) * mmScale;
+                H_mm = parseFloat(document.getElementById('inp-h').value) * mmScale;
                 D_mm = (2 * W_mm * H_mm) / (W_mm + H_mm); // Hydraulic diameter
-                L = parseFloat(document.getElementById('inp-len-rect').value);
-                eps_mm = parseFloat(document.getElementById('inp-eps-rect').value);
+                L = parseFloat(document.getElementById('inp-len-rect').value) * mScale;
+                eps_mm = parseFloat(document.getElementById('inp-eps-rect').value) * mmScale;
             }
 
             // Validations
@@ -3828,7 +3856,7 @@ body.dark-mode .faq-svg .svg-fill-light {
                 docInstance.setDrawColor(226, 232, 240);
                 docInstance.setLineWidth(0.2);
                 docInstance.line(margin, pageHeight - 15, pageWidth - margin, pageHeight - 15);
-                docInstance.text("Design Calculators - https://designcalculators.co.in/frictionfactortool", margin, pageHeight - 10);
+                docInstance.text("PRELIMINARY — VERIFY AGAINST PROJECT STANDARDS | https://designcalculators.co.in/frictionfactortool", margin, pageHeight - 10);
                 docInstance.text(`Page ${pageNum} of ${totalPages}`, pageWidth - margin - 20, pageHeight - 10);
             }
 

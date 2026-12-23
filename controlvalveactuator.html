@@ -1083,6 +1083,13 @@
             <!-- LEFT PANEL: INPUTS -->
             <div class="input-panel">
                 <form id="sizing-form">
+                    <div class="form-group" style="margin-bottom: 14px;">
+                        <label for="unit-system">Unit System</label>
+                        <select id="unit-system" onchange="toggleActuatorUnits()">
+                            <option value="imperial" selected>Imperial USCS (in, psi, lbf, in-lb)</option>
+                            <option value="metric">Metric SI (mm, bar, N, Nm)</option>
+                        </select>
+                    </div>
                     <!-- Valve Config -->
                     <div class="form-section">
                         <h4><i class="fas fa-filter"></i> Valve Configuration</h4>
@@ -2195,25 +2202,52 @@
             ['comp-fci', 'comp-isa', 'comp-api', 'comp-iec'].forEach(id => setComplianceBadge(id, false, 'INVALID'));
         }
 
+        function toggleActuatorUnits() {
+            const sysEl = document.getElementById('unit-system');
+            const isMetric = sysEl && sysEl.value === 'metric';
+            const conv = (id, f, dec = 2) => {
+                const el = document.getElementById(id);
+                if (el && Number.isFinite(parseFloat(el.value))) el.value = (parseFloat(el.value) * f).toFixed(dec);
+            };
+            ['port-dia', 'stem-dia', 'ball-dia', 'shaft-dia', 'offset'].forEach(id => conv(id, isMetric ? 25.4 : 1 / 25.4, 2));
+            ['shutoff-dp', 'dynamic-dp', 'air-supply', 'spring-min', 'spring-max'].forEach(id => conv(id, isMetric ? 1 / 14.50377 : 14.50377, 2));
+            conv('act-area', isMetric ? 6.4516 : 1 / 6.4516, 2);
+            conv('stem-mast', isMetric ? 4.4482216 : 1 / 4.4482216, 1);
+            ['shaft-mast', 'torque-start', 'torque-end'].forEach(id => conv(id, isMetric ? 0.112985 : 1 / 0.112985, 1));
+            document.querySelectorAll('#sizing-form label').forEach(lbl => {
+                lbl.innerHTML = lbl.innerHTML
+                    .replace(/\((inch|in|mm)\)/g, isMetric ? '(mm)' : '(inch)')
+                    .replace(/\((psi|bar)\)/g, isMetric ? '(bar)' : '(psi)')
+                    .replace(/\((sq\.? in|in²|cm²)\)/g, isMetric ? '(cm²)' : '(sq in)')
+                    .replace(/\((lbf|N)\)/g, isMetric ? '(N)' : '(lbf)')
+                    .replace(/\((in-lb|Nm)\)/g, isMetric ? '(Nm)' : '(in-lb)');
+            });
+        }
+
         function calcLinear() {
             // Inputs
-            const portDia = parseFloat(document.getElementById('port-dia').value);
+            const isMetric = document.getElementById('unit-system') && document.getElementById('unit-system').value === 'metric';
+            const lenS = isMetric ? 1 / 25.4 : 1;
+            const pressS = isMetric ? 14.50377 : 1;
+            const forceS = isMetric ? 1 / 4.4482216 : 1;
+            const areaS = isMetric ? 1 / 6.4516 : 1;
+            const portDia = parseFloat(document.getElementById('port-dia').value) * lenS;
             const plugBalance = document.getElementById('plug-balance').value;
-            const stemDia = parseFloat(document.getElementById('stem-dia').value);
+            const stemDia = parseFloat(document.getElementById('stem-dia').value) * lenS;
             const packType = document.getElementById('packing-type').value;
             const flowDir = document.getElementById('flow-dir').value;
-            const stemMast = parseFloat(document.getElementById('stem-mast').value);
+            const stemMast = parseFloat(document.getElementById('stem-mast').value) * forceS;
             
-            const dp = parseFloat(document.getElementById('shutoff-dp').value);
+            const dp = parseFloat(document.getElementById('shutoff-dp').value) * pressS;
             const leakClass = document.getElementById('leakage-class').value;
             const safety = parseFloat(document.getElementById('safety-factor').value);
             
             const failAction = document.getElementById('fail-action').value;
             const actTypeLinear = document.getElementById('act-type-linear').value;
-            const actArea = parseFloat(document.getElementById('act-area').value);
-            const airSupply = parseFloat(document.getElementById('air-supply').value);
-            const springMin = parseFloat(document.getElementById('spring-min').value);
-            const springMax = parseFloat(document.getElementById('spring-max').value);
+            const actArea = parseFloat(document.getElementById('act-area').value) * areaS;
+            const airSupply = parseFloat(document.getElementById('air-supply').value) * pressS;
+            const springMin = parseFloat(document.getElementById('spring-min').value) * pressS;
+            const springMax = parseFloat(document.getElementById('spring-max').value) * pressS;
             const fluidService = document.getElementById('fluid-service').value;
             const fluidFactor = FLUID_FACTORS[fluidService] || 1.0;
 
@@ -2414,21 +2448,25 @@
 
         function calcRotary() {
             // Inputs
-            const ballDia = parseFloat(document.getElementById('ball-dia').value);
-            const shaftDia = parseFloat(document.getElementById('shaft-dia').value);
-            const offset = parseFloat(document.getElementById('offset').value);
+            const isMetric = document.getElementById('unit-system') && document.getElementById('unit-system').value === 'metric';
+            const lenS = isMetric ? 1 / 25.4 : 1;
+            const pressS = isMetric ? 14.50377 : 1;
+            const torqS = isMetric ? 1 / 0.112985 : 1;
+            const ballDia = parseFloat(document.getElementById('ball-dia').value) * lenS;
+            const shaftDia = parseFloat(document.getElementById('shaft-dia').value) * lenS;
+            const offset = parseFloat(document.getElementById('offset').value) * lenS;
             const bearingCoeff = parseFloat(document.getElementById('bearing-coeff').value);
             const fluidService = document.getElementById('fluid-service').value;
             const fluidFactor = FLUID_FACTORS[fluidService] || 1.0;
             
-            const dp = parseFloat(document.getElementById('shutoff-dp').value);
-            const dynamicDp = parseFloat(document.getElementById('dynamic-dp').value);
-            const shaftMast = parseFloat(document.getElementById('shaft-mast').value);
+            const dp = parseFloat(document.getElementById('shutoff-dp').value) * pressS;
+            const dynamicDp = parseFloat(document.getElementById('dynamic-dp').value) * pressS;
+            const shaftMast = parseFloat(document.getElementById('shaft-mast').value) * torqS;
             const safety = parseFloat(document.getElementById('safety-factor').value);
             
             // Actuator Torque
-            const tStart = parseFloat(document.getElementById('torque-start').value);
-            const tEnd = parseFloat(document.getElementById('torque-end').value);
+            const tStart = parseFloat(document.getElementById('torque-start').value) * torqS;
+            const tEnd = parseFloat(document.getElementById('torque-end').value) * torqS;
             const failAction = document.getElementById('fail-action').value;
             const actTypeRotary = document.getElementById('act-type-rotary').value;
 
@@ -3034,7 +3072,7 @@
                     
                     // Footer line
                     doc.line(marginX, 282, 195 - marginX, 282);
-                    doc.text("Design Calculators provides industrial-grade design tools for electrical, instrumentation, and mechanical engineering compliance.", marginX, 287);
+                    doc.text("PRELIMINARY — VERIFY AGAINST PROJECT STANDARDS. Results for guidance only.", marginX, 287);
                     doc.text("Page " + i + " of " + pageCount, 195 - marginX, 287, { align: 'right' });
                 }
                 

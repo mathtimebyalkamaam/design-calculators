@@ -1351,6 +1351,13 @@
 
             <div class="calculator-form">
                 <form id="hydraulic-calculator-form">
+                    <div class="form-group" style="margin-bottom: 16px;">
+                        <label for="unit-system">Unit System</label>
+                        <select id="unit-system">
+                            <option value="metric" selected>Metric SI (mm, bar, LPM)</option>
+                            <option value="imperial">Imperial USCS (in, psi, GPM)</option>
+                        </select>
+                    </div>
                     <div class="form-section">
                         <h3><i class="fas fa-ruler-combined"></i> 1. Cylinder Dimensions</h3>
                         <div class="form-row">
@@ -1358,7 +1365,7 @@
                                 <label for="bore-dia" class="math-content">Bore Diameter ($D$) <span class="tooltip"><i class="fas fa-info-circle info-icon"></i><span class="tooltiptext">Internal tube diameter. Determines force.</span></span></label>
                                 <div style="display: flex; gap: 10px;">
                                     <input type="number" id="bore-dia" step="0.1" value="100" min="0" required>
-                                    <span style="padding: 12px; background: var(--border); border-radius: 6px; font-weight: 500;">mm</span>
+                                    <span class="hyd-unit-len" style="padding: 12px; background: var(--border); border-radius: 6px; font-weight: 500;">mm</span>
                                 </div>
                             </div>
                             
@@ -1366,7 +1373,7 @@
                                 <label for="rod-dia" class="math-content">Rod Diameter ($d$) <span class="tooltip"><i class="fas fa-info-circle info-icon"></i><span class="tooltiptext">Rod diameter. Critical for buckling and retraction force.</span></span></label>
                                 <div style="display: flex; gap: 10px;">
                                     <input type="number" id="rod-dia" step="0.1" value="50" min="0" required>
-                                    <span style="padding: 12px; background: var(--border); border-radius: 6px; font-weight: 500;">mm</span>
+                                    <span class="hyd-unit-len" style="padding: 12px; background: var(--border); border-radius: 6px; font-weight: 500;">mm</span>
                                 </div>
                             </div>
 
@@ -1374,7 +1381,7 @@
                                 <label for="stroke-len" class="math-content">Stroke Length ($L$) <span class="tooltip"><i class="fas fa-info-circle info-icon"></i><span class="tooltiptext">Full extension length. Essential for Buckling & Volume.</span></span></label>
                                 <div style="display: flex; gap: 10px;">
                                     <input type="number" id="stroke-len" step="1" value="500" min="0" required>
-                                    <span style="padding: 12px; background: var(--border); border-radius: 6px; font-weight: 500;">mm</span>
+                                    <span class="hyd-unit-len" style="padding: 12px; background: var(--border); border-radius: 6px; font-weight: 500;">mm</span>
                                 </div>
                             </div>
                         </div>
@@ -1387,7 +1394,7 @@
                                 <label for="pressure" class="math-content">System Pressure ($P$) <span class="tooltip"><i class="fas fa-info-circle info-icon"></i><span class="tooltiptext">Max operating pressure (Relief valve setting).</span></span></label>
                                 <div style="display: flex; gap: 10px;">
                                     <input type="number" id="pressure" step="1" value="210" min="0" required>
-                                    <span style="padding: 12px; background: var(--border); border-radius: 6px; font-weight: 500;">bar</span>
+                                    <span class="hyd-unit-press" style="padding: 12px; background: var(--border); border-radius: 6px; font-weight: 500;">bar</span>
                                 </div>
                             </div>
                             
@@ -1395,7 +1402,7 @@
                                 <label for="flow" class="math-content">Pump Flow Rate ($Q$) <span class="tooltip"><i class="fas fa-info-circle info-icon"></i><span class="tooltiptext">Supply flow to the actuator.</span></span></label>
                                 <div style="display: flex; gap: 10px;">
                                     <input type="number" id="flow" step="0.1" value="60" min="0" required>
-                                    <span style="padding: 12px; background: var(--border); border-radius: 6px; font-weight: 500;">LPM</span>
+                                    <span class="hyd-unit-flow" style="padding: 12px; background: var(--border); border-radius: 6px; font-weight: 500;">LPM</span>
                                 </div>
                             </div>
                         </div>
@@ -2009,13 +2016,30 @@
                 setTimeout(() => box.classList.remove('show'), 3000);
             }
 
+            const hydUnitSel = document.getElementById('unit-system');
+            if (hydUnitSel) {
+                hydUnitSel.addEventListener('change', () => {
+                    const isImp = hydUnitSel.value === 'imperial';
+                    const conv = (el, f, dec = 2) => {
+                        if (el && Number.isFinite(parseFloat(el.value))) el.value = (parseFloat(el.value) * f).toFixed(dec);
+                    };
+                    [boreInput, rodInput, strokeInput].forEach(el => conv(el, isImp ? 1 / 25.4 : 25.4, 2));
+                    conv(pressureInput, isImp ? 14.50377 : 1 / 14.50377, 1);
+                    conv(flowInput, isImp ? 1 / 3.78541 : 3.78541, 2);
+                    document.querySelectorAll('.hyd-unit-len').forEach(s => s.textContent = isImp ? 'in' : 'mm');
+                    document.querySelectorAll('.hyd-unit-press').forEach(s => s.textContent = isImp ? 'psi' : 'bar');
+                    document.querySelectorAll('.hyd-unit-flow').forEach(s => s.textContent = isImp ? 'GPM' : 'LPM');
+                });
+            }
+
             function solveHydraulics() {
                 // 1. Get Inputs
-                const D = parseFloat(boreInput.value); 
-                const d = parseFloat(rodInput.value);  
-                const L = parseFloat(strokeInput.value);
-                const P = parseFloat(pressureInput.value); 
-                const Q = parseFloat(flowInput.value); 
+                const isImp = hydUnitSel && hydUnitSel.value === 'imperial';
+                const D = parseFloat(boreInput.value) * (isImp ? 25.4 : 1);
+                const d = parseFloat(rodInput.value) * (isImp ? 25.4 : 1);
+                const L = parseFloat(strokeInput.value) * (isImp ? 25.4 : 1);
+                const P = parseFloat(pressureInput.value) * (isImp ? 1 / 14.50377 : 1);
+                const Q = parseFloat(flowInput.value) * (isImp ? 3.78541 : 1);
                 const K = parseFloat(mountingInput.value);
                 const eta = parseFloat(effInput.value);
                 const SF = parseFloat(sfInput.value);
@@ -2454,7 +2478,7 @@
                 // Footer
                 doc.setFontSize(8);
                 doc.setTextColor(100);
-                doc.text("Generated by Design Calculators - Commercial Engineering Suite", 105, 285, { align: "center" });
+                doc.text("PRELIMINARY — VERIFY AGAINST PROJECT STANDARDS | Design Calculators", 105, 285, { align: "center" });
                 
                 doc.save(`Hydraulic_Analysis_${boreInput.value}mm.pdf`);
                 displayMessage("Report downloaded successfully", "success");

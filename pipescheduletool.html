@@ -1518,6 +1518,13 @@
             <div id="mod-schedule" class="tool-module active">
                 <div class="form-row">
                     <div class="form-group">
+                        <label for="unit-system">Unit System</label>
+                        <select id="unit-system" onchange="togglePipeUnits()">
+                            <option value="imperial" selected>Imperial USCS (in, psi, °F)</option>
+                            <option value="metric">Metric SI (mm, bar/MPa, °C)</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
                         <label>Piping Design Standard</label>
                         <select id="std-select">
                             <option value="ASME_B31.3">ASME B31.3 (Process Piping)</option>
@@ -1722,6 +1729,14 @@
                 </div>
 
                 <div class="calc-steps" id="calc-steps-box"></div>
+                <div class="workflow-handoff" style="margin-top: 16px; padding: 14px 16px; border-radius: 8px; border: 1px solid var(--border); background: rgba(37, 99, 235, 0.06); display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;">
+                    <div><strong>Next Engineering Step:</strong> Continue to Pressure Vessel Shell Sizing, Nozzle Reinforcement, or Pipe Stress &amp; Flexibility.</div>
+                    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                        <a href="/asme-vessel.html" style="padding: 7px 12px; border-radius: 6px; background: var(--secondary, #2563EB); color: #fff; text-decoration: none; font-weight: 600;">ASME Vessel</a>
+                        <a href="/nozzle-reinforcement.html" style="padding: 7px 12px; border-radius: 6px; background: var(--secondary, #2563EB); color: #fff; text-decoration: none; font-weight: 600;">Nozzle Reinf.</a>
+                        <a href="/pipe-stress-flexibility.html" style="padding: 7px 12px; border-radius: 6px; background: var(--secondary, #2563EB); color: #fff; text-decoration: none; font-weight: 600;">Pipe Stress</a>
+                    </div>
+                </div>
             </div>
 
             <div class="button-wrapper" style="margin-top:40px; display:flex; gap:15px; justify-content:center;">
@@ -3061,8 +3076,34 @@
 
 
 
+        function togglePipeUnits() {
+            const sysEl = document.getElementById('unit-system');
+            const isMetric = sysEl && sysEl.value === 'metric';
+            const conv = (id, f, dec = 2) => {
+                const el = document.getElementById(id);
+                if (el && Number.isFinite(parseFloat(el.value))) el.value = (parseFloat(el.value) * f).toFixed(dec);
+            };
+            conv('design-pressure', isMetric ? 1 / 14.50377 : 14.50377, 2);
+            ['mat-yield', 'mat-allow-stress', 'elastic-modulus'].forEach(id => conv(id, isMetric ? 1 / 145.0377 : 145.0377, 1));
+            ['corr-allow', 'thread-allow'].forEach(id => conv(id, isMetric ? 25.4 : 1 / 25.4, 3));
+            const tEl = document.getElementById('design-temp');
+            if (tEl && Number.isFinite(parseFloat(tEl.value))) {
+                const tv = parseFloat(tEl.value);
+                tEl.value = (isMetric ? (tv - 32) * 5 / 9 : (tv * 9 / 5 + 32)).toFixed(1);
+            }
+            document.querySelectorAll('#mod-schedule label').forEach(lbl => {
+                lbl.innerHTML = lbl.innerHTML
+                    .replace(/\((psi|MPa|bar)\)/g, isMetric ? '(MPa)' : '(psi)')
+                    .replace(/\((in|mm)\)/g, isMetric ? '(mm)' : '(in)')
+                    .replace(/\((°F|°C|&deg;F|&deg;C)\)/g, isMetric ? '(°C)' : '(°F)');
+            });
+        }
+
         // Unified Sizing Calculation Function
         function runUnifiedCalculations() {
+            const isMetric = document.getElementById('unit-system') && document.getElementById('unit-system').value === 'metric';
+            const stressScale = isMetric ? 145.0377 : 1; // MPa -> psi
+            const lenScale = isMetric ? 1 / 25.4 : 1;    // mm -> in
             const std = document.getElementById('std-select').value;
             let nps = document.getElementById('nps-select').value;
             let sch = document.getElementById('sch-select').value;
@@ -3096,17 +3137,18 @@
             // Material properties
             const matSelect = document.getElementById('mat-select');
             const materialText = matSelect.options[matSelect.selectedIndex].text;
-            const Sy = parseFloat(document.getElementById('mat-yield').value) || 35000;
-            const S = parseFloat(document.getElementById('mat-allow-stress').value) || 20000;
+            const Sy = (parseFloat(document.getElementById('mat-yield').value) || 35000) * stressScale;
+            const S = (parseFloat(document.getElementById('mat-allow-stress').value) || 20000) * stressScale;
             const SF = parseFloat(document.getElementById('safety-factor').value) || 1.5;
-            const temp = parseFloat(document.getElementById('design-temp').value) || 100;
-            const P_design = parseFloat(document.getElementById('design-pressure').value) || 500;
+            const tempRaw = parseFloat(document.getElementById('design-temp').value) || 100;
+            const temp = isMetric ? (tempRaw * 9 / 5 + 32) : tempRaw;
+            const P_design = (parseFloat(document.getElementById('design-pressure').value) || 500) * (isMetric ? 14.50377 : 1);
             const millTolPct = parseFloat(document.getElementById('mill-tol').value) || 12.5;
-            const corr = parseFloat(document.getElementById('corr-allow').value) || 0.0625;
-            const thread = parseFloat(document.getElementById('thread-allow').value) || 0.0;
+            const corr = (parseFloat(document.getElementById('corr-allow').value) || 0.0625) * lenScale;
+            const thread = (parseFloat(document.getElementById('thread-allow').value) || 0.0) * lenScale;
             const E = parseFloat(document.getElementById('joint-eff-val').value) || 1.0;
             const W = parseFloat(document.getElementById('weld-red-w').value) || 1.0;
-            const E_mod = parseFloat(document.getElementById('elastic-modulus').value) || 29000000;
+            const E_mod = (parseFloat(document.getElementById('elastic-modulus').value) || 29000000) * stressScale;
             const fluidSg = parseFloat(document.getElementById('fluid-sg').value) || 1.0;
             const defl_allow = parseFloat(document.getElementById('allow-defl').value) || 0.1;
 
@@ -3517,7 +3559,7 @@
                     doc.setDrawColor(226, 232, 240);
                     doc.line(10, doc.internal.pageSize.getHeight() - 12, doc.internal.pageSize.getWidth() - 10, doc.internal.pageSize.getHeight() - 12);
                     
-                    doc.text("designcalculators.co.in | Design Calculators", 15, doc.internal.pageSize.getHeight() - 7);
+                    doc.text("PRELIMINARY — VERIFY AGAINST PROJECT STANDARDS | designcalculators.co.in", 15, doc.internal.pageSize.getHeight() - 7);
                     doc.text(`Page ${i} of ${totalPages}`, doc.internal.pageSize.getWidth() - 30, doc.internal.pageSize.getHeight() - 7);
                 }
                 
