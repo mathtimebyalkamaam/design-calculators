@@ -1023,6 +1023,13 @@ svg {
 
 <div class="calculator-form">
 <form id="spring-form">
+<div class="form-group">
+<label for="unit-system">Unit System</label>
+<select id="unit-system">
+<option value="metric" selected>Metric SI (mm, N, °C)</option>
+<option value="imperial">Imperial USCS (in, lbf, °F)</option>
+</select>
+</div>
 <!-- Form content remains identical -->
 <div class="form-section-header">Material & Geometry</div>
 <div class="form-row">
@@ -1793,17 +1800,21 @@ function performCalculation() {
         recommendationsDiv.innerHTML = '';
 
         // Gather inputs
+        const isImp = document.getElementById('unit-system') && document.getElementById('unit-system').value === 'imperial';
+        const lenScale = isImp ? 25.4 : 1;
+        const forceScale = isImp ? 4.4482216 : 1;
+        const tRaw = parseFloat(document.getElementById('temp').value);
         const inputs = {
             materialKey: document.getElementById('material-type').value,
-            d: parseFloat(document.getElementById('wire-diameter').value),
-            Do: parseFloat(document.getElementById('outer-diameter').value),
+            d: parseFloat(document.getElementById('wire-diameter').value) * lenScale,
+            Do: parseFloat(document.getElementById('outer-diameter').value) * lenScale,
             endType: document.getElementById('end-type').value,
-            F1: parseFloat(document.getElementById('force-1').value),
-            L1: parseFloat(document.getElementById('length-1').value),
-            F2: parseFloat(document.getElementById('force-2').value),
-            L2: parseFloat(document.getElementById('length-2').value),
+            F1: parseFloat(document.getElementById('force-1').value) * forceScale,
+            L1: parseFloat(document.getElementById('length-1').value) * lenScale,
+            F2: parseFloat(document.getElementById('force-2').value) * forceScale,
+            L2: parseFloat(document.getElementById('length-2').value) * lenScale,
             applicationType: document.getElementById('application-type').value,
-            temp: parseFloat(document.getElementById('temp').value),
+            temp: isImp ? (tRaw - 32) * (5 / 9) : tRaw,
             surfaceCondition: document.getElementById('surface-condition').value,
             reliability: parseFloat(document.getElementById('reliability').value)
         };
@@ -2656,7 +2667,7 @@ function generatePDF() {
             
             // Footer
             pdf.line(14, 282, 196, 282);
-            pdf.text('Design Calculators (designcalculators.co.in) - Professional Sizing Suite', 14, 287);
+            pdf.text('PRELIMINARY — VERIFY AGAINST PROJECT STANDARDS | designcalculators.co.in', 14, 287);
             pdf.text(`Page ${i} of ${pageCount}`, 196, 287, { align: 'right' });
         }
 
@@ -2671,6 +2682,30 @@ function generatePDF() {
 }
 
 // Attach listener
+const springUnitSel = document.getElementById('unit-system');
+if (springUnitSel) {
+    springUnitSel.addEventListener('change', () => {
+        const isImp = springUnitSel.value === 'imperial';
+        const conv = (id, f, dec = 2) => {
+            const el = document.getElementById(id);
+            if (el && Number.isFinite(parseFloat(el.value))) el.value = (parseFloat(el.value) * f).toFixed(dec);
+        };
+        ['wire-diameter', 'outer-diameter', 'length-1', 'length-2'].forEach(id => conv(id, isImp ? 1 / 25.4 : 25.4, 3));
+        ['force-1', 'force-2'].forEach(id => conv(id, isImp ? 1 / 4.4482216 : 4.4482216, 2));
+        const tEl = document.getElementById('temp');
+        if (tEl && Number.isFinite(parseFloat(tEl.value))) {
+            const tv = parseFloat(tEl.value);
+            tEl.value = (isImp ? (tv * 9 / 5 + 32) : ((tv - 32) * 5 / 9)).toFixed(1);
+        }
+        document.querySelectorAll('#spring-form label').forEach(lbl => {
+            lbl.innerHTML = lbl.innerHTML
+                .replace(/\((mm|in)\)/g, isImp ? '(in)' : '(mm)')
+                .replace(/\((N|lbf)\)/g, isImp ? '(lbf)' : '(N)')
+                .replace(/\((°C|°F|&deg;C|&deg;F)\)/g, isImp ? '(°F)' : '(°C)');
+        });
+    });
+}
+
 const downloadPdfBtn = document.getElementById('download-pdf-btn');
 if (downloadPdfBtn) {
     downloadPdfBtn.addEventListener('click', generatePDF);

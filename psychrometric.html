@@ -1419,6 +1419,13 @@
 
             <div class="calculator-form">
                 <form id="psych-calculator-form">
+                    <div class="form-group" style="margin-bottom: 14px;">
+                        <label for="unit-system">Unit System</label>
+                        <select id="unit-system">
+                            <option value="metric" selected>Metric SI (°C, kPa, kJ/kg)</option>
+                            <option value="imperial">Imperial USCS (°F, psi, BTU/lb)</option>
+                        </select>
+                    </div>
                     <div class="form-section">
                         <h3><i class="fas fa-thermometer-half"></i> Air State Conditions</h3>
                         <div class="form-row">
@@ -2374,9 +2381,28 @@
                 return Twb_guess;
             }
 
+            const psychUnitSel = document.getElementById('unit-system');
+            if (psychUnitSel) {
+                psychUnitSel.addEventListener('change', () => {
+                    const isImp = psychUnitSel.value === 'imperial';
+                    [tdbInput, twInput, tdpInput].forEach(el => {
+                        if (el && Number.isFinite(parseFloat(el.value))) {
+                            const tv = parseFloat(el.value);
+                            el.value = (isImp ? (tv * 9 / 5 + 32) : ((tv - 32) * 5 / 9)).toFixed(1);
+                        }
+                    });
+                    if (pressureUnitSelect) {
+                        pressureUnitSelect.value = isImp ? 'psi' : 'kpa';
+                        pressureUnitSelect.dispatchEvent(new Event('change'));
+                    }
+                });
+            }
+
             function solvePsych() {
                 // Inputs
-                const Tdb = parseFloat(tdbInput.value);
+                const isImp = psychUnitSel && psychUnitSel.value === 'imperial';
+                const toC = (v) => isImp ? (v - 32) * 5 / 9 : v;
+                const Tdb = toC(parseFloat(tdbInput.value));
                 const pVal = parseFloat(pressureInput.value);
                 const pUnit = pressureUnitSelect.value;
                 
@@ -2417,7 +2443,7 @@
                     Tw_final = calculateTwbFromTdbAndW(Tdb, 0.621945 * Pv / (Patm - Pv), Patm, Tdp_final);
                 } 
                 else if (mode === 'tdp') {
-                    Tdp_final = parseFloat(tdpInput.value);
+                    Tdp_final = toC(parseFloat(tdpInput.value));
                     if (isNaN(Tdp_final) || Tdp_final < -100 || Tdp_final > 150) {
                         displayMessage("Dew Point must be between -100°C and 150°C", "error");
                         return;
@@ -2431,7 +2457,7 @@
                     Tw_final = calculateTwbFromTdbAndW(Tdb, 0.621945 * Pv / (Patm - Pv), Patm, Tdp_final);
                 } 
                 else if (mode === 'tw') {
-                    Tw_final = parseFloat(twInput.value);
+                    Tw_final = toC(parseFloat(twInput.value));
                     if (isNaN(Tw_final) || Tw_final < -80 || Tw_final > 150) {
                         displayMessage("Wet Bulb must be between -80°C and 150°C", "error");
                         return;
@@ -3040,7 +3066,7 @@
                     doc.line(15, 280, 195, 280);
                     doc.setFont('helvetica', 'italic');
                     doc.setFontSize(7.5);
-                    doc.text("Disclaimer: Results must be verified by a qualified engineer. Guidance only.", 15, 285);
+                    doc.text("PRELIMINARY — VERIFY AGAINST PROJECT STANDARDS. Guidance only.", 15, 285);
                     
                     doc.setFont('helvetica', 'normal');
                     doc.setFontSize(8);

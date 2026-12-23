@@ -1531,6 +1531,13 @@ body.dark-mode .related-tool-card p.how-useful {
 
             <div class="calculator-form">
                 <form id="oring-calculator-form">
+                    <div class="form-group" style="margin-bottom: 14px;">
+                        <label for="unit-system">Unit System</label>
+                        <select id="unit-system">
+                            <option value="metric" selected>Metric SI (mm, bar, °C)</option>
+                            <option value="imperial">Imperial USCS (in, psi, °F)</option>
+                        </select>
+                    </div>
                     <div class="form-section">
                         <h3><i class="fas fa-ring"></i> 1. O-Ring Selection & Material Presets</h3>
                         <div class="form-row">
@@ -2497,22 +2504,41 @@ body.dark-mode .related-tool-card p.how-useful {
                 setTimeout(() => box.classList.remove('show'), 3000);
             }
 
+            const oringUnitSel = document.getElementById('unit-system');
+            if (oringUnitSel) {
+                oringUnitSel.addEventListener('change', () => {
+                    const isImp = oringUnitSel.value === 'imperial';
+                    const conv = (el, f, dec = 3) => {
+                        if (el && Number.isFinite(parseFloat(el.value))) el.value = (parseFloat(el.value) * f).toFixed(dec);
+                    };
+                    [csInput, csTolInput, idInput, idTolInput, grooveWidthInput, gwTolInput].forEach(el => conv(el, isImp ? 1 / 25.4 : 25.4, 3));
+                    conv(opPressureInput, isImp ? 14.50377 : 1 / 14.50377, 1);
+                    if (tempInput && Number.isFinite(parseFloat(tempInput.value))) {
+                        const tv = parseFloat(tempInput.value);
+                        tempInput.value = (isImp ? (tv * 9 / 5 + 32) : ((tv - 32) * 5 / 9)).toFixed(1);
+                    }
+                });
+            }
+
             function solveDesign() {
                 // Gather inputs
+                const isImp = oringUnitSel && oringUnitSel.value === 'imperial';
+                const mmScale = isImp ? 25.4 : 1;
                 const type = sealType.value;
                 const service = serviceType.value;
                 const preset = as568Preset.value;
                 
-                const CS_nom = parseFloat(csInput.value);
-                const CS_tol = parseFloat(csTolInput.value) || 0;
-                const ID_nom = parseFloat(idInput.value);
-                const ID_tol = parseFloat(idTolInput.value) || 0;
-                const GW_nom = parseFloat(grooveWidthInput.value);
-                const GW_tol = parseFloat(gwTolInput.value) || 0;
-                const Pressure = parseFloat(opPressureInput.value) || 0;
+                const CS_nom = parseFloat(csInput.value) * mmScale;
+                const CS_tol = (parseFloat(csTolInput.value) || 0) * mmScale;
+                const ID_nom = parseFloat(idInput.value) * mmScale;
+                const ID_tol = (parseFloat(idTolInput.value) || 0) * mmScale;
+                const GW_nom = parseFloat(grooveWidthInput.value) * mmScale;
+                const GW_tol = (parseFloat(gwTolInput.value) || 0) * mmScale;
+                const Pressure = (parseFloat(opPressureInput.value) || 0) * (isImp ? 1 / 14.50377 : 1);
                 
                 const Hardness = parseInt(hardnessSelect.value);
-                const Temp = parseFloat(tempInput.value);
+                const tRaw = parseFloat(tempInput.value);
+                const Temp = isImp ? (tRaw - 32) * (5 / 9) : tRaw;
                 const CTE_rubber = parseFloat(cteInput.value) * 1e-6; // convert to m/m°C
                 const Swell = parseFloat(volSwellInput.value);
                 
@@ -3403,7 +3429,7 @@ body.dark-mode .related-tool-card p.how-useful {
                     pdf.setPage(i);
                     pdf.setFontSize(8);
                     pdf.setTextColor(150);
-                    pdf.text('designcalculators.co.in - Professional Industrial Sizing Suite', 14, 287);
+                    pdf.text('PRELIMINARY — VERIFY AGAINST PROJECT STANDARDS | designcalculators.co.in', 14, 287);
                     pdf.text(`Page ${i} of ${pageCount}`, 196, 287, { align: 'right' });
                 }
                 
