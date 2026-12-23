@@ -2800,8 +2800,12 @@ mjx-container {
                 resFormula = `R_s = \\frac{\\rho}{2\\pi L} \\ln\\left(\\frac{2L^2}{w \\cdot h_d}\\right) = \\mathbf{${Rg.toFixed(4)}\\ \\Omega}`;
             }
 
-            // Step 8: High Frequency Correction
-            const L_ind = L_T * 0.000001; // 1uH per meter approx
+            // Step 8: High Frequency Correction (power-freq grid mesh vs HF Neumann/Rosa transient)
+            const mu0 = 4 * Math.PI * 1e-7;
+            const r_cond = (activeType === 'pipe') ? Math.max(0.005, (pipe_d / 2000)) : 0.007;
+            const L_ind = (freq > 100)
+                ? Math.max(1e-7, (mu0 * L_T / (2 * Math.PI)) * (Math.log((2 * Math.max(L_T, 1)) / r_cond) - 0.75))
+                : L_T * 0.000001;
             const Omega = 2 * Math.PI * freq;
             const Xg = Omega * L_ind;
             const Zg = Math.sqrt(Rg * Rg + Xg * Xg);
