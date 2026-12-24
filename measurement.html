@@ -1406,13 +1406,13 @@ window.addEventListener('DOMContentLoaded', function() {
     resizeCanvas();
     window.addEventListener('resize', resizeCanvas);
 
-    // Add initial components
-    addUncertaintyComponent();
-    addUncertaintyComponent();
+    // Add initial components with realistic defaults so default calculation works immediately
+    addUncertaintyComponent('Calibration Standard Uncertainty', 'typeB', '0.05', '1');
+    addUncertaintyComponent('Measurement Repeatability', 'typeA', '0.03', '1');
 
-    addComponentBtn.addEventListener('click', addUncertaintyComponent);
+    addComponentBtn.addEventListener('click', () => addUncertaintyComponent());
 
-    function addUncertaintyComponent() {
+    function addUncertaintyComponent(defDesc = '', defType = 'typeB', defUnc = '', defSens = '1') {
         componentCount++;
         const compDiv = document.createElement('div');
         compDiv.className = 'uncertainty-component';
@@ -1427,24 +1427,24 @@ window.addEventListener('DOMContentLoaded', function() {
             <div class="form-row">
                 <div class="form-group">
                     <label>Component Description</label>
-                    <input type="text" class="comp-description" placeholder="e.g., Calibration Standard" required>
+                    <input type="text" class="comp-description" value="${defDesc}" placeholder="e.g., Calibration Standard" required>
                 </div>
                 <div class="form-group">
                     <label>Evaluation Type</label>
                     <select class="comp-type" required>
-                        <option value="typeA">Type A (Statistical)</option>
-                        <option value="typeB" selected>Type B (Specification/Certificate)</option>
+                        <option value="typeA" ${defType === 'typeA' ? 'selected' : ''}>Type A (Statistical)</option>
+                        <option value="typeB" ${defType !== 'typeA' ? 'selected' : ''}>Type B (Specification/Certificate)</option>
                     </select>
                 </div>
             </div>
             <div class="form-row">
                 <div class="form-group">
                     <label>Standard Uncertainty (in measurement units)</label>
-                    <input type="number" class="comp-uncertainty" step="any" placeholder="e.g., 0.05" required>
+                    <input type="number" class="comp-uncertainty" value="${defUnc}" step="any" placeholder="e.g., 0.05" required>
                 </div>
                 <div class="form-group">
                     <label>Sensitivity Coefficient (ci) <span class="tooltip"><i class="fas fa-info-circle info-icon"></i><span class="tooltiptext">Typically 1 for direct measurements, ∂f/∂xi for derived quantities</span></span></label>
-                    <input type="number" class="comp-sensitivity" value="1" step="any" required>
+                    <input type="number" class="comp-sensitivity" value="${defSens}" step="any" required>
                 </div>
             </div>
             <div class="form-row">
@@ -1625,7 +1625,7 @@ window.addEventListener('DOMContentLoaded', function() {
         );
 
         // Step 8: Dominant Uncertainty Contributor
-        const maxContrib = weightedUncertainties.length ? Math.max(...weightedUncertainties) : 0;
+        const maxContrib = weightedUncertainties.length ? Math.max(...weightedUncertainties.map(w => w.weighted * w.weighted)) : 0;
         const domPct = combinedUncertainty > 0 ? (maxContrib / (combinedUncertainty * combinedUncertainty)) * 100 : 0;
         addCalculationStep(8, 'Variance Contribution & Dominant Source',
             '$$w_{\\max} = \\frac{(c_i u_i)_{\\max}^2}{u_c^2} \\times 100\\%$$',
