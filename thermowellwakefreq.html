@@ -1369,6 +1369,19 @@
             html += `$$ \\sigma_{dyn} = ${(sigma_dynamic/1e6).toFixed(1)} \\text{ MPa} \\quad (\\text{Limit: } ${(fatigue_limit/1e6).toFixed(0)} \\text{ MPa}) $$`;
             html += `</div>`;
 
+            const strouhal = 0.22;
+            const reEst = (rho * v * B_m) / 0.001;
+            const dragForceN = 0.5 * rho * v * v * B_m * (L_m || 0.2);
+            const sfSteady = (allowable_steady / (sigma_steady || 1));
+            const sfFatigue = (fatigue_limit / (sigma_dynamic || 1));
+            const passAll = r_trans < 0.8 && r_inline < limit_inline && status_steady === 'PASS' && status_dynamic === 'PASS';
+            html += `<h4>Step 4: Strouhal Number &amp; Vortex Shedding Basis</h4><div class="calculation-step">$$St = ${strouhal}, \quad Re_{\\text{est}} \\approx \\frac{\\rho v B}{\\mu_{\\text{ref}}} = \\mathbf{${reEst.toExponential(2)}}$$</div>`;
+            html += `<h4>Step 5: Transverse Resonance Frequency Ratio</h4><div class="calculation-step">$$r_{\\text{trans}} = \\frac{f_s}{f_n} = \\frac{${fs.toFixed(1)}}{${fn.toFixed(1)}} = \\mathbf{${r_trans.toFixed(3)}} < 0.80$$</div>`;
+            html += `<h4>Step 6: In-Line Resonance Frequency Ratio</h4><div class="calculation-step">$$r_{\\text{inline}} = \\frac{2 f_s}{f_n} = \\mathbf{${r_inline.toFixed(3)}} < ${limit_inline}$$</div>`;
+            html += `<h4>Step 7: Hydrodynamic Drag Force</h4><div class="calculation-step">$$F_D \\approx \\frac{1}{2} \\rho v^2 B L = \\mathbf{${dragForceN.toFixed(2)}\\text{ N}}$$</div>`;
+            html += `<h4>Step 8: Steady-State Bending Safety Factor</h4><div class="calculation-step">$$SF_{\\text{steady}} = \\frac{\\sigma_{\\text{allow}}}{\\sigma_{\\text{steady}}} = \\mathbf{${sfSteady.toFixed(2)}\\times}$$</div>`;
+            html += `<h4>Step 9: Cyclic Fatigue Safety Factor</h4><div class="calculation-step">$$SF_{\\text{fatigue}} = \\frac{\\sigma_{\\text{fatigue}}}{\\sigma_{\\text{dyn}}} = \\mathbf{${sfFatigue.toFixed(2)}\\times}$$</div>`;
+            html += `<h4>Step 10: Preliminary ASME PTC 19.3 TW Screening Verdict</h4><div class="calculation-step">$$\\text{Status: } \\mathbf{${passAll ? 'PASS — MEETS FREQUENCY &amp; STRESS LIMITS' : 'FAIL — SHORTEN LENGTH OR ADD SUPPORT COLLAR'}}$$</div>`;
             document.getElementById('calculation-details').innerHTML = html;
 
             // 7. Update Table

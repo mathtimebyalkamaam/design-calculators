@@ -1618,6 +1618,19 @@
                     </div>`;
                     
                     // --- 4. Populate DOM ---
+                    const sensOhmPerC = 0.385;
+                    const errPctSpan = (Math.abs(temperatureError) / (Math.abs(compensatedTemperature) || 1)) * 100;
+                    const r0Val = rtdType.includes('1000') ? 1000 : 100;
+                    const ratioR = trueRTDResistance / r0Val;
+                    const classATol = 0.15 + 0.002 * Math.abs(compensatedTemperature);
+                    const classBTol = 0.30 + 0.005 * Math.abs(compensatedTemperature);
+                    stepsHtml += `
+                        <div class="step-card math-content"><h4><span class="number">6</span>Resistance Ratio ($R_T / R_0$)</h4><div class="step-content"><div class="step-explanation">$$\\frac{R_T}{R_0} = \\frac{${trueRTDResistance.toFixed(4)}}{${r0Val}} = \\mathbf{${ratioR.toFixed(5)}}$$</div></div></div>
+                        <div class="step-card math-content"><h4><span class="number">7</span>Effective Lead Error in Ohms</h4><div class="step-content"><div class="step-explanation">$$\\Delta R_{\\text{lead}} = R_{\\text{meas}} - R_{\\text{true}} = \\mathbf{${leadResistanceError.toFixed(4)}\\;\\Omega}$$</div></div></div>
+                        <div class="step-card math-content"><h4><span class="number">8</span>IEC 60751 Class A &amp; B Tolerance Bounds</h4><div class="step-content"><div class="step-explanation">$$\\pm\\Delta T_A = \\mathbf{${classATol.toFixed(3)}^\\circ\\text{C}}, \\quad \\pm\\Delta T_B = \\mathbf{${classBTol.toFixed(3)}^\\circ\\text{C}}$$</div></div></div>
+                        <div class="step-card math-content"><h4><span class="number">9</span>Relative Temperature Error Impact</h4><div class="step-content"><div class="step-explanation">$$\%\\epsilon_T = \\frac{|\\Delta T_{\\text{err}}|}{|T_{\\text{true}}|} \\times 100\\% = \\mathbf{${errPctSpan.toFixed(3)}\\%}$$</div></div></div>
+                        <div class="step-card math-content"><h4><span class="number">10</span>Preliminary RTD Wiring Verdict</h4><div class="step-content"><div class="step-explanation">$$\\Delta T_{\\text{lead}} = ${temperatureError.toFixed(3)}^\\circ\\text{C} \\implies \\text{${wiringConfig.includes('4') ? '4-WIRE KELVIN ELIMINATES LEAD ERROR' : Math.abs(temperatureError) > classATol ? 'EXCEEDS CLASS A — USE 3/4-WIRE' : 'WITHIN CLASS A TOLERANCE'}}$$</div></div></div>
+                    `;
                     stepsContainer.innerHTML = stepsHtml;
                     stepsContainer.classList.add('active');
 
