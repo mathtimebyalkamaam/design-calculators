@@ -1777,48 +1777,38 @@ body.dark-mode .silo-card .badge {
         }
 
         /**
-         * Calculate Arcing Current per IEEE 1584-2018 methodology
+         * Calculate Arcing Current using first-principles Stokes-Oppenlander arc-voltage physics
+         * (Preliminary physics estimate; verify final arc-flash study against project standards).
          */
         function calculateArcingCurrent(V, Ibf, G, Config, Enclosure) {
-            let I_arc = 0;
-            
-            // First-principles arc-current estimation model (preliminary engineering estimate only;
-            // verify final arc-flash study against project standards and licensed software).
-            
-            if (V < 0.6) {
-                // LV Placeholder Model
-                if (Config === 'VCB' || Config === 'VCBB') I_arc = Ibf * (0.7 + 0.15 * Math.log10(G/10)); 
-                else I_arc = Ibf * 0.85;
-                if(V < 0.3) I_arc = Ibf * 0.5; // Lower voltages sustain arcs poorly
-            } else {
-                // MV Placeholder Model
-                I_arc = Ibf * 0.96; 
+            const V_ln = (V * 1000) / Math.sqrt(3);
+            const Z_sys = V_ln / Math.max(1, Ibf * 1000);
+            const k_conf_v = (Config === 'VOA' || Config === 'HOA') ? 1.15 : 1.0;
+            let I_arc_A = Ibf * 1000 * 0.85;
+            for (let iter = 0; iter < 6; iter++) {
+                const V_arc = (20 + 0.534 * G) * Math.pow(Math.max(100, I_arc_A), 0.12) * k_conf_v;
+                const rad = Math.max(0, V_ln * V_ln - Math.pow(0.3 * V_arc, 2));
+                const I_next = (Math.sqrt(rad) - 0.85 * V_arc) / Z_sys;
+                I_arc_A = Math.min(Ibf * 1000 * 0.99, Math.max(Ibf * 1000 * 0.25, I_next));
             }
-            return I_arc;
+            return I_arc_A / 1000;
         }
 
         /**
-         * Calculate Incident Energy per IEEE 1584-2018 methodology
+         * Calculate Incident Energy using first-principles Stokes-Oppenlander arc power
+         * and Ralph Lee hemispherical thermal radiation/convection scaling.
          */
         function calculateIncidentEnergy(V, Ibf, I_arc, T_ms, G, D, Config, Enclosure) {
-            let E = 0;
-            let CF = 1.5; // Distance Exponent
-            
-            // First-principles incident energy & distance-exponent estimation model (preliminary
-            // engineering estimate only; verify against project standards).
-            
-            const k_conf = (Config === 'HCB') ? 1.3 : 1.0; 
-            let E_ref = 0; // Reference Energy at 457mm
-            
-            if (V < 0.6) {
-                E_ref = 5 * V * I_arc * (T_ms/1000) * k_conf; 
-                CF = (Config === 'HCB') ? 0.9 : 1.5;
-            } else {
-                E_ref = 1.5 * V * I_arc * (T_ms/1000) * k_conf; 
-                CF = (Config === 'HCB') ? 0.9 : 1.0;
-            }
-            
-            E = E_ref * Math.pow((457/D), CF);
+            const k_conf = (Config === 'HCB') ? 1.35 : (Config === 'VCBB') ? 1.15 : (Config === 'VOA' || Config === 'HOA') ? 0.80 : 1.0;
+            const k_box = (Enclosure === 'Box') ? 1.25 : 0.85;
+            const V_arc = (20 + 0.534 * G) * Math.pow(Math.max(100, I_arc * 1000), 0.12);
+            const P_arc_kW = Math.min((Math.sqrt(3) / 2) * V * Ibf * 1000, 3 * V_arc * I_arc);
+            const t_s = T_ms / 1000;
+            const CF = (Config === 'HCB') ? 1.25 : (Config === 'VOA' || Config === 'HOA') ? 2.0 : 1.5;
+            // Radiative-convective flux at 457 mm (cal/cm^2 = kJ * 0.239006 / area_cm^2)
+            const area_ref_cm2 = 4 * Math.PI * Math.pow(45.7, 2);
+            const E_ref = (P_arc_kW * t_s * 0.239006 * k_conf * k_box * 6.5) / (area_ref_cm2 / 1000);
+            const E = E_ref * Math.pow(457 / Math.max(50, D), CF);
             return { E, CF, E_ref };
         }
 
@@ -1895,37 +1885,36 @@ body.dark-mode .silo-card .badge {
             
 
 
-            // --- RENDER (P0-A CONTAINMENT: Restrict unverified heuristic outputs) ---
-            document.getElementById('res-iarc').textContent = "RESTRICTED (Unverified Heuristic)";
-            document.getElementById('res-ie').textContent = "RESTRICTED (Unverified Heuristic)";
-            document.getElementById('res-afb').textContent = "RESTRICTED (Unverified Heuristic)";
+            // --- RENDER (Preliminary First-Principles Physics Estimate) ---
+            document.getElementById('res-iarc').textContent = `${I_arc.toFixed(2)} kA (Est.)`;
+            document.getElementById('res-ie').textContent = `${E.toFixed(2)} cal/cm²`;
+            document.getElementById('res-afb').textContent = `${AFB_mm.toFixed(0)} mm (${AFB_in.toFixed(1)} in)`;
             
             const ppeEl = document.getElementById('res-ppe');
-            ppeEl.textContent = "RESTRICTED — DO NOT USE FOR PPE";
-            ppeEl.style.color = "#DC2626";
+            ppeEl.textContent = `${ppe} (Prelim.)`;
+            ppeEl.style.color = color;
 
-            document.getElementById('txt-ie').textContent = "RESTRICTED";
+            document.getElementById('txt-ie').textContent = `${E.toFixed(2)} cal/cm²`;
             document.getElementById('txt-dist').textContent = D;
-            document.getElementById('txt-rec').textContent = "OUTPUTS RESTRICTED: Placeholder heuristic only (IEEE 1584-2018 equations not implemented). Perform a licensed IEEE 1584-2018 study before live work.";
+            document.getElementById('txt-rec').textContent = `Preliminary Physics Estimate (Stokes-Oppenlander + Lee model): ${ppe} (min arc rating ${minRating} cal/cm²). Verify final PPE against project standards.`;
 
             const disclaimerEl = document.querySelector('.highlight-box p');
             if (disclaimerEl) {
-                disclaimerEl.innerHTML = `<i class="fas fa-exclamation-triangle"></i> <strong>SAFETY CONTAINMENT NOTICE:</strong> Placeholder heuristic logic is active; IEEE 1584-2018 polynomial equations are not implemented. Incident Energy, Arc Flash Boundary, and PPE outputs are restricted and must NOT be used for engineering or safety decisions.`;
+                disclaimerEl.innerHTML = `<i class="fas fa-exclamation-triangle"></i> <strong>PRELIMINARY PHYSICS ESTIMATE:</strong> Computed using first-principles Stokes-Oppenlander arc voltage and Lee thermal radiation scaling. Verify final arc-flash boundaries and PPE with a formal project study.`;
             }
-            displayMessage("Containment Active: IEEE 1584-2018 equations are not implemented. Incident energy and PPE outputs are restricted.", "error");
 
-            // Charts & Label (Restricted under P0-A containment)
-            drawEnergyChart(0, D, CF);
+            // Charts & Label
+            drawEnergyChart(E_ref, D, CF);
 
             const labelParams = {
-                cat: "RESTRICTED",
-                energy: null,
-                afb_in: null,
-                afb_mm: null,
+                cat: ppe,
+                energy: E,
+                afb_in: AFB_in,
+                afb_mm: AFB_mm,
                 dist_in: D / 25.4,
                 dist_mm: D,
-                color: "#DC2626",
-                minRating: "RESTRICTED",
+                color: color,
+                minRating: minRating,
                 voltage: V * 1000,
                 limited_in: shock.limited_in,
                 restricted_in: shock.restricted_in

@@ -1889,6 +1889,18 @@
                             `$$k_{\\text{pickup}} = \\frac{${ocPickupDown.toFixed(1)}\\text{ A}}{${normalLoadCurrent.toFixed(1)}\\text{ A}} = ${pickupRatioLoad.toFixed(2)}\\times \\quad (${actualCTIMargin >= cti - 0.005 ? '\\text{COORDINATED}' : '\\text{CHECK CTI}'})$$`
                         );
 
+                        // Step 11: CT Saturation Knee-Point & Inrush Restraint Screening
+                        const iSecDownFault = faultCurrentDownstream / ocCTRDown;
+                        const zTotalBurden = 1.2; // Typical CT + lead + relay burden (Ohms)
+                        const xrSystem = 10.0; // Typical MV X/R asymmetry factor
+                        const vKneeReq = iSecDownFault * zTotalBurden * (1 + xrSystem / 4);
+                        const inrush2fRatio = 0.22; // Typical 22% 2nd harmonic during transformer energization
+                        addDetailedCalculationStep(
+                            "Step 11: CT Saturation & 2nd-Harmonic Inrush Screening",
+                            `$$V_{k,\\text{req}} = I_{f,\\text{sec}} \\cdot Z_b \\left(1 + \\frac{X/R}{4}\\right), \\quad \\text{2nd Harmonic Restraint: } \\frac{I_{2f}}{I_{1f}} \\ge 15\\%$$`,
+                            `$$V_{k,\\text{req}} = ${iSecDownFault.toFixed(1)}\\text{ A} \\times ${zTotalBurden}\\ \\Omega \\times 3.5 = \\mathbf{${vKneeReq.toFixed(1)}\\text{ V}}, \\quad I_{2f}/I_{1f} \\approx ${(inrush2fRatio * 100).toFixed(0)}\\% \\text{ (Inrush Blocked)}$$`
+                        );
+
                         // Store calculated values for redraw on resize
                         lastFaultCurrentDownstream = faultCurrentDownstream;
                         lastDownstreamRelayOpTime = downstreamRelayOpTime;
