@@ -1984,6 +1984,245 @@
 
     <button id="back-to-top" aria-label="Back to top"><i class="fas fa-arrow-up"></i></button>
 
+    <script>
+    (function () {
+        const shapeSelect = document.getElementById('shape-select');
+        const unitSelect = document.getElementById('unit-select');
+        const matSelect = document.getElementById('material-select');
+        const tolSelect = document.getElementById('tolerance-select');
+        const inputsContainer = document.getElementById('inputs-container');
+        const customDensRow = document.getElementById('custom-density-row');
+        const customTolRow = document.getElementById('custom-tolerance-row');
+        const calcBtn = document.getElementById('calculate-btn');
+        const resetBtn = document.getElementById('reset-form-btn');
+        const clearBtn = document.getElementById('clear-results-btn');
+        const pdfBtn = document.getElementById('download-pdf-btn');
+
+        const shapeFields = {
+            plate:   [ { id: 'dim-w', label: 'Width', defM: 500, defI: 20, unitType: 'small' }, { id: 'dim-t', label: 'Thickness', defM: 12, defI: 0.5, unitType: 'small' }, { id: 'dim-l', label: 'Length', defM: 2.0, defI: 6.0, unitType: 'length' } ],
+            round:   [ { id: 'dim-d', label: 'Diameter (D)', defM: 50, defI: 2.0, unitType: 'small' }, { id: 'dim-l', label: 'Length', defM: 3.0, defI: 10.0, unitType: 'length' } ],
+            square:  [ { id: 'dim-a', label: 'Side Width (a)', defM: 40, defI: 1.5, unitType: 'small' }, { id: 'dim-l', label: 'Length', defM: 3.0, defI: 10.0, unitType: 'length' } ],
+            hex:     [ { id: 'dim-s', label: 'Across Flats (s)', defM: 32, defI: 1.25, unitType: 'small' }, { id: 'dim-l', label: 'Length', defM: 3.0, defI: 10.0, unitType: 'length' } ],
+            pipe:    [ { id: 'dim-od', label: 'Outer Diameter (OD)', defM: 114.3, defI: 4.5, unitType: 'small' }, { id: 'dim-wt', label: 'Wall Thickness (t)', defM: 6.02, defI: 0.237, unitType: 'small' }, { id: 'dim-l', label: 'Length', defM: 6.0, defI: 20.0, unitType: 'length' } ],
+            ibeam:   [ { id: 'dim-h', label: 'Web Height (H)', defM: 200, defI: 8.0, unitType: 'small' }, { id: 'dim-b', label: 'Flange Width (B)', defM: 100, defI: 4.0, unitType: 'small' }, { id: 'dim-tw', label: 'Web Thickness (tw)', defM: 5.7, defI: 0.23, unitType: 'small' }, { id: 'dim-tf', label: 'Flange Thickness (tf)', defM: 10.8, defI: 0.425, unitType: 'small' }, { id: 'dim-l', label: 'Length', defM: 6.0, defI: 20.0, unitType: 'length' } ],
+            channel: [ { id: 'dim-h', label: 'Web Height (H)', defM: 150, defI: 6.0, unitType: 'small' }, { id: 'dim-b', label: 'Flange Width (B)', defM: 75, defI: 3.0, unitType: 'small' }, { id: 'dim-tw', label: 'Web Thickness (tw)', defM: 5.4, defI: 0.21, unitType: 'small' }, { id: 'dim-tf', label: 'Flange Thickness (tf)', defM: 9.0, defI: 0.35, unitType: 'small' }, { id: 'dim-l', label: 'Length', defM: 6.0, defI: 20.0, unitType: 'length' } ],
+            angle:   [ { id: 'dim-a', label: 'Leg A', defM: 75, defI: 3.0, unitType: 'small' }, { id: 'dim-b', label: 'Leg B', defM: 75, defI: 3.0, unitType: 'small' }, { id: 'dim-t', label: 'Thickness (t)', defM: 8, defI: 0.3125, unitType: 'small' }, { id: 'dim-l', label: 'Length', defM: 6.0, defI: 20.0, unitType: 'length' } ],
+            tee:     [ { id: 'dim-b', label: 'Flange Width (B)', defM: 100, defI: 4.0, unitType: 'small' }, { id: 'dim-h', label: 'Stem Height (H)', defM: 100, defI: 4.0, unitType: 'small' }, { id: 'dim-t', label: 'Thickness (t)', defM: 10, defI: 0.375, unitType: 'small' }, { id: 'dim-l', label: 'Length', defM: 6.0, defI: 20.0, unitType: 'length' } ],
+            rhs:     [ { id: 'dim-h', label: 'Outer Height (H)', defM: 100, defI: 4.0, unitType: 'small' }, { id: 'dim-b', label: 'Outer Width (B)', defM: 50, defI: 2.0, unitType: 'small' }, { id: 'dim-t', label: 'Wall Thickness (t)', defM: 5, defI: 0.1875, unitType: 'small' }, { id: 'dim-l', label: 'Length', defM: 6.0, defI: 20.0, unitType: 'length' } ]
+        };
+
+        function renderInputs() {
+            const shape = shapeSelect.value;
+            const isImp = unitSelect.value === 'imperial';
+            const fields = shapeFields[shape] || shapeFields.plate;
+            inputsContainer.innerHTML = fields.map(f => {
+                const u = f.unitType === 'length' ? (isImp ? 'ft' : 'm') : (isImp ? 'in' : 'mm');
+                const val = isImp ? f.defI : f.defM;
+                return `<div class="form-group"><label for="${f.id}">${f.label} (${u})</label><input type="number" id="${f.id}" step="any" min="0.001" value="${val}"></div>`;
+            }).join('');
+            document.getElementById('price-label').textContent = isImp ? 'Price per lb (Optional)' : 'Price per kg (Optional)';
+            document.getElementById('density-unit').textContent = isImp ? 'lb/in³' : 'kg/m³';
+        }
+
+        function drawShapeSVG(shape) {
+            const svg = document.getElementById('shape-svg');
+            if (!svg) return;
+            const fill = 'rgba(37, 99, 235, 0.18)';
+            const stroke = '#2563EB';
+            const map = {
+                plate: '<rect x="60" y="110" width="280" height="80" fill="' + fill + '" stroke="' + stroke + '" stroke-width="3"/>',
+                round: '<circle cx="200" cy="150" r="90" fill="' + fill + '" stroke="' + stroke + '" stroke-width="3"/>',
+                square: '<rect x="115" y="65" width="170" height="170" fill="' + fill + '" stroke="' + stroke + '" stroke-width="3"/>',
+                hex: '<polygon points="200,55 282,102 282,198 200,245 118,198 118,102" fill="' + fill + '" stroke="' + stroke + '" stroke-width="3"/>',
+                pipe: '<circle cx="200" cy="150" r="95" fill="' + fill + '" stroke="' + stroke + '" stroke-width="3"/><circle cx="200" cy="150" r="65" fill="var(--card, #fff)" stroke="' + stroke + '" stroke-width="3"/>',
+                ibeam: '<path d="M120,55 H280 V80 H212 V220 H280 V245 H120 V220 H188 V80 H120 Z" fill="' + fill + '" stroke="' + stroke + '" stroke-width="3"/>',
+                channel: '<path d="M130,55 H260 V80 H155 V220 H260 V245 H130 Z" fill="' + fill + '" stroke="' + stroke + '" stroke-width="3"/>',
+                angle: '<path d="M120,55 H148 V217 H280 V245 H120 Z" fill="' + fill + '" stroke="' + stroke + '" stroke-width="3"/>',
+                tee: '<path d="M100,55 H300 V83 H214 V245 H186 V83 H100 Z" fill="' + fill + '" stroke="' + stroke + '" stroke-width="3"/>',
+                rhs: '<rect x="100" y="65" width="200" height="170" fill="' + fill + '" stroke="' + stroke + '" stroke-width="3"/><rect x="122" y="87" width="156" height="126" fill="var(--card, #fff)" stroke="' + stroke + '" stroke-width="3"/>'
+            };
+            svg.innerHTML = map[shape] || map.plate;
+        }
+
+        function calculateWeight() {
+            const shape = shapeSelect.value;
+            const isImp = unitSelect.value === 'imperial';
+            const warnBox = document.getElementById('validation-warning');
+            const warnText = document.getElementById('validation-warning-text');
+            warnBox.classList.remove('active');
+
+            const getVal = id => parseFloat(document.getElementById(id)?.value);
+            const qty = Math.max(1, parseInt(document.getElementById('qty').value) || 1);
+            const wastePct = Math.max(0, parseFloat(document.getElementById('waste').value) || 0);
+            const pricePerUnit = Math.max(0, parseFloat(document.getElementById('price').value) || 0);
+
+            let densitySI = parseFloat(matSelect.value);
+            if (matSelect.value === 'custom') {
+                const rawD = parseFloat(document.getElementById('custom-density').value) || 7850;
+                densitySI = isImp ? rawD * 27679.9047 : rawD;
+            }
+            const tolPct = tolSelect.value === 'custom'
+                ? (parseFloat(document.getElementById('custom-tolerance').value) || 0)
+                : parseFloat(tolSelect.value);
+
+            const toMM = v => isImp ? v * 25.4 : v;
+            const toM = v => isImp ? v * 0.3048 : v;
+
+            let areaMM2 = 0, areaTex = '', lengthM = 0;
+            if (shape === 'plate') {
+                const w = toMM(getVal('dim-w')), t = toMM(getVal('dim-t')); lengthM = toM(getVal('dim-l'));
+                areaMM2 = w * t;
+                areaTex = `A = W \\times t = ${w.toFixed(2)} \\times ${t.toFixed(2)} = ${areaMM2.toFixed(2)}\\ \\text{mm}^2`;
+            } else if (shape === 'round') {
+                const d = toMM(getVal('dim-d')); lengthM = toM(getVal('dim-l'));
+                areaMM2 = Math.PI * Math.pow(d / 2, 2);
+                areaTex = `A = \\frac{\\pi D^2}{4} = \\frac{\\pi (${d.toFixed(2)})^2}{4} = ${areaMM2.toFixed(2)}\\ \\text{mm}^2`;
+            } else if (shape === 'square') {
+                const a = toMM(getVal('dim-a')); lengthM = toM(getVal('dim-l'));
+                areaMM2 = a * a;
+                areaTex = `A = a^2 = (${a.toFixed(2)})^2 = ${areaMM2.toFixed(2)}\\ \\text{mm}^2`;
+            } else if (shape === 'hex') {
+                const s = toMM(getVal('dim-s')); lengthM = toM(getVal('dim-l'));
+                areaMM2 = (Math.sqrt(3) / 2) * s * s;
+                areaTex = `A = \\frac{\\sqrt{3}}{2} s^2 = 0.8660 \\times (${s.toFixed(2)})^2 = ${areaMM2.toFixed(2)}\\ \\text{mm}^2`;
+            } else if (shape === 'pipe') {
+                const od = toMM(getVal('dim-od')), wt = toMM(getVal('dim-wt')); lengthM = toM(getVal('dim-l'));
+                if (2 * wt >= od) {
+                    warnText.textContent = 'Pipe wall thickness (2×t) must be strictly less than Outer Diameter (OD).';
+                    warnBox.classList.add('active'); return;
+                }
+                const id = od - 2 * wt;
+                areaMM2 = (Math.PI / 4) * (od * od - id * id);
+                areaTex = `A = \\frac{\\pi}{4}(D_o^2 - D_i^2) = \\frac{\\pi}{4}(${od.toFixed(2)}^2 - ${id.toFixed(2)}^2) = ${areaMM2.toFixed(2)}\\ \\text{mm}^2`;
+            } else if (shape === 'ibeam') {
+                const h = toMM(getVal('dim-h')), b = toMM(getVal('dim-b')), tw = toMM(getVal('dim-tw')), tf = toMM(getVal('dim-tf')); lengthM = toM(getVal('dim-l'));
+                areaMM2 = 2 * b * tf + (h - 2 * tf) * tw;
+                areaTex = `A = 2 B t_f + (H - 2 t_f) t_w = ${areaMM2.toFixed(2)}\\ \\text{mm}^2`;
+            } else if (shape === 'channel') {
+                const h = toMM(getVal('dim-h')), b = toMM(getVal('dim-b')), tw = toMM(getVal('dim-tw')), tf = toMM(getVal('dim-tf')); lengthM = toM(getVal('dim-l'));
+                areaMM2 = 2 * b * tf + (h - 2 * tf) * tw;
+                areaTex = `A = 2 B t_f + (H - 2 t_f) t_w = ${areaMM2.toFixed(2)}\\ \\text{mm}^2`;
+            } else if (shape === 'angle') {
+                const a = toMM(getVal('dim-a')), b = toMM(getVal('dim-b')), t = toMM(getVal('dim-t')); lengthM = toM(getVal('dim-l'));
+                areaMM2 = (a + b - t) * t;
+                areaTex = `A = (A_{\\text{leg}} + B_{\\text{leg}} - t) t = ${areaMM2.toFixed(2)}\\ \\text{mm}^2`;
+            } else if (shape === 'tee') {
+                const b = toMM(getVal('dim-b')), h = toMM(getVal('dim-h')), t = toMM(getVal('dim-t')); lengthM = toM(getVal('dim-l'));
+                areaMM2 = b * t + (h - t) * t;
+                areaTex = `A = B t + (H - t) t = ${areaMM2.toFixed(2)}\\ \\text{mm}^2`;
+            } else if (shape === 'rhs') {
+                const h = toMM(getVal('dim-h')), b = toMM(getVal('dim-b')), t = toMM(getVal('dim-t')); lengthM = toM(getVal('dim-l'));
+                if (2 * t >= Math.min(h, b)) {
+                    warnText.textContent = 'Wall thickness (2×t) must be smaller than outer section dimensions.';
+                    warnBox.classList.add('active'); return;
+                }
+                areaMM2 = h * b - (h - 2 * t) * (b - 2 * t);
+                areaTex = `A = H B - (H - 2t)(B - 2t) = ${areaMM2.toFixed(2)}\\ \\text{mm}^2`;
+            }
+
+            if (!Number.isFinite(areaMM2) || areaMM2 <= 0 || !Number.isFinite(lengthM) || lengthM <= 0) {
+                warnText.textContent = 'Please enter valid positive dimensions and length.';
+                warnBox.classList.add('active'); return;
+            }
+
+            const areaM2 = areaMM2 * 1e-6;
+            const vol1M3 = areaM2 * lengthM;
+            const mass1Kg = vol1M3 * densitySI;
+            const linearMassKgM = areaM2 * densitySI;
+            const netMassKg = mass1Kg * qty;
+            const tolFactor = 1 + tolPct / 100;
+            const wasteFactor = 1 + wastePct / 100;
+            const grossMassKg = netMassKg * tolFactor * wasteFactor;
+
+            const massUnit = isImp ? 'lb' : 'kg';
+            const kgToOut = isImp ? 2.20462262 : 1;
+            const netOut = netMassKg * kgToOut;
+            const grossOut = grossMassKg * kgToOut;
+            const totalCost = grossOut * pricePerUnit;
+
+            document.getElementById('net-weight-display').textContent = `${netOut.toFixed(2)} ${massUnit}`;
+            document.getElementById('gross-weight-display').textContent = `${grossOut.toFixed(2)} ${massUnit}`;
+            document.getElementById('gross-weight-sub').textContent = `Tol: ${tolPct >= 0 ? '+' : ''}${tolPct.toFixed(1)}% | Waste: +${wastePct.toFixed(1)}%`;
+            document.getElementById('total-cost-display').textContent = pricePerUnit > 0 ? totalCost.toFixed(2) : '—';
+            document.getElementById('total-cost-sub').textContent = pricePerUnit > 0 ? `@ ${pricePerUnit.toFixed(2)} / ${massUnit}` : 'No price specified';
+            document.getElementById('state-summary').textContent = `${shapeSelect.options[shapeSelect.selectedIndex].text.split('(')[0].trim()} • Linear Mass: ${(linearMassKgM * (isImp ? 0.671969 : 1)).toFixed(3)} ${isImp ? 'lb/ft' : 'kg/m'}`;
+
+            drawShapeSVG(shape);
+
+            const tbody = document.getElementById('result-table-body');
+            tbody.innerHTML = `
+                <tr><td>Cross-Sectional Area ($A$)</td><td>${areaMM2.toFixed(2)} mm² (${(areaMM2 / 645.16).toFixed(3)} in²)</td><td>Geometric section</td></tr>
+                <tr><td>Single Piece Volume ($V_1$)</td><td>${(vol1M3 * 1e6).toFixed(1)} cm³</td><td>$A \\times L$</td></tr>
+                <tr><td>Material Density ($\\rho$)</td><td>${densitySI.toFixed(1)} kg/m³</td><td>${(densitySI / 27679.9047).toFixed(4)} lb/in³</td></tr>
+                <tr><td>Linear Mass Density</td><td>${linearMassKgM.toFixed(3)} kg/m</td><td>${(linearMassKgM * 0.671969).toFixed(3)} lb/ft</td></tr>
+                <tr><td>Single Piece Weight ($m_1$)</td><td>${(mass1Kg * kgToOut).toFixed(3)} ${massUnit}</td><td>Theoretical</td></tr>
+                <tr><td>Total Net Weight (${qty} pcs)</td><td><strong>${netOut.toFixed(3)} ${massUnit}</strong></td><td>Batch theoretical</td></tr>
+                <tr><td>Total Billable Weight</td><td><strong>${grossOut.toFixed(3)} ${massUnit}</strong></td><td>Incl. tolerance &amp; waste</td></tr>
+            `;
+
+            const steps = [
+                { t: "Step 1: Profile Cross-Sectional Area", f: `$$${areaTex}$$` },
+                { t: "Step 2: Unit Area Conversion to SI", f: `$$A_{\\text{SI}} = ${areaMM2.toFixed(2)} \\times 10^{-6} = \\mathbf{${areaM2.toExponential(4)}\\ \\text{m}^2}$$` },
+                { t: "Step 3: Single Piece Volume", f: `$$V_1 = A_{\\text{SI}} \\times L = ${areaM2.toExponential(4)} \\times ${lengthM.toFixed(3)}\\ \\text{m} = \\mathbf{${vol1M3.toExponential(4)}\\ \\text{m}^3}$$` },
+                { t: "Step 4: Material Density Assignment", f: `$$\\rho = \\mathbf{${densitySI.toFixed(1)}\\ \\text{kg/m}^3} \\quad (${(densitySI / 1000).toFixed(3)}\\ \\text{g/cm}^3)$$` },
+                { t: "Step 5: Linear Mass per Unit Length", f: `$$\\mu = \\rho \\cdot A_{\\text{SI}} = ${densitySI.toFixed(1)} \\times ${areaM2.toExponential(4)} = \\mathbf{${linearMassKgM.toFixed(3)}\\ \\text{kg/m}}$$` },
+                { t: "Step 6: Single Piece Theoretical Mass", f: `$$m_1 = \\rho \\cdot V_1 = ${densitySI.toFixed(1)} \\times ${vol1M3.toExponential(4)} = \\mathbf{${mass1Kg.toFixed(3)}\\ \\text{kg}}$$` },
+                { t: "Step 7: Batch Net Theoretical Mass", f: `$$M_{\\text{net}} = N \\times m_1 = ${qty} \\times ${mass1Kg.toFixed(3)} = \\mathbf{${netMassKg.toFixed(3)}\\ \\text{kg}}$$` },
+                { t: "Step 8: Rolling Mill Tolerance Adjustment", f: `$$M_{\\text{tol}} = M_{\\text{net}} \\left(1 + \\frac{${tolPct.toFixed(2)}}{100}\\right) = \\mathbf{${(netMassKg * tolFactor).toFixed(3)}\\ \\text{kg}}$$` },
+                { t: "Step 9: Cutting & Scrap Allowance (Billable Mass)", f: `$$M_{\\text{gross}} = M_{\\text{tol}} \\left(1 + \\frac{${wastePct.toFixed(2)}}{100}\\right) = \\mathbf{${grossMassKg.toFixed(3)}\\ \\text{kg}} \\quad (${grossOut.toFixed(2)}\\ ${massUnit})$$` },
+                { t: "Step 10: Commercial Material Cost Estimate", f: `$$\\text{Cost} = M_{\\text{gross}} \\times P_{\\text{unit}} = ${grossOut.toFixed(2)} \\times ${pricePerUnit.toFixed(2)} = \\mathbf{${totalCost.toFixed(2)}}$$` }
+            ];
+
+            const stepsEl = document.getElementById('steps-container');
+            stepsEl.innerHTML = '<h4><i class="fas fa-list-ol"></i> Step-by-Step Mass &amp; Cost Derivation</h4>' +
+                steps.map(s => `<div class="step-card"><h5>${s.t}</h5><div>${s.f}</div></div>`).join('');
+            stepsEl.classList.add('active');
+            document.getElementById('result-container').style.display = 'block';
+            if (window.MathJax && window.MathJax.typesetPromise) window.MathJax.typesetPromise();
+        }
+
+        shapeSelect.addEventListener('change', () => { renderInputs(); calculateWeight(); });
+        unitSelect.addEventListener('change', () => { renderInputs(); calculateWeight(); });
+        matSelect.addEventListener('change', () => {
+            customDensRow.style.display = matSelect.value === 'custom' ? 'block' : 'none';
+            calculateWeight();
+        });
+        tolSelect.addEventListener('change', () => {
+            customTolRow.style.display = tolSelect.value === 'custom' ? 'block' : 'none';
+            calculateWeight();
+        });
+        calcBtn.addEventListener('click', calculateWeight);
+        resetBtn.addEventListener('click', () => {
+            document.getElementById('weight-calculator-form').reset();
+            customDensRow.style.display = 'none';
+            customTolRow.style.display = 'none';
+            renderInputs();
+            calculateWeight();
+        });
+        clearBtn.addEventListener('click', () => {
+            document.getElementById('result-container').style.display = 'none';
+        });
+        if (pdfBtn) {
+            pdfBtn.addEventListener('click', () => {
+                if (!window.jspdf) { window.print(); return; }
+                const { jsPDF } = window.jspdf;
+                const doc = new jsPDF();
+                doc.setFontSize(16); doc.text('Design Calculators — Metal Weight Report', 14, 18);
+                doc.setFontSize(10);
+                doc.text(`Shape: ${shapeSelect.options[shapeSelect.selectedIndex].text}`, 14, 28);
+                doc.text(`Net Weight: ${document.getElementById('net-weight-display').textContent}`, 14, 35);
+                doc.text(`Billable Weight: ${document.getElementById('gross-weight-display').textContent}`, 14, 42);
+                doc.text('Preliminary engineering estimate — verify against mill certificates.', 14, 52);
+                doc.save('metal-weight-report.pdf');
+            });
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            renderInputs();
+            calculateWeight();
+        });
+    })();
+    </script>
     <script src="main.js?v=20261224a"></script>
 </body>
 </html>

@@ -1408,6 +1408,7 @@
                         </div>
                     </div>
                 </div>
+                <div id="steps-container" class="steps-container" style="margin-top: 25px; border-top: 1px solid var(--border); padding-top: 20px;"></div>
             </div>
         </div>
 
@@ -2074,6 +2075,29 @@
             safeSetText('source-desc', `${desc} (Crest Factor: ${crestFactor.toFixed(2)}, Transformer K-Factor: ${kFactor.toFixed(2)})`);
 
             checkIEEE519(THD, harmonics);
+            const stepsEl = document.getElementById('steps-container');
+            if (stepsEl) {
+                const df = 1 / Math.sqrt(1 + Math.pow(THD / 100, 2));
+                const I_h = Math.sqrt(sumSquares);
+                const scrVal = document.getElementById('grid-scr') ? parseInt(document.getElementById('grid-scr').value) || 20 : 20;
+                const tddLim = scrVal < 20 ? 5.0 : scrVal < 50 ? 8.0 : scrVal < 100 ? 12.0 : scrVal < 1000 ? 15.0 : 20.0;
+                const f1 = fundIndex * binWidth;
+                const stepCards = [
+                    { t: "1. FFT Sampling & Frequency Resolution", f: `$$N = ${N}, \\quad f_s = ${fs}\\ \\text{Hz}, \\quad \\Delta f = \\frac{f_s}{N} = \\frac{${fs}}{${N}} = ${binWidth.toFixed(3)}\\ \\text{Hz}$$` },
+                    { t: "2. Hann Window & Fundamental Extraction", f: `$$f_1 = ${f1.toFixed(2)}\\ \\text{Hz}, \\quad I_1 = \\mathbf{${I1.toFixed(3)}\\ \\text{A}}$$` },
+                    { t: "3. Harmonic Current RSS Magnitude (h = 2..35)", f: `$$I_H = \\sqrt{\\sum_{h=2}^{35} I_h^2} = \\mathbf{${I_h.toFixed(3)}\\ \\text{A}}$$` },
+                    { t: "4. Total Harmonic Distortion (THD)", f: `$$\\text{THD}_I = \\frac{I_H}{I_1} \\times 100\\% = \\frac{${I_h.toFixed(3)}}{${I1.toFixed(3)}} \\times 100\\% = \\mathbf{${THD.toFixed(2)}\\%}$$` },
+                    { t: "5. True RMS Current", f: `$$I_{\\text{RMS}} = \\sqrt{\\frac{1}{N} \\sum_{n=0}^{N-1} i[n]^2} = \\mathbf{${trueRms.toFixed(3)}\\ \\text{A}}$$` },
+                    { t: "6. Distortion Power Factor Component", f: `$$DF = \\frac{1}{\\sqrt{1 + (\\text{THD}_I/100)^2}} = \\frac{1}{\\sqrt{1 + ${(THD/100).toFixed(4)}^2}} = \\mathbf{${df.toFixed(4)}}$$` },
+                    { t: "7. Waveform Peak & Crest Factor", f: `$$CF = \\frac{I_{\\text{peak}}}{I_{\\text{RMS}}} = \\frac{${peakVal.toFixed(3)}}{${trueRms.toFixed(3)}} = \\mathbf{${crestFactor.toFixed(3)}}$$` },
+                    { t: "8. Transformer Eddy-Current K-Factor", f: `$$K = 1 + \\sum_{h=2}^{35} \\left(h \\cdot \\frac{I_h}{I_1}\\right)^2 = \\mathbf{${kFactor.toFixed(2)}}$$` },
+                    { t: "9. Dominant Harmonic Signature", f: `$$h_{\\text{dom}} = \\text{${domH}}, \\quad \\text{Profile: } \\text{${diagnosis}}$$` },
+                    { t: "10. Point-of-Common-Coupling Limit Screening", f: `$$\\text{SCR} \\approx ${scrVal} \\implies \\text{Limit} = ${tddLim.toFixed(1)}\\%, \\quad \\text{Status: } ${THD <= tddLim ? '\\text{PASS}' : '\\text{EXCEEDS LIMIT}'}$$` }
+                ];
+                stepsEl.innerHTML = '<h4 style="margin-bottom: 15px; color: var(--primary);"><i class="fas fa-list-ol"></i> Step-by-Step Harmonic Analysis</h4>' +
+                    stepCards.map(s => `<div class="rec-card" style="margin-bottom: 12px; border-left-color: var(--primary);"><div class="rec-title" style="margin-bottom: 6px;"><span>${s.t}</span></div><div style="overflow-x:auto;">${s.f}</div></div>`).join('');
+                if (window.MathJax && window.MathJax.typesetPromise) window.MathJax.typesetPromise();
+            }
             if (!silent) {
                 const resCont = document.getElementById('result-container');
                 if (resCont) {

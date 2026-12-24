@@ -1652,6 +1652,172 @@
 
     <button id="back-to-top" aria-label="Back to top"><i class="fas fa-arrow-up"></i></button>
 
+    <script>
+    (function () {
+        const unitEl = document.getElementById('unit-system');
+        const modeEl = document.getElementById('calc-mode');
+        const configEl = document.getElementById('shaft-config');
+        const matEl = document.getElementById('shaft-material');
+        const calcBtn = document.getElementById('calculate-shaft-btn');
+        const pdfBtn = document.getElementById('download-pdf-btn');
+
+        const matProps = {
+            carbon:    { name: 'Carbon Steel (C45 / AISI 1045)', sy: 310, su: 585 },
+            alloy:     { name: 'Alloy Steel (40Cr / AISI 4140)', sy: 415, su: 655 },
+            stainless: { name: 'Stainless Steel (316)',          sy: 205, su: 515 }
+        };
+
+        function updateUIState() {
+            const isImp = unitEl.value === 'imperial';
+            const mode = modeEl.value;
+            document.querySelectorAll('.power-unit-label').forEach(e => e.textContent = isImp ? '(HP)' : '(kW)');
+            document.querySelectorAll('.torque-unit-label').forEach(e => e.textContent = isImp ? '(lb·ft)' : '(N·m)');
+            document.querySelectorAll('.dim-unit-label').forEach(e => e.textContent = isImp ? '(in)' : '(mm)');
+
+            document.getElementById('power-group').style.opacity = mode === 'power' ? '0.55' : '1';
+            document.getElementById('torque-group').style.opacity = mode === 'torque' ? '0.55' : '1';
+            document.getElementById('speed-group').style.opacity = mode === 'speed' ? '0.55' : '1';
+            document.getElementById('power').disabled = (mode === 'power');
+            document.getElementById('torque').disabled = (mode === 'torque');
+            document.getElementById('speed').disabled = (mode === 'speed');
+
+            document.getElementById('inner-dia-group').style.display = configEl.value === 'hollow' ? 'block' : 'none';
+            document.getElementById('custom-material-row').style.display = matEl.value === 'custom' ? 'flex' : 'none';
+        }
+
+        function calculateShaft() {
+            const isImp = unitEl.value === 'imperial';
+            const mode = modeEl.value;
+            const C = isImp ? 5252.113 : 9549.2966;
+
+            let P_in_val = parseFloat(document.getElementById('power').value) || 100;
+            let T_in_val = parseFloat(document.getElementById('torque').value) || 636.62;
+            let N_val    = parseFloat(document.getElementById('speed').value) || 1500;
+            const eta    = Math.max(0.01, Math.min(1.0, (parseFloat(document.getElementById('efficiency').value) || 95) / 100));
+            const Ks     = parseFloat(document.getElementById('service-factor').value) || 1.0;
+            const FoS    = Math.max(1.0, parseFloat(document.getElementById('design-safety-factor').value) || 1.5);
+            const Kt     = Math.max(1.0, parseFloat(document.getElementById('fatigue-kt').value) || 1.0);
+            const Km     = Math.max(1.0, parseFloat(document.getElementById('fatigue-km').value) || 1.5);
+            const hasKey = document.getElementById('keyway-select').value === 'profile';
+
+            if (mode === 'power') {
+                P_in_val = (T_in_val * N_val) / C;
+                document.getElementById('power').value = P_in_val.toFixed(2);
+            } else if (mode === 'torque') {
+                T_in_val = (P_in_val * C) / Math.max(0.01, N_val);
+                document.getElementById('torque').value = T_in_val.toFixed(2);
+            } else if (mode === 'speed') {
+                N_val = (P_in_val * C) / Math.max(0.01, T_in_val);
+                document.getElementById('speed').value = N_val.toFixed(1);
+            }
+
+            // Normalize to SI for stress & diameter sizing
+            const P_kW = isImp ? P_in_val * 0.74569987 : P_in_val;
+            const T_Nm = isImp ? T_in_val * 1.35581795 : T_in_val;
+            const P_prime_kW = P_kW / eta;
+            const omega = (2 * Math.PI * N_val) / 60;
+            const T_des_Nm = T_Nm * Ks;
+
+            let Sy = 310, Su = 585, matName = 'Custom Steel';
+            if (matEl.value === 'custom') {
+                Sy = Math.max(50, parseFloat(document.getElementById('custom-yield').value) || 250);
+                Su = Math.max(100, parseFloat(document.getElementById('custom-tensile').value) || 400);
+            } else {
+                Sy = matProps[matEl.value].sy;
+                Su = matProps[matEl.value].su;
+                matName = matProps[matEl.value].name;
+            }
+
+            // ASME B106.1M style allowable shear stress: min(0.30*Sy, 0.18*Su), 25% keyway reduction
+            const tauBase = Math.min(0.30 * Sy, 0.18 * Su);
+            const keyFactor = hasKey ? 0.75 : 1.0;
+            const tauAllowMPa = (tauBase * keyFactor) / FoS;
+            const tauAllowPa = tauAllowMPa * 1e6;
+
+            // Solve diameter (m -> mm)
+            const isHollow = configEl.value === 'hollow';
+            let Di_mm = isHollow ? (parseFloat(document.getElementById('inner-dia').value) || 25) : 0;
+            if (isImp && isHollow) Di_mm *= 25.4;
+            const Di_m = Di_mm / 1000;
+
+            let Do_m = Math.cbrt((16 * T_des_Nm * Kt) / (Math.PI * tauAllowPa));
+            if (isHollow && Di_m > 0) {
+                // Iterative solve for Do^4 - Di^4 = (16 * T_des * Kt * Do) / (pi * tauAllow)
+                let d = Math.max(Do_m, Di_m * 1.35);
+                for (let iter = 0; iter < 40; iter++) {
+                    const rhs = (16 * T_des_Nm * Kt * d) / (Math.PI * tauAllowPa) + Math.pow(Di_m, 4);
+                    d = Math.pow(rhs, 0.25);
+                }
+                Do_m = d;
+            }
+
+            const Do_mm = Do_m * 1000;
+            const Do_out = isImp ? Do_mm / 25.4 : Do_mm;
+            const dimU = isImp ? 'in' : 'mm';
+            const J_m4 = (Math.PI / 32) * (Math.pow(Do_m, 4) - Math.pow(Di_m, 4));
+            const tauActualMPa = ((T_des_Nm * (Do_m / 2)) / J_m4) / 1e6;
+            const G_Pa = 79.3e9; // Steel shear modulus
+            const twistDegPerM = ((T_des_Nm / (G_Pa * J_m4)) * (180 / Math.PI));
+
+            const stages = [
+                { t: "Step 1: Fundamental Power-Torque-Speed Relation", f: `$$P_{\\text{shaft}} = \\frac{T \\cdot N}{C} = \\frac{${T_in_val.toFixed(2)} \\times ${N_val.toFixed(1)}}{${C.toFixed(2)}} = \\mathbf{${P_in_val.toFixed(2)}\\ ${isImp ? '\\\\text{HP}' : '\\\\text{kW}'}}$$` },
+                { t: "Step 2: Angular Velocity", f: `$$\\omega = \\frac{2\\pi N}{60} = \\frac{2\\pi (${N_val.toFixed(1)})}{60} = \\mathbf{${omega.toFixed(2)}\\ \\text{rad/s}}$$` },
+                { t: "Step 3: Required Prime Mover Input Power", f: `$$P_{\\text{in}} = \\frac{P_{\\text{SI}}}{\\eta} = \\frac{${P_kW.toFixed(2)}}{${eta.toFixed(3)}} = \\mathbf{${P_prime_kW.toFixed(2)}\\ \\text{kW}}$$` },
+                { t: "Step 4: Service-Factored Design Torque", f: `$$T_{\\text{des}} = T_{\\text{SI}} \\cdot K_s = ${T_Nm.toFixed(2)} \\times ${Ks.toFixed(2)} = \\mathbf{${T_des_Nm.toFixed(2)}\\ \\text{N}\\cdot\\text{m}}$$` },
+                { t: "Step 5: Material Base Shear Limit", f: `$$\\tau_{\\text{base}} = \\min(0.30 S_y,\\ 0.18 S_u) = \\min(${(0.30*Sy).toFixed(1)},\\ ${(0.18*Su).toFixed(1)}) = \\mathbf{${tauBase.toFixed(2)}\\ \\text{MPa}}$$` },
+                { t: "Step 6: Allowable Shear Stress (Keyway & FoS)", f: `$$\\tau_{\\text{allow}} = \\frac{\\tau_{\\text{base}} \\cdot k_{\\text{key}}}{\\text{FoS}} = \\frac{${tauBase.toFixed(2)} \\times ${keyFactor.toFixed(2)}}{${FoS.toFixed(2)}} = \\mathbf{${tauAllowMPa.toFixed(2)}\\ \\text{MPa}}$$` },
+                { t: "Step 7: Minimum Shaft Outer Diameter", f: isHollow
+                    ? `$$D_o^4 - D_i^4 = \\frac{16 T_{\\text{des}} K_t D_o}{\\pi \\tau_{\\text{allow}}} \\implies D_o = \\mathbf{${Do_mm.toFixed(2)}\\ \\text{mm}}$$`
+                    : `$$D_o = \\left(\\frac{16 T_{\\text{des}} K_t}{\\pi \\tau_{\\text{allow}}}\\right)^{1/3} = \\mathbf{${Do_mm.toFixed(2)}\\ \\text{mm}}$$` },
+                { t: "Step 8: Polar Moment of Inertia", f: `$$J = \\frac{\\pi}{32}(D_o^4 - D_i^4) = \\mathbf{${(J_m4 * 1e12).toExponential(3)}\\ \\text{mm}^4}$$` },
+                { t: "Step 9: Actual Torsional Shear Stress", f: `$$\\tau_{\\text{actual}} = \\frac{T_{\\text{des}} (D_o / 2)}{J} = \\mathbf{${tauActualMPa.toFixed(2)}\\ \\text{MPa}}$$` },
+                { t: "Step 10: Torsional Rigidity (Twist per Meter)", f: `$$\\theta = \\frac{T_{\\text{des}}}{G J} \\cdot \\frac{180^\\circ}{\\pi} = \\mathbf{${twistDegPerM.toFixed(3)}^\\circ / \\text{m}} \\quad (G = 79.3\\ \\text{GPa})$$` }
+            ];
+
+            document.getElementById('calculation-stages').innerHTML = stages.map(s =>
+                `<div class="stage-card" style="background:var(--bg);border:1px solid var(--border);border-left:4px solid var(--primary);border-radius:8px;padding:14px 18px;margin-bottom:12px;">
+                    <h4 style="margin:0 0 8px 0;color:var(--primary);font-size:1rem;">${s.t}</h4>
+                    <div style="overflow-x:auto;">${s.f}</div>
+                </div>`
+            ).join('');
+
+            document.getElementById('result-table-body').innerHTML = `
+                <tr><td>Shaft Power ($P_{\\text{shaft}}$)</td><td><strong>${P_in_val.toFixed(2)} ${isImp ? 'HP' : 'kW'}</strong> (${P_kW.toFixed(2)} kW)</td></tr>
+                <tr><td>Prime Mover Input Power ($P_{\\text{in}}$)</td><td>${P_prime_kW.toFixed(2)} kW (${(P_prime_kW / 0.7457).toFixed(2)} HP)</td></tr>
+                <tr><td>Nominal Shaft Torque ($T$)</td><td>${T_in_val.toFixed(2)} ${isImp ? 'lb·ft' : 'N·m'} (${T_Nm.toFixed(2)} N·m)</td></tr>
+                <tr><td>Design Torque ($T_{\\text{des}} = T \\cdot K_s$)</td><td>${T_des_Nm.toFixed(2)} N·m</td></tr>
+                <tr><td>Material &amp; Allowable Shear ($\\tau_{\\text{allow}}$)</td><td>${matName} — ${tauAllowMPa.toFixed(2)} MPa</td></tr>
+                <tr><td>Recommended Min. Diameter ($D_o$)</td><td><strong>${Do_out.toFixed(2)} ${dimU}</strong> (${Do_mm.toFixed(2)} mm)</td></tr>
+                <tr><td>Torsional Twist Rate ($\\theta$)</td><td>${twistDegPerM.toFixed(3)} °/m (typical target ≤ 0.25 °/m)</td></tr>
+            `;
+
+            document.getElementById('standard-reference').innerHTML = `<p style="font-size:0.85rem;color:var(--text-light);margin-top:14px;"><strong>Methodology Note:</strong> Torsional sizing follows classical shaft mechanics and distortion-energy / maximum-shear principles (inspired by ASME B106.1M). Verify bending moment ($K_m = ${Km.toFixed(1)}$) and critical speed separately.</p>`;
+            document.getElementById('result-container').style.display = 'block';
+            if (window.MathJax && window.MathJax.typesetPromise) window.MathJax.typesetPromise();
+        }
+
+        [unitEl, modeEl, configEl, matEl].forEach(el => el.addEventListener('change', () => { updateUIState(); calculateShaft(); }));
+        calcBtn.addEventListener('click', calculateShaft);
+        if (pdfBtn) {
+            pdfBtn.addEventListener('click', () => {
+                if (!window.jspdf) { window.print(); return; }
+                const { jsPDF } = window.jspdf;
+                const doc = new jsPDF();
+                doc.setFontSize(16); doc.text('Design Calculators — Shaft Power & Torque Report', 14, 18);
+                doc.setFontSize(10);
+                doc.text(`Mode: ${modeEl.value.toUpperCase()} | Speed: ${document.getElementById('speed').value} RPM`, 14, 28);
+                doc.text(`Power: ${document.getElementById('power').value} | Torque: ${document.getElementById('torque').value}`, 14, 35);
+                doc.text('Preliminary engineering sizing — verify against project specifications.', 14, 45);
+                doc.save('shaft-power-torque-report.pdf');
+            });
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            updateUIState();
+            calculateShaft();
+        });
+    })();
+    </script>
     <script src="main.js?v=20261224a"></script>
 </body>
 </html>
