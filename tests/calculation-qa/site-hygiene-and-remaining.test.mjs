@@ -63,7 +63,18 @@ describe('Site-Wide Static Hygiene & Remaining Calculator Smoke Suite', () => {
     'reynolds-number.html',
     'signal-scaling.html',
     'sil.html',
-    'steamflow.html'
+    'steamflow.html',
+    'dbcalculator.html',
+    'harmonic-distortion.html',
+    'harmonicsanalyser.html',
+    'logicgate.html',
+    'maintenance-guide.html',
+    'material-compatibility.html',
+    'nemaipconvertor.html',
+    'protection-device.html',
+    'thermocouplecolor.html',
+    'thermowellwakefreq.html',
+    'unit-converter-instrumentation.html'
   ];
 
   for (const file of smokeTargets) {
@@ -78,6 +89,7 @@ describe('Site-Wide Static Hygiene & Remaining Calculator Smoke Suite', () => {
       if (resultEl && resultEl.textContent.trim().length > 0) {
         assert.doesNotMatch(resultEl.textContent, /\b(NaN|Infinity|undefined)\b/, `${file} rendered NaN/Infinity/undefined`);
       }
+      dom.window.close();
     });
   }
 });
