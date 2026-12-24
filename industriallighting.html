@@ -1270,12 +1270,17 @@
             displayResults(finalQty, gridStr, (finalQty*lumens), lpd, actualLux);
             
             // Steps
-            let steps = `<h4>Quick Estimate Breakdown</h4>`;
-            steps += `<div class="step-block"><span class="step-title">Step 1: Environmental Physics</span> Area: ${Area.toFixed(1)} $m^2$. Est. Mounting Height: ${h.toFixed(1)}m. <br>Calculated RCR: ${RCR.toFixed(2)}. Derived CU: ${CU.toFixed(2)}.</div>`;
-            steps += `<div class="step-block"><span class="step-title">Step 2: Flux Requirements</span> Total Lumens Required: $${E} \\text{ Lux} \\times ${Area.toFixed(1)} m^2 = ${requiredLumens.toFixed(0)} \\text{ lm}$.</div>`;
-            steps += `<div class="step-block"><span class="step-title">Step 3: Depreciation Analysis</span> Eff. Lumens/Fixture: $${lumens} \\times ${CU.toFixed(2)} (CU) \\times ${llf} (LLF) = ${effectiveLumensPerFix.toFixed(0)} \\text{ lm}$.</div>`;
-            steps += `<div class="step-block"><span class="step-title">Step 4: Quantity Determination</span> Raw Count: ${requiredLumens.toFixed(0)} / ${effectiveLumensPerFix.toFixed(0)} = ${N.toFixed(2)}. <br>Rounded up to ${N_actual} and squared to ${finalQty} (${gridStr}) for symmetry.</div>`;
-            
+            let steps = `<h4>10-Step Photometric &amp; Grid Calculation</h4>`;
+            steps += `<div class="step-block"><span class="step-title">Step 1: Room Floor Area</span>$A = L \\times W = ${L.toFixed(2)} \\times ${W.toFixed(2)} = \\mathbf{${Area.toFixed(2)}\\text{ m}^2}$</div>`;
+            steps += `<div class="step-block"><span class="step-title">Step 2: Room Cavity Ratio (RCR)</span>$RCR = \\frac{5 \\cdot h \\cdot (L + W)}{A} = \\frac{5 \\times ${h.toFixed(2)} \\times (${L.toFixed(2)} + ${W.toFixed(2)})}{${Area.toFixed(2)}} = \\mathbf{${RCR.toFixed(2)}}$</div>`;
+            steps += `<div class="step-block"><span class="step-title">Step 3: Coefficient of Utilization (CU)</span>Interpolated from cavity geometry ($RCR = ${RCR.toFixed(2)}$) and surface reflectance profile: $CU = \\mathbf{${CU.toFixed(3)}}$</div>`;
+            steps += `<div class="step-block"><span class="step-title">Step 4: Light Loss / Maintenance Factor (LLF)</span>Applied combined maintenance multiplier: $LLF = \\mathbf{${llf.toFixed(3)}}$</div>`;
+            steps += `<div class="step-block"><span class="step-title">Step 5: Total Target Luminous Flux</span>$\\Phi_{\\text{req}} = E_{\\text{target}} \\times A = ${E} \\times ${Area.toFixed(2)} = \\mathbf{${requiredLumens.toFixed(0)}\\text{ lm}}$</div>`;
+            steps += `<div class="step-block"><span class="step-title">Step 6: Effective Delivered Lumens per Luminaire</span>$\\Phi_{\\text{eff}} = \\Phi_{\\text{lamp}} \\times CU \\times LLF = ${lumens} \\times ${CU.toFixed(3)} \\times ${llf.toFixed(3)} = \\mathbf{${effectiveLumensPerFix.toFixed(0)}\\text{ lm}}$</div>`;
+            steps += `<div class="step-block"><span class="step-title">Step 7: Raw Theoretical Luminaire Count</span>$N_{\\text{raw}} = \\frac{\\Phi_{\\text{req}}}{\\Phi_{\\text{eff}}} = \\frac{${requiredLumens.toFixed(0)}}{${effectiveLumensPerFix.toFixed(0)}} = \\mathbf{${N.toFixed(2)}}$</div>`;
+            steps += `<div class="step-block"><span class="step-title">Step 8: Symmetrical Grid Optimization</span>$N_{\\text{grid}} = R \\times C = ${result.rows} \\times ${result.cols} = \\mathbf{${finalQty}\\text{ fixtures}} \\ge \\lceil ${N.toFixed(2)} \\rceil = ${N_actual}$</div>`;
+            steps += `<div class="step-block"><span class="step-title">Step 9: Achieved Average Illuminance</span>$E_{\\text{actual}} = \\frac{N_{\\text{grid}} \\cdot \\Phi_{\\text{lamp}} \\cdot CU \\cdot LLF}{A} = \\frac{${finalQty} \\times ${lumens} \\times ${CU.toFixed(3)} \\times ${llf.toFixed(3)}}{${Area.toFixed(2)}} = \\mathbf{${actualLux.toFixed(1)}\\text{ Lux}}$</div>`;
+            steps += `<div class="step-block"><span class="step-title">Step 10: Lighting Power Density (LPD) &amp; Verdict</span>$LPD = \\frac{N_{\\text{grid}} \\cdot P_{\\text{est}}}{A} = \\frac{${finalQty} \\times ${watts}}{${Area.toFixed(2)}} = \\mathbf{${lpd.toFixed(2)}\\text{ W/m}^2}$ Target check: ${actualLux >= E ? '<strong>PASS</strong> ($E_{\\text{actual}} \\ge E_{\\text{target}}$)' : '<strong>LOW</strong>'} — verify uniformity on final layout.</div>`;
             document.getElementById('calc-steps-box').innerHTML = steps;
             if(window.MathJax) window.MathJax.typesetPromise();
             renderViz(L, W, result.rows, result.cols);
@@ -1327,34 +1332,17 @@
             displayResults(finalQty, gridStr, (finalQty*lumens), lpd, actualLux);
 
             // Steps
-            let steps = `<h4>Forensic Calculation (Industrial)</h4>`;
-            steps += `<div class="step-block"><span class="step-title">Step 1: Maintenance Factor (MF) Build</span>
-                LDD (Dirt): ${ldd} $\\times$ LLD (Aging): ${lld} $\\times$ Cleaning: ${clean}<br>
-                <strong>Total Maintenance Factor (MF): ${mf.toFixed(3)}</strong>
-                </div>`;
-            
-            steps += `<div class="step-block"><span class="step-title">Step 2: Cavity Physics (RCR)</span>
-                Area: ${Area.toFixed(1)} $m^2$. Cavity Height: ${h}m.<br>
-                $RCR = \\frac{5 \\times ${h} \\times (${L}+${W})}{${Area.toFixed(1)}} = \\mathbf{${RCR.toFixed(2)}}$
-                </div>`;
-            
-            steps += `<div class="step-block"><span class="step-title">Step 3: Utilization (CU)</span>
-                Reflectance Profile: ${reflect}. Base CU interpolated from RCR curve.<br>
-                <strong>Coefficient of Utilization (CU): ${CU.toFixed(3)}</strong>
-                </div>`;
-            
-            steps += `<div class="step-block"><span class="step-title">Step 4: Quantity Calculation</span>
-                Total Target Flux: $${E} \\times ${Area.toFixed(1)} = ${requiredLumens.toFixed(0)} \\text{ lm}$<br>
-                Eff. Lumens/Fix: $${lumens} \\times ${CU.toFixed(3)} \\times ${mf.toFixed(3)} = ${effectiveLumensPerFix.toFixed(0)} \\text{ lm}$<br>
-                Raw Count: ${requiredLumens.toFixed(0)} / ${effectiveLumensPerFix.toFixed(0)} = ${N.toFixed(2)}
-                </div>`;
-            
-            steps += `<div class="step-block"><span class="step-title">Step 5: Grid & Compliance</span>
-                Selected: ${finalQty} Fixtures (${gridStr}).<br>
-                Final Lux: <strong>${actualLux.toFixed(0)}</strong> (Target ${E}).<br>
-                LPD: <strong>${lpd.toFixed(2)} W/m²</strong> (Check against ASHRAE 90.1).
-                </div>`;
-
+            let steps = `<h4>10-Step Forensic Photometric &amp; Grid Calculation</h4>`;
+            steps += `<div class="step-block"><span class="step-title">Step 1: Room Floor Area</span>$A = L \\times W = ${L.toFixed(2)} \\times ${W.toFixed(2)} = \\mathbf{${Area.toFixed(2)}\\text{ m}^2}$</div>`;
+            steps += `<div class="step-block"><span class="step-title">Step 2: Room Cavity Ratio (RCR)</span>$RCR = \\frac{5 \\cdot h \\cdot (L + W)}{A} = \\frac{5 \\times ${h.toFixed(2)} \\times (${L.toFixed(2)} + ${W.toFixed(2)})}{${Area.toFixed(2)}} = \\mathbf{${RCR.toFixed(2)}}$</div>`;
+            steps += `<div class="step-block"><span class="step-title">Step 3: Luminaire Dirt &amp; Aging Maintenance Factor (MF)</span>$MF = LDD \\times LLD \\times k_{\\text{clean}} = ${ldd} \\times ${lld} \\times ${clean} = \\mathbf{${mf.toFixed(3)}}$</div>`;
+            steps += `<div class="step-block"><span class="step-title">Step 4: Coefficient of Utilization (CU)</span>Surface reflectance profile <strong>${reflect}</strong> at $RCR = ${RCR.toFixed(2)}$: $CU = \\mathbf{${CU.toFixed(3)}}$</div>`;
+            steps += `<div class="step-block"><span class="step-title">Step 5: Total Target Luminous Flux</span>$\\Phi_{\\text{req}} = E_{\\text{target}} \\times A = ${E} \\times ${Area.toFixed(2)} = \\mathbf{${requiredLumens.toFixed(0)}\\text{ lm}}$</div>`;
+            steps += `<div class="step-block"><span class="step-title">Step 6: Effective Delivered Lumens per Luminaire</span>$\\Phi_{\\text{eff}} = \\Phi_{\\text{lamp}} \\times CU \\times MF = ${lumens} \\times ${CU.toFixed(3)} \\times ${mf.toFixed(3)} = \\mathbf{${effectiveLumensPerFix.toFixed(0)}\\text{ lm}}$</div>`;
+            steps += `<div class="step-block"><span class="step-title">Step 7: Raw Theoretical Luminaire Count</span>$N_{\\text{raw}} = \\frac{\\Phi_{\\text{req}}}{\\Phi_{\\text{eff}}} = \\frac{${requiredLumens.toFixed(0)}}{${effectiveLumensPerFix.toFixed(0)}} = \\mathbf{${N.toFixed(2)}}$</div>`;
+            steps += `<div class="step-block"><span class="step-title">Step 8: Symmetrical Grid Optimization</span>$N_{\\text{grid}} = R \\times C = ${result.rows} \\times ${result.cols} = \\mathbf{${finalQty}\\text{ fixtures}} \\ge \\lceil ${N.toFixed(2)} \\rceil = ${N_actual}$</div>`;
+            steps += `<div class="step-block"><span class="step-title">Step 9: Achieved Average Illuminance</span>$E_{\\text{actual}} = \\frac{N_{\\text{grid}} \\cdot \\Phi_{\\text{lamp}} \\cdot CU \\cdot MF}{A} = \\frac{${finalQty} \\times ${lumens} \\times ${CU.toFixed(3)} \\times ${mf.toFixed(3)}}{${Area.toFixed(2)}} = \\mathbf{${actualLux.toFixed(1)}\\text{ Lux}}$</div>`;
+            steps += `<div class="step-block"><span class="step-title">Step 10: Lighting Power Density (LPD) &amp; Preliminary Verdict</span>$LPD = \\frac{N_{\\text{grid}} \\cdot P_{\\text{fix}}}{A} = \\frac{${finalQty} \\times ${watts}}{${Area.toFixed(2)}} = \\mathbf{${lpd.toFixed(2)}\\text{ W/m}^2}$ Target check: ${actualLux >= E ? '<strong>PASS</strong> ($E_{\\text{actual}} \\ge E_{\\text{target}}$)' : '<strong>LOW</strong>'} — verify spacing-to-mounting-height ratio ($S/MH$) and glare index on final layout.</div>`;
             document.getElementById('calc-steps-box').innerHTML = steps;
             if(window.MathJax) window.MathJax.typesetPromise();
             renderViz(L, W, result.rows, result.cols);
