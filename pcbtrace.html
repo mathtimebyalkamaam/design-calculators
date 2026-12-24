@@ -1583,6 +1583,20 @@
                 Voltage Drop: <strong>${vDrop.toFixed(3)} V</strong>
             </div>`;
 
+            const currentDensity = I / (areaMils2 * 6.4516e-4);
+            const traceTempAbs = (parseFloat(document.getElementById('amb-temp')?.value) || 25) + tempRise;
+            const powerPerMm = pLoss / (lengthMM || 1);
+            stepsHtml = `<h4>10-Step Pure-LaTeX IPC-2221 &amp; PDN Breakdown</h4>`;
+            stepsHtml += `<div class="calculation-step"><strong>Step 1: Copper Layer Constant ($k$)</strong>$$k = \\mathbf{${K}} \\;(\\text{${layerType}})$$</div>`;
+            stepsHtml += `<div class="calculation-step"><strong>Step 2: Required Cross-Sectional Area</strong>$$A = \\left(\\frac{I}{k \\cdot \\Delta T^{0.44}}\\right)^{1.379} = \\left(\\frac{${I}}{${K} \\cdot ${tempRise}^{0.44}}\\right)^{1.379} = \\mathbf{${areaMils2.toFixed(2)}\\text{ mils}^2}$$</div>`;
+            stepsHtml += `<div class="calculation-step"><strong>Step 3: Metric Cross-Sectional Area</strong>$$A_{\\text{mm}^2} = A_{\\text{mils}^2} \\times 6.4516 \\times 10^{-4} = \\mathbf{${(areaMils2 * 6.4516e-4).toFixed(4)}\\text{ mm}^2}$$</div>`;
+            stepsHtml += `<div class="calculation-step"><strong>Step 4: Copper Foil Thickness</strong>$$T = ${thickOz}\\text{ oz/ft}^2 \\times 1.378 = \\mathbf{${thickMils.toFixed(2)}\\text{ mils}} \\;(${(thickMils * 0.0254).toFixed(4)}\\text{ mm})$$</div>`;
+            stepsHtml += `<div class="calculation-step"><strong>Step 5: Minimum Trace Width</strong>$$W = \\frac{A}{T} = \\frac{${areaMils2.toFixed(2)}}{${thickMils.toFixed(2)}} = \\mathbf{${widthMils.toFixed(2)}\\text{ mils}} \\;(${widthMM.toFixed(3)}\\text{ mm})$$</div>`;
+            stepsHtml += `<div class="calculation-step"><strong>Step 6: Operating Copper Resistivity</strong>$$\\rho_{\\text{hot}} = \\rho_{25}[1 + \\alpha(T_{\\text{op}} - 25)] = \\mathbf{${rho_op.toExponential(4)}\\;\\Omega\\cdot\\text{mm}}$$</div>`;
+            stepsHtml += `<div class="calculation-step"><strong>Step 7: DC Trace Resistance</strong>$$R = \\frac{\\rho_{\\text{hot}} \\cdot L}{A_{\\text{mm}^2}} = \\mathbf{${resistance.toFixed(4)}\\;\\Omega} \\;\\left(L = ${lengthMM}\\text{ mm}\\right)$$</div>`;
+            stepsHtml += `<div class="calculation-step"><strong>Step 8: Trace Voltage Drop ($IR$ Drop)</strong>$$\\Delta V = I \\cdot R = ${I} \\times ${resistance.toFixed(4)} = \\mathbf{${vDrop.toFixed(3)}\\text{ V}}$$</div>`;
+            stepsHtml += `<div class="calculation-step"><strong>Step 9: Joule Heating &amp; Linear Power Density</strong>$$P_{\\text{loss}} = I^2 R = \\mathbf{${pLoss.toFixed(3)}\\text{ W}}, \\quad q' = \\frac{P_{\\text{loss}}}{L} = \\mathbf{${(powerPerMm * 1000).toFixed(2)}\\text{ mW/mm}}$$</div>`;
+            stepsHtml += `<div class="calculation-step"><strong>Step 10: Current Density &amp; Preliminary Verdict</strong>$$J = \\frac{I}{A_{\\text{mm}^2}} = \\mathbf{${currentDensity.toFixed(2)}\\text{ A/mm}^2}, \\quad T_{\\text{trace}} \\approx ${traceTempAbs.toFixed(1)}^\\circ\\text{C}$$</div>`;
             document.getElementById('calculation-details').innerHTML = stepsHtml;
 
             // Render Charts

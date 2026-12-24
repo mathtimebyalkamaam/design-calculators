@@ -1797,6 +1797,27 @@
                 `;
             }
 
+            // Steps 4-10: Pure-LaTeX Engineering Sizing Verification
+            const sysV = parseFloat(inputs.voltage) || 400;
+            const loadI = parseFloat(inputs.current) || 32;
+            const faultkA = parseFloat(inputs.faultCurrent) || 10;
+            const pEstKW = (Math.sqrt(3) * sysV * loadI * 0.85) / 1000;
+            const designContI = loadI * 1.25;
+            const stdFrames = [6, 10, 16, 20, 25, 32, 40, 50, 63, 80, 100, 125, 160, 200, 250, 400, 630, 800, 1000, 1250, 1600];
+            const nextFrame = stdFrames.find(f => f >= designContI) || Math.ceil(designContI);
+            const i2tLimit = (faultkA * 1000) * (faultkA * 1000) * 0.02;
+
+            stepsContainer.innerHTML += `
+                <div class="step-card"><h4><span class="number">4</span>Connected Three-Phase Apparent &amp; Active Power</h4><div class="step-content">$$P \\approx \\sqrt{3} \\cdot V_L \\cdot I_L \\cdot PF = \\sqrt{3} \\times ${sysV} \\times ${loadI} \\times 0.85 = \\mathbf{${pEstKW.toFixed(2)}\\text{ kW}}$$</div></div>
+                <div class="step-card"><h4><span class="number">5</span>125% Continuous Duty Sizing Threshold</h4><div class="step-content">$$I_{\\text{design}} = 1.25 \\times I_L = 1.25 \\times ${loadI} = \\mathbf{${designContI.toFixed(2)}\\text{ A}}$$</div></div>
+                <div class="step-card"><h4><span class="number">6</span>Nearest Standard Frame Rating ($I_n$)</h4><div class="step-content">$$I_n \\ge I_{\\text{design}} \\implies I_n = \\mathbf{${nextFrame}\\text{ A}}$$</div></div>
+                <div class="step-card"><h4><span class="number">7</span>Breaking Capacity vs. Prospective Fault</h4><div class="step-content">$$I_{cu} \\ge I_{k,\\text{prosp}} = \\mathbf{${faultkA.toFixed(1)}\\text{ kA}}$$</div></div>
+                <div class="step-card"><h4><span class="number">8</span>Thermal Let-Through Energy ($I^2 t$ @ 20 ms)</h4><div class="step-content">$$I^2 t = (${(faultkA*1000).toFixed(0)})^2 \\times 0.020 = \\mathbf{${i2tLimit.toExponential(2)}\\text{ A}^2\\text{s}}$$</div></div>
+                <div class="step-card"><h4><span class="number">9</span>Magnetic Instantaneous Pickup Band</h4><div class="step-content">$$I_{\\text{inst}} \\in [5 I_n,\\; 10 I_n] = [${(5*nextFrame).toFixed(0)}\\text{ A},\\; ${(10*nextFrame).toFixed(0)}\\text{ A}]$$</div></div>
+                <div class="step-card"><h4><span class="number">10</span>Preliminary Coordination &amp; Selection Verdict</h4><div class="step-content">$$I_n = ${nextFrame}\\text{ A}, \\quad I_{cu} \\ge ${faultkA.toFixed(1)}\\text{ kA} \\implies \\text{Verify time-current curve against downstream cable } k^2 S^2$$</div></div>
+            `;
+            if (window.MathJax && window.MathJax.typesetPromise) window.MathJax.typesetPromise([stepsContainer]);
+
             stepsContainer.classList.add('active'); 
             document.getElementById('pdf-btn').style.display = 'inline-flex';
             showMessage('Recommendation complete!', 'success');

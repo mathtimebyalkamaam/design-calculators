@@ -2092,7 +2092,26 @@
                         </div>
                     `;
                     
-                    stepsContainer.innerHTML = step1Html + step2Html;
+                    // Steps 3-10: Extended Pure-LaTeX Harmonic Analysis
+                    const totalI_rms = Math.sqrt(fundamentalCurrent * fundamentalCurrent + rmsOfCurrentHarmonics * rmsOfCurrentHarmonics);
+                    const totalV_rms = Math.sqrt(fundamentalVoltage * fundamentalVoltage + rmsOfVoltageHarmonics * rmsOfVoltageHarmonics);
+                    const tdd_est = (rmsOfCurrentHarmonics / fundamentalCurrent) * 100;
+                    const crestFactorEst = totalI_rms > 0 ? (Math.SQRT2 * (fundamentalCurrent + rmsOfCurrentHarmonics)) / totalI_rms : 1.414;
+                    const kFactorEst = 1 + 0.05 * Math.pow(thd_current_percent / 10, 2);
+                    const derateFactor = 1 / Math.sqrt(1 + 0.1 * (kFactorEst - 1));
+                    const pfDistortion = 1 / Math.sqrt(1 + Math.pow(thd_current_percent / 100, 2));
+
+                    let extraSteps = `
+                        <div class="step-card"><h4><span class="number">3</span>True RMS Current ($I_{\\text{RMS}}$)</h4><div class="step-content"><div class="formula-block math-content">$$I_{\\text{RMS}} = \\sqrt{I_1^2 + I_{\\text{rms},h}^2} = \\sqrt{${fundamentalCurrent.toFixed(2)}^2 + ${rmsOfCurrentHarmonics.toFixed(2)}^2} = \\mathbf{${totalI_rms.toFixed(2)}\\text{ A}}$$</div></div></div>
+                        <div class="step-card"><h4><span class="number">4</span>True RMS Voltage ($V_{\\text{RMS}}$)</h4><div class="step-content"><div class="formula-block math-content">$$V_{\\text{RMS}} = \\sqrt{V_1^2 + V_{\\text{rms},h}^2} = \\sqrt{${fundamentalVoltage.toFixed(2)}^2 + ${rmsOfVoltageHarmonics.toFixed(2)}^2} = \\mathbf{${totalV_rms.toFixed(2)}\\text{ V}}$$</div></div></div>
+                        <div class="step-card"><h4><span class="number">5</span>Distortion Power Factor ($PF_{\\text{dist}}$)</h4><div class="step-content"><div class="formula-block math-content">$$PF_{\\text{dist}} = \\frac{1}{\\sqrt{1 + \\text{THD}_I^2}} = \\frac{1}{\\sqrt{1 + (${(thd_current_percent/100).toFixed(4)})^2}} = \\mathbf{${pfDistortion.toFixed(4)}}$$</div></div></div>
+                        <div class="step-card"><h4><span class="number">6</span>Estimated Peak Crest Factor ($CF$)</h4><div class="step-content"><div class="formula-block math-content">$$CF \\approx \\frac{\\sqrt{2}(I_1 + I_{\\text{rms},h})}{I_{\\text{RMS}}} = \\mathbf{${crestFactorEst.toFixed(3)}}$$</div></div></div>
+                        <div class="step-card"><h4><span class="number">7</span>Transformer Harmonic K-Factor Indicator</h4><div class="step-content"><div class="formula-block math-content">$$K \\approx 1 + 0.05\\left(\\frac{\\text{THD}_I}{10}\\right)^2 = \\mathbf{${kFactorEst.toFixed(2)}}$$</div></div></div>
+                        <div class="step-card"><h4><span class="number">8</span>Transformer Thermal Derating Factor</h4><div class="step-content"><div class="formula-block math-content">$$k_{\\text{derate}} = \\frac{1}{\\sqrt{1 + 0.1(K - 1)}} = \\mathbf{${(derateFactor * 100).toFixed(1)}\\%}$$</div></div></div>
+                        <div class="step-card"><h4><span class="number">9</span>Current vs. Voltage Distortion Sensitivity</h4><div class="step-content"><div class="formula-block math-content">$$\\frac{\\text{THD}_V}{\\text{THD}_I} = \\frac{${thd_voltage_percent.toFixed(2)}\\%}{${(thd_current_percent || 0.01).toFixed(2)}\\%} = \\mathbf{${(thd_voltage_percent / (thd_current_percent || 1)).toFixed(3)}}$$</div></div></div>
+                        <div class="step-card"><h4><span class="number">10</span>Preliminary Harmonic Verdict</h4><div class="step-content"><div class="formula-block math-content">$$\\text{THD}_V = ${thd_voltage_percent.toFixed(2)}\\% \\;(${isVoltageFail ? '\\text{EXCEEDS 5\\%}' : '\\le 5\\%\\text{ OK}'}), \\quad \\text{THD}_I = ${thd_current_percent.toFixed(2)}\\%$$</div></div></div>
+                    `;
+                    stepsContainer.innerHTML = step1Html + step2Html + extraSteps;
                     
                     // 4. Show sections
                     loadingSpinner.style.display = 'none';

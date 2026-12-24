@@ -971,6 +971,20 @@
                     <p style="font-size: 0.9rem; margin-bottom: 10px;"><strong>3. Internal Inductance ($L_{int}$)</strong><br>
                     Internal magnetic flux contribution, which decreases as skin effect pushes current to the surface.</p>
                     <div class="step-box" id="step-3"></div>
+                    <p style="font-size: 0.9rem; margin: 12px 0 6px;"><strong>4. Angular Frequency ($\omega = 2\pi f$)</strong></p>
+                    <div class="step-box" id="step-4"></div>
+                    <p style="font-size: 0.9rem; margin: 12px 0 6px;"><strong>5. Temperature-Corrected Resistivity ($\rho_T$)</strong></p>
+                    <div class="step-box" id="step-5"></div>
+                    <p style="font-size: 0.9rem; margin: 12px 0 6px;"><strong>6. Effective Conducting Annulus Area ($A_{\text{eff}}$)</strong></p>
+                    <div class="step-box" id="step-6"></div>
+                    <p style="font-size: 0.9rem; margin: 12px 0 6px;"><strong>7. Area Utilization Efficiency ($\eta_{\text{area}}$)</strong></p>
+                    <div class="step-box" id="step-7"></div>
+                    <p style="font-size: 0.9rem; margin: 12px 0 6px;"><strong>8. Internal Reactance ($X_{\text{int}}$)</strong></p>
+                    <div class="step-box" id="step-8"></div>
+                    <p style="font-size: 0.9rem; margin: 12px 0 6px;"><strong>9. AC-to-DC Loss Multiplier ($K_s = R_{ac}/R_{dc}$)</strong></p>
+                    <div class="step-box" id="step-9"></div>
+                    <p style="font-size: 0.9rem; margin: 12px 0 6px;"><strong>10. Preliminary Electromagnetic Verdict</strong></p>
+                    <div class="step-box" id="step-10"></div>
                 </div>
             </div>
         </div>
@@ -1479,6 +1493,22 @@
             document.getElementById('step-3').innerHTML = `
                 $$ L_{int} \\approx ${Lint.toExponential(2)} \\text{ H} \\quad (\\text{Internal}) $$
             `;
+
+            // Steps 4-10
+            const omega = 2 * Math.PI * f;
+            const xInt = omega * Lint;
+            const d_m = Math.sqrt((4 * Area) / Math.PI);
+            const r_m = d_m / 2;
+            const delta_m = delta_mm / 1000;
+            const annArea = delta_m < r_m ? Math.PI * (r_m * r_m - Math.pow(r_m - delta_m, 2)) : Area;
+            const areaUtil = (annArea / (Area || 1)) * 100;
+            document.getElementById('step-4').innerHTML = `$$ \\omega = 2\\pi f = 2\\pi(${f.toExponential(2)}) = \\mathbf{${omega.toExponential(3)}\\text{ rad/s}} $$`;
+            document.getElementById('step-5').innerHTML = `$$ \\rho_T = \\mathbf{${rhoT.toExponential(3)}\\;\\Omega\\cdot\\text{m}} $$`;
+            document.getElementById('step-6').innerHTML = `$$ A_{\\text{eff}} = \\pi\\left[r^2 - (r - \\delta)^2\\right] \\approx \\mathbf{${(annArea * 1e6).toFixed(3)}\\text{ mm}^2} $$`;
+            document.getElementById('step-7').innerHTML = `$$ \\eta_{\\text{area}} = \\frac{A_{\\text{eff}}}{A_{\\text{total}}} \\times 100\\% = \\mathbf{${Math.min(100, areaUtil).toFixed(1)}\\%} $$`;
+            document.getElementById('step-8').innerHTML = `$$ X_{\\text{int}} = \\omega L_{\\text{int}} = \\mathbf{${(xInt * 1000).toFixed(4)}\\text{ m}\\Omega} $$`;
+            document.getElementById('step-9').innerHTML = `$$ K_s = \\frac{R_{ac}}{R_{dc}} = \\mathbf{${Ks.toFixed(4)}} \\;\\left(+${((Ks - 1) * 100).toFixed(1)}\\%\\text{ AC loss}\\right) $$`;
+            document.getElementById('step-10').innerHTML = `$$ \\text{Verdict: } ${Ks > 1.25 ? '\\text{SIGNIFICANT SKIN EFFECT — CONSIDER LITZ / STRANDED / PARALLEL}' : '\\text{ACCEPTABLE SKIN EFFECT LOSS}'} $$`;
 
             // Charts
             renderDensityChart(delta_mm, shape);
