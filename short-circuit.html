@@ -1073,41 +1073,27 @@
 
             lastResult = { I_sc_kA, I_pk_kA, XR, Z1_source, Z0_source, I_base, formula_txt, faultType, Z_util, Z_tx };
 
-            // 5. Render Step-by-Step
-            let html = `<h4>Step ${stepCount++}: Base Values</h4>`;
-            html += `<div class="calculation-step">`;
-            html += `Base Power $S_{base} = ${kVA_tx} \\text{ kVA}$. Base Voltage $V_{base} = ${V_base} \\text{ V}$.<br>`;
-            html += `Base Current $I_{base} = \\frac{S_{base}}{\\sqrt{3} V_{base}} = \\mathbf{${I_base.toFixed(0)} \\text{ A}}$.<br>`;
-            html += `Base Impedance $Z_{base} = \\frac{V_{base}^2}{S_{base}} = \\mathbf{${Z_base_ohm.toFixed(4)} \\Omega}$.`;
-            html += `</div>`;
-
-            html += `<h4>Step ${stepCount++}: Component Impedances (PU)</h4>`;
-            html += `<div class="calculation-step">`;
-            html += `<strong>Utility:</strong> $Z_{util} = \\frac{S_{base}}{S_{sc}} = \\frac{${(kVA_tx/1000).toFixed(1)}}{${MVA_util}} = ${Z_util.mag().toFixed(4)} \\angle ${Math.atan(XR_util).toFixed(2)}$ rad.<br>`;
-            html += `<strong>Transformer:</strong> $Z_{tx} = ${Z_tx_pct}\\% = ${Z_tx.mag().toFixed(4)} \\text{ pu}$.<br>`;
-            html += `<strong>Cable:</strong> $Z_{cab} = \\frac{Z_{ohm}}{Z_{base}} = \\frac{${R_cab_ohm.toFixed(4)} + j${X_cab_ohm.toFixed(4)}}{${Z_base_ohm.toFixed(4)}} = ${Z_cab_pu.toString()} \\text{ pu}$.<br>`;
-            html += `Total Positive Sequence $Z_1 = Z_{util} + Z_{tx} + Z_{cab} = \\mathbf{${Z1_source.toString()}}$.`;
-            html += `</div>`;
-
-            html += `<h4>Step ${stepCount++}: Sequence Networks</h4>`;
-            html += `<div class="calculation-step">`;
-            html += `Positive ($Z_1$) = Negative ($Z_2$) = ${Z1_source.mag().toFixed(4)} pu.<br>`;
-            if (faultType === 'slg' || faultType === 'dlg') {
-                 html += `Zero Sequence $Z_0$: Transformer ($Z_{tx}$) + NGR ($3R_n$) + Cable ($Z_{0cab}$)<br>`;
-                 html += `Total $Z_0 = \\mathbf{${Z0_source.toString()}}$ (Mag: ${Z0_source.mag().toFixed(4)}).<br>`;
-            } else {
-                 html += `Zero Sequence not involved in ${faultType.toUpperCase()} fault.<br>`;
-            }
-            html += `</div>`;
-
-            html += `<h4>Step ${stepCount++}: Final Fault Calculation</h4>`;
-            html += `<div class="calculation-step">`;
-            html += `Formula: $${formula_txt}$<br>`;
-            html += `Symmetrical RMS $I_k'' = \\mathbf{${I_sc_kA.toFixed(2)} \\text{ kA}}$.<br>`;
-            html += `System X/R = ${XR.toFixed(1)}. Peak Factor $\\kappa = ${kappa_iec.toFixed(2)}$.<br>`;
-            html += `Peak Current $i_p = I_k'' \\cdot \\kappa \\cdot \\sqrt{2} = \\mathbf{${I_pk_kA.toFixed(2)} \\text{ kA}}$.`;
-            html += `</div>`;
-
+            // 5. Render 10-Step Pure-LaTeX Breakdown
+            let html = `<h4>Step 1: System Base Power &amp; Voltage</h4>`;
+            html += `<div class="calculation-step">$$S_{\\text{base}} = ${kVA_tx}\\text{ kVA}, \\quad V_{\\text{base}} = ${V_base}\\text{ V}$$</div>`;
+            html += `<h4>Step 2: Base Current &amp; Base Impedance</h4>`;
+            html += `<div class="calculation-step">$$I_{\\text{base}} = \\frac{S_{\\text{base}}}{\\sqrt{3}\\,V_{\\text{base}}} = \\mathbf{${I_base.toFixed(1)}\\text{ A}}, \\quad Z_{\\text{base}} = \\frac{V_{\\text{base}}^2}{S_{\\text{base}}} = \\mathbf{${Z_base_ohm.toFixed(4)}\\;\\Omega}$$</div>`;
+            html += `<h4>Step 3: Utility Source Impedance ($Z_{\\text{util}}$)</h4>`;
+            html += `<div class="calculation-step">$$Z_{\\text{util}} = \\frac{S_{\\text{base}}}{S_{\\text{sc}}} = \\frac{${(kVA_tx/1000).toFixed(2)}}{${MVA_util}} = \\mathbf{${Z_util.mag().toFixed(4)}\\text{ pu}} \\;(\\angle ${Math.atan(XR_util).toFixed(2)}\\text{ rad})$$</div>`;
+            html += `<h4>Step 4: Transformer Per-Unit Impedance ($Z_{\\text{tx}}$)</h4>`;
+            html += `<div class="calculation-step">$$Z_{\\text{tx}} = ${Z_tx_pct}\\% = \\mathbf{${Z_tx.mag().toFixed(4)}\\text{ pu}}$$</div>`;
+            html += `<h4>Step 5: Feeder Cable Per-Unit Impedance ($Z_{\\text{cab}}$)</h4>`;
+            html += `<div class="calculation-step">$$Z_{\\text{cab}} = \\frac{${R_cab_ohm.toFixed(4)} + j${X_cab_ohm.toFixed(4)}}{${Z_base_ohm.toFixed(4)}} = \\mathbf{${Z_cab_pu.toString()}\\text{ pu}}$$</div>`;
+            html += `<h4>Step 6: Total Positive-Sequence Impedance ($Z_1$)</h4>`;
+            html += `<div class="calculation-step">$$Z_1 = Z_{\\text{util}} + Z_{\\text{tx}} + Z_{\\text{cab}} = \\mathbf{${Z1_source.toString()}\\text{ pu}} \\;(|Z_1| = ${Z1_source.mag().toFixed(4)})$$</div>`;
+            html += `<h4>Step 7: Zero-Sequence Network ($Z_0$)</h4>`;
+            html += `<div class="calculation-step">${(faultType === 'slg' || faultType === 'dlg') ? `$$Z_0 = Z_{\\text{tx}} + 3R_n + Z_{0,\\text{cab}} = \\mathbf{${Z0_source.toString()}\\text{ pu}} \\;(|Z_0| = ${Z0_source.mag().toFixed(4)})$$` : `$$Z_0 \\text{ not involved in ${faultType.toUpperCase()} fault}$$`}</div>`;
+            html += `<h4>Step 8: Symmetrical RMS Fault Current ($I_k''$)</h4>`;
+            html += `<div class="calculation-step">$$${formula_txt} \\implies I_k'' = \\mathbf{${I_sc_kA.toFixed(2)}\\text{ kA}}$$</div>`;
+            html += `<h4>Step 9: System $X/R$ Ratio &amp; Peak Factor ($\\kappa$)</h4>`;
+            html += `<div class="calculation-step">$$\\frac{X}{R} = \\mathbf{${XR.toFixed(2)}}, \\quad \\kappa = 1.02 + 0.98 e^{-3/(X/R)} = \\mathbf{${kappa_iec.toFixed(3)}}$$</div>`;
+            html += `<h4>Step 10: Peak Making Current ($i_p$) &amp; Preliminary Verdict</h4>`;
+            html += `<div class="calculation-step">$$i_p = \\kappa \\sqrt{2}\\, I_k'' = ${kappa_iec.toFixed(3)} \\times \\sqrt{2} \\times ${I_sc_kA.toFixed(2)} = \\mathbf{${I_pk_kA.toFixed(2)}\\text{ kA}}$$ Select switchgear with $I_{cu} \\ge ${I_sc_kA.toFixed(2)}\\text{ kA}$ and $I_{cm} \\ge ${I_pk_kA.toFixed(2)}\\text{ kA}$.</div>`;
             document.getElementById('calculation-details').innerHTML = html;
 
             // 6. Update Table

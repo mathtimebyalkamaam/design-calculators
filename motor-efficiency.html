@@ -1639,7 +1639,44 @@
                                 "Step 5: Calculate Total Losses ($P_{\\text{losses}}$)",
                                 `Total losses are the difference between input power and output power.`,
                                 `$$P_{\\text{losses}} = P_{\\text{in}} - P_{\\text{out,actual}}$$`,
-                                `Calculation: $P_{\\text{losses}} = ${inputPowerKW.toFixed(2)} \\text{ kW} - ${actualOutputPowerKW.toFixed(2)} \\text{ kW} = ${totalLossesKW.toFixed(2)} \\text{ kW}$`
+                                `$$P_{\\text{losses}} = ${inputPowerKW.toFixed(2)}\\text{ kW} - ${actualOutputPowerKW.toFixed(2)}\\text{ kW} = ${totalLossesKW.toFixed(2)}\\text{ kW}$$`
+                            );
+
+                            const copperLossEst = totalLossesKW * 0.60;
+                            const coreMechLossEst = totalLossesKW * 0.40;
+                            const qMotorKVAR = Math.sqrt(Math.max(0, inputApparentPowerKVA * inputApparentPowerKVA - inputPowerKW * inputPowerKW));
+                            const annualKWh = inputPowerKW * (operatingHoursPerYear || 4000);
+                            const effClassEst = getEfficiencyClass(ratedOutputPower, efficiency);
+
+                            addDetailedCalculationStep(
+                                "Step 6: Copper $I^2 R$ Loss Estimate (Stator + Rotor)",
+                                `Approximately 60% of induction motor losses are winding $I^2 R$ losses.`,
+                                `$$P_{\\text{Cu}} \\approx 0.60 \\times P_{\\text{losses}}$$`,
+                                `$$P_{\\text{Cu}} \\approx 0.60 \\times ${totalLossesKW.toFixed(2)}\\text{ kW} = ${copperLossEst.toFixed(2)}\\text{ kW}$$`
+                            );
+                            addDetailedCalculationStep(
+                                "Step 7: Core, Friction &amp; Stray Loss Estimate",
+                                `Approximately 40% of motor losses are core iron, windage/friction, and stray load losses.`,
+                                `$$P_{\\text{core+mech}} \\approx 0.40 \\times P_{\\text{losses}}$$`,
+                                `$$P_{\\text{core+mech}} \\approx 0.40 \\times ${totalLossesKW.toFixed(2)}\\text{ kW} = ${coreMechLossEst.toFixed(2)}\\text{ kW}$$`
+                            );
+                            addDetailedCalculationStep(
+                                "Step 8: Reactive Power Drawn ($Q$)",
+                                `Reactive magnetizing power required from the supply.`,
+                                `$$Q = \\sqrt{S_{\\text{in}}^2 - P_{\\text{in}}^2}$$`,
+                                `$$Q = \\sqrt{${inputApparentPowerKVA.toFixed(2)}^2 - ${inputPowerKW.toFixed(2)}^2} = ${qMotorKVAR.toFixed(2)}\\text{ kVAR}$$`
+                            );
+                            addDetailedCalculationStep(
+                                "Step 9: Annual Electrical Energy Consumption",
+                                `Estimated annual energy draw over ${operatingHoursPerYear || 4000} operating hours.`,
+                                `$$E_{\\text{yr}} = P_{\\text{in}} \\times H_{\\text{yr}}$$`,
+                                `$$E_{\\text{yr}} = ${inputPowerKW.toFixed(2)}\\text{ kW} \\times ${operatingHoursPerYear || 4000}\\text{ h} = ${annualKWh.toFixed(0)}\\text{ kWh/yr}$$`
+                            );
+                            addDetailedCalculationStep(
+                                "Step 10: Efficiency Class &amp; Preliminary Verdict",
+                                `Estimated efficiency tier based on calculated efficiency and rated power.`,
+                                `$$\\eta = ${efficiency.toFixed(2)}\\%, \\quad P_{\\text{rated}} = ${ratedOutputPower.toFixed(2)}\\text{ kW}$$`,
+                                `$$\\text{Class: } \\text{${effClassEst}} \\implies \\text{Verify against nameplate test curve}$$`
                             );
                         } else {
                             throw new Error("Input power is zero, cannot calculate efficiency. Check inputs.");
