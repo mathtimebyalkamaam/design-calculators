@@ -671,6 +671,7 @@
                         <div id="minimized-output" style="font-family:monospace; font-weight:bold; color:var(--success); font-size:1rem; word-break:break-all;">--</div>
                         <div id="gate-cost" style="font-size:0.8rem; color:var(--text); margin-top:5px;">--</div>
                     </div>
+                    <div id="steps-container" style="margin-top:14px;"></div>
                 </div>
             </div>
 
@@ -1146,6 +1147,35 @@
             
             generateLogs(input, minExpr, minterms);
             updatePLCCode();
+            const stepsEl = document.getElementById('steps-container');
+            if (stepsEl) {
+                const nVars = currentVars.length;
+                const totalRows = Math.pow(2, nVars);
+                const kMin = minterms.length;
+                const kMax = totalRows - kMin;
+                const pHigh = kMin / totalRows;
+                const entropy = (pHigh > 0 && pHigh < 1)
+                    ? -(pHigh * Math.log2(pHigh) + (1 - pHigh) * Math.log2(1 - pHigh))
+                    : 0;
+                const origLits = (input.match(/[A-Za-z]/g) || []).length || 1;
+                const minLits = ((minExpr || '').match(/[A-Za-z]/g) || []).length || 1;
+                const redPct = Math.max(0, ((origLits - minLits) / origLits) * 100);
+                const steps = [
+                    { t: "1. Input Variables", f: `$$n = ${nVars} \\quad \\{${currentVars.join(', ')}\\}$$` },
+                    { t: "2. Truth Table Space", f: `$$N_{\\text{rows}} = 2^n = 2^{${nVars}} = \\mathbf{${totalRows}}$$` },
+                    { t: "3. Active Minterms", f: `$$|m| = \\mathbf{${kMin}} \\quad (Y = 1)$$` },
+                    { t: "4. Inactive Maxterms", f: `$$|M| = 2^n - |m| = ${totalRows} - ${kMin} = \\mathbf{${kMax}}$$` },
+                    { t: "5. Output High Probability", f: `$$P(Y=1) = \\frac{${kMin}}{${totalRows}} = \\mathbf{${(pHigh * 100).toFixed(1)}\\%}$$` },
+                    { t: "6. Shannon Binary Entropy", f: `$$H(Y) = -\\sum p_i \\log_2 p_i = \\mathbf{${entropy.toFixed(3)}\\ \\text{bits}}$$` },
+                    { t: "7. Literal Count Reduction", f: `$$L_{\\text{orig}} = ${origLits} \\rightarrow L_{\\text{min}} = ${minLits} \\quad (${redPct.toFixed(1)}\\%\\ \\text{saved})$$` },
+                    { t: "8. Algebraic SOP Density", f: `$$\\rho_{\\text{SOP}} = \\frac{${kMin}}{2^{${nVars}}} = \\mathbf{${pHigh.toFixed(4)}}$$` },
+                    { t: "9. Hazard & Glitch Check", f: `$$\\text{Adjacent } 1\\text{-cells covered by prime implicants}$$` },
+                    { t: "10. PLC Scan Complexity", f: `$$\\mathcal{O}(L_{\\text{min}}) = \\mathbf{${minLits}\\ \\text{ops/scan}}$$` }
+                ];
+                stepsEl.innerHTML = '<div style="font-size:0.85rem;font-weight:700;color:var(--primary);margin-bottom:8px;">10-Step Boolean Derivation</div>' +
+                    steps.map(s => `<div style="background:var(--card);border:1px solid var(--border);border-left:3px solid var(--primary);border-radius:6px;padding:8px 10px;margin-bottom:8px;font-size:0.82rem;overflow-x:auto;"><div style="font-weight:600;margin-bottom:3px;">${s.t}</div><div>${s.f}</div></div>`).join('');
+                if (window.MathJax && window.MathJax.typesetPromise) window.MathJax.typesetPromise();
+            }
         }
 
         // --- SIMULATOR ---

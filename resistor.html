@@ -802,6 +802,7 @@
                     <div id="result-details" class="sub-value">±5% Tolerance</div>
                     <div id="result-standard" style="margin-top:10px; font-weight:600; color:var(--success);">Matches E24 Series</div>
                 </div>
+                <div id="steps-container" style="margin-top: 20px;"></div>
 
                 <div class="reverse-container">
                     <h3><i class="fas fa-exchange-alt"></i> Reverse Lookup: Value to Color</h3>
@@ -1279,6 +1280,32 @@
             document.getElementById('result-details').innerText = details;
 
             checkStandardSeries(ohms);
+            const stepsEl = document.getElementById('steps-container');
+            if (stepsEl) {
+                const rMin = ohms * (1 - tolVal / 100);
+                const rMax = ohms * (1 + tolVal / 100);
+                const tcr = ppmVal || 100;
+                const dR_50C = ohms * (tcr * 1e-6) * 50;
+                const pRated = 0.25;
+                const vMax = Math.sqrt(pRated * ohms);
+                const iMax = Math.sqrt(pRated / Math.max(1e-6, ohms));
+                const expPow = Math.round(Math.log10(Math.max(1e-6, multiplier)));
+                const steps = [
+                    { t: "Step 1: Band Coding Mode", f: `$$N_{\\text{bands}} = \\mathbf{${currentMode}}\\ \\text{bands}$$` },
+                    { t: "Step 2: Significant Digit Mantissa", f: `$$D = \\mathbf{${digits}}$$` },
+                    { t: "Step 3: Decade Multiplier", f: `$$M = 10^{${expPow}} = \\mathbf{${multiplier}}$$` },
+                    { t: "Step 4: Nominal Resistance", f: `$$R_{\\text{nom}} = D \\times M = ${baseVal} \\times ${multiplier} = \\mathbf{${ohms.toPrecision(4)}\\ \\Omega}$$` },
+                    { t: "Step 5: Tolerance Percentage", f: `$$\\tau = \\pm \\mathbf{${tolVal}\\%}$$` },
+                    { t: "Step 6: Minimum & Maximum Resistance Bounds", f: `$$R \\in \\left[${rMin.toPrecision(4)},\\ ${rMax.toPrecision(4)}\\right]\\ \\Omega$$` },
+                    { t: "Step 7: Temperature Coefficient (TCR)", f: `$$\\alpha = \\mathbf{${tcr}\\ \\text{ppm}/^\\circ\\text{C}}$$` },
+                    { t: "Step 8: Thermal Drift for ΔT = 50 °C", f: `$$\\Delta R_{50^\\circ\\text{C}} = R_{\\text{nom}} \\cdot \\alpha \\cdot 50 = \\mathbf{\\pm ${dR_50C.toPrecision(3)}\\ \\Omega}$$` },
+                    { t: "Step 9: Max Voltage (0.25 W Axial Rating)", f: `$$V_{\\max} = \\sqrt{P \\cdot R_{\\text{nom}}} = \\sqrt{0.25 \\times ${ohms.toPrecision(4)}} = \\mathbf{${vMax.toFixed(2)}\\ \\text{V}}$$` },
+                    { t: "Step 10: Max Continuous Current (0.25 W)", f: `$$I_{\\max} = \\sqrt{\\frac{P}{R_{\\text{nom}}}} = \\mathbf{${(iMax * 1000).toFixed(2)}\\ \\text{mA}}$$` }
+                ];
+                stepsEl.innerHTML = '<h4 style="color:var(--primary);margin-bottom:12px;"><i class="fas fa-list-ol"></i> Step-by-Step Resistor Analysis</h4>' +
+                    steps.map(s => `<div style="background:var(--bg);border:1px solid var(--border);border-left:4px solid var(--primary);border-radius:8px;padding:12px 15px;margin-bottom:10px;overflow-x:auto;"><strong>${s.t}</strong><div style="margin-top:6px;">${s.f}</div></div>`).join('');
+                if (window.MathJax && window.MathJax.typesetPromise) window.MathJax.typesetPromise();
+            }
         }
 
         // --- SMD LOGIC ---

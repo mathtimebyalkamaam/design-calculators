@@ -855,6 +855,7 @@
                     <button type="button" id="pdf-btn" onclick="generatePDF()" style="width:100%; margin-top:15px; padding:12px; background:var(--primary); color:white; border:none; border-radius:8px; font-size:0.95rem; font-weight:700; cursor:pointer; transition:all 0.3s; display:flex; align-items:center; justify-content:center; gap:8px; box-shadow: 0 4px 6px rgba(37,99,235,0.2);">
                         <i class="fas fa-file-pdf"></i> Export Technical Datasheet (PDF)
                     </button>
+                    <div id="steps-container" style="margin-top: 18px;"></div>
                 </div>
             </div>
 
@@ -2097,6 +2098,31 @@
             if (svgTproc) svgTproc.textContent = tProcess.toFixed(1) + "°C";
             if (svgTref) svgTref.textContent = "T_ref = " + tRef.toFixed(1) + "°C";
             if (svgVnet) svgVnet.textContent = vNet.toFixed(4) + " mV";
+
+            const stepsEl = document.getElementById('steps-container');
+            if (stepsEl) {
+                const tProcK = tProcess + 273.15;
+                const tRefK = tRef + 273.15;
+                const dT = tProcess - tRef;
+                const seebeckSafe = Math.abs(seebeck) > 0.01 ? seebeck : 1.0;
+                const cjcErr = (vRef * 1000) / seebeckSafe;
+                const res1uV = 1.0 / seebeckSafe;
+                const steps = [
+                    { t: "1. Thermocouple Type", f: `$$\\text{Type } \\mathbf{${currentType}} \\quad (\\text{ITS-90 Polynomial})$$` },
+                    { t: "2. Hot Junction Temp", f: `$$T_m = ${tProcess.toFixed(2)}^\\circ\\text{C} = \\mathbf{${tProcK.toFixed(2)}\\ \\text{K}}$$` },
+                    { t: "3. Cold Junction (CJC)", f: `$$T_{\\text{ref}} = ${tRef.toFixed(2)}^\\circ\\text{C} = \\mathbf{${tRefK.toFixed(2)}\\ \\text{K}}$$` },
+                    { t: "4. Thermal Gradient", f: `$$\\Delta T = T_m - T_{\\text{ref}} = \\mathbf{${dT.toFixed(2)}^\\circ\\text{C}}$$` },
+                    { t: "5. Hot Junction EMF", f: `$$E(T_m) = \\sum_{i=0}^{n} c_i T_m^i = \\mathbf{${vProc.toFixed(4)}\\ \\text{mV}}$$` },
+                    { t: "6. CJC Reference EMF", f: `$$E(T_{\\text{ref}}) = \\mathbf{${vRef.toFixed(4)}\\ \\text{mV}}$$` },
+                    { t: "7. Net Output EMF", f: `$$E_{\\text{net}} = E(T_m) - E(T_{\\text{ref}}) = \\mathbf{${vNet.toFixed(4)}\\ \\text{mV}}$$` },
+                    { t: "8. Seebeck Sensitivity", f: `$$S = \\frac{dE}{dT}\\Big|_{T_m} = \\mathbf{${seebeck.toFixed(2)}\\ \\mu\\text{V}/^\\circ\\text{C}}$$` },
+                    { t: "9. Uncompensated CJC Error", f: `$$\\Delta T_{\\text{err}} \\approx \\frac{E(T_{\\text{ref}})}{S} = \\mathbf{${cjcErr.toFixed(2)}^\\circ\\text{C}}$$` },
+                    { t: "10. 1 µV ADC Resolution", f: `$$\\delta T_{1\\mu\\text{V}} = \\frac{1\\ \\mu\\text{V}}{S} = \\mathbf{${res1uV.toFixed(4)}^\\circ\\text{C}}$$` }
+                ];
+                stepsEl.innerHTML = '<div style="font-size:0.88rem;font-weight:700;color:var(--primary);margin-bottom:8px;"><i class="fas fa-list-ol"></i> 10-Step ITS-90 EMF Derivation</div>' +
+                    steps.map(s => `<div style="background:var(--bg);border:1px solid var(--border);border-left:3px solid var(--primary);border-radius:6px;padding:8px 10px;margin-bottom:8px;font-size:0.82rem;overflow-x:auto;"><strong>${s.t}</strong><div style="margin-top:4px;">${s.f}</div></div>`).join('');
+                if (window.MathJax && window.MathJax.typesetPromise) window.MathJax.typesetPromise();
+            }
         }
 
         function updateChart() {

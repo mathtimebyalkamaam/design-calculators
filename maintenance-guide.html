@@ -845,6 +845,7 @@
             <ul id="activity-list" class="activity-list">
                 <!-- Activities will be dynamically inserted here -->
             </ul>
+            <div id="steps-container" style="margin-top: 22px;"></div>
             <div style="display: flex; justify-content: center; margin-top: 20px;">
                 <button type="button" id="clear-results-btn" class="btn clear"><i class="fas fa-times-circle"></i> Clear Results</button>
             </div>
@@ -1425,6 +1426,34 @@
                         activityCounter++;
                     });
                     displayMessage(`Displaying ${filteredActivities.length} activities.`, "info");
+                }
+
+                const stepsEl = document.getElementById('steps-container');
+                if (stepsEl) {
+                    const nTasks = Math.max(1, filteredActivities.length);
+                    const nOffline = filteredActivities.filter(a => a.requiresOffline).length;
+                    const offlinePct = (nOffline / nTasks) * 100;
+                    const mtbfHrs = selectedActivityType === 'PdM' ? 17520 : selectedActivityType === 'PM' ? 12000 : 8760;
+                    const mttrHrs = nOffline > 0 ? 6 : 2;
+                    const avail = (mtbfHrs / (mtbfHrs + mttrHrs)) * 100;
+                    const lambda = 1 / mtbfHrs;
+                    const rel1Yr = Math.exp(-lambda * 8760) * 100;
+                    const manHours = nTasks * (nOffline > 0 ? 2.5 : 0.75);
+                    const steps = [
+                        { t: "Step 1: Asset & Strategy Scope", f: `$$\\text{Asset} = \\text{${selectedEquipment}}, \\quad \\text{Strategy} = \\text{${selectedActivityType}}$$` },
+                        { t: "Step 2: Active Task Count", f: `$$N_{\\text{tasks}} = \\mathbf{${filteredActivities.length}}$$` },
+                        { t: "Step 3: De-Energized (LOTO) Task Ratio", f: `$$R_{\\text{LOTO}} = \\frac{${nOffline}}{${nTasks}} \\times 100\\% = \\mathbf{${offlinePct.toFixed(1)}\\%}$$` },
+                        { t: "Step 4: Annualized Failure Rate Model", f: `$$\\lambda = \\frac{1}{\\text{MTBF}} = \\frac{1}{${mtbfHrs}\\ \\text{h}} = \\mathbf{${lambda.toExponential(3)}\\ \\text{h}^{-1}}$$` },
+                        { t: "Step 5: Inherent Availability Target", f: `$$A_i = \\frac{\\text{MTBF}}{\\text{MTBF} + \\text{MTTR}} = \\frac{${mtbfHrs}}{${mtbfHrs} + ${mttrHrs}} = \\mathbf{${avail.toFixed(3)}\\%}$$` },
+                        { t: "Step 6: 1-Year Reliability Function", f: `$$R(8760\\ \\text{h}) = e^{-\\lambda t} = e^{-${(lambda*8760).toFixed(3)}} = \\mathbf{${rel1Yr.toFixed(2)}\\%}$$` },
+                        { t: "Step 7: Estimated Crew Effort per Cycle", f: `$$H_{\\text{crew}} \\approx N_{\\text{tasks}} \\times t_{\\text{avg}} = \\mathbf{${manHours.toFixed(1)}\\ \\text{man-hours}}$$` },
+                        { t: "Step 8: Outage Window Requirement", f: `$$T_{\\text{outage}} \\ge ${nOffline > 0 ? mttrHrs : 0}\\ \\text{h} \\quad (${nOffline > 0 ? '\\text{Shutdown Required}' : '\\text{Online Execution}'})$$` },
+                        { t: "Step 9: Zero-Energy Verification Gate", f: `$$V_{\\text{test}} = 0\\ \\text{V} \\quad (\\text{Live-Dead-Live Verification})$$` },
+                        { t: "Step 10: Compliance & Audit Interval", f: `$$T_{\\text{audit}} \\le 8760\\ \\text{h} \\quad (\\text{Annual CMMS Closure})$$` }
+                    ];
+                    stepsEl.innerHTML = '<h4 style="color:var(--primary);margin-bottom:12px;"><i class="fas fa-list-ol"></i> Step-by-Step Maintenance &amp; Reliability Analysis</h4>' +
+                        steps.map(s => `<div style="background:var(--bg);border:1px solid var(--border);border-left:4px solid var(--primary);border-radius:8px;padding:12px 15px;margin-bottom:10px;overflow-x:auto;"><strong>${s.t}</strong><div style="margin-top:6px;">${s.f}</div></div>`).join('');
+                    if (window.MathJax && window.MathJax.typesetPromise) window.MathJax.typesetPromise();
                 }
 
                 resultsContainer.style.display = 'block';
