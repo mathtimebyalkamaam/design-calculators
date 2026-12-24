@@ -1866,6 +1866,29 @@
                             step7Calc
                         );
                         
+                        const upstreamAtDownFault = calculateIDMTTime(faultCurrentDownstream, ocPickupUp, adjustedOcTmsUp, ocCurveUp);
+                        const actualCTIMargin = upstreamAtDownFault - downstreamRelayOpTime;
+                        addDetailedCalculationStep(
+                            "Step 8: Coordination Time Interval (CTI) Margin Check",
+                            `$$\\Delta t_{\\text{CTI}} = t_{\\text{up,at down}} - t_{\\text{down}}$$`,
+                            `$$\\Delta t_{\\text{CTI}} = ${upstreamAtDownFault.toFixed(3)}\\text{ s} - ${downstreamRelayOpTime.toFixed(3)}\\text{ s} = ${actualCTIMargin.toFixed(3)}\\text{ s} \\;(\\text{Target } \\ge ${cti.toFixed(2)}\\text{ s})$$`
+                        );
+
+                        const psmDown = faultCurrentDownstream / ocPickupDown;
+                        const psmUp = faultCurrentUpstream / ocPickupUp;
+                        addDetailedCalculationStep(
+                            "Step 9: Plug Setting Multiplier (PSM) Sensitivity",
+                            `$$PSM_{\\text{down}} = \\frac{I_{f,\\text{down}}}{I_{p,\\text{down}}}, \\quad PSM_{\\text{up}} = \\frac{I_{f,\\text{up}}}{I_{p,\\text{up}}}$$`,
+                            `$$PSM_{\\text{down}} = ${psmDown.toFixed(2)}, \\quad PSM_{\\text{up}} = ${psmUp.toFixed(2)}$$`
+                        );
+
+                        const pickupRatioLoad = ocPickupDown / normalLoadCurrent;
+                        addDetailedCalculationStep(
+                            "Step 10: Load-to-Pickup Margin & Preliminary Verdict",
+                            `$$k_{\\text{pickup}} = \\frac{I_{p,\\text{down}}}{I_{\\text{load}}}$$`,
+                            `$$k_{\\text{pickup}} = \\frac{${ocPickupDown.toFixed(1)}\\text{ A}}{${normalLoadCurrent.toFixed(1)}\\text{ A}} = ${pickupRatioLoad.toFixed(2)}\\times \\quad (${actualCTIMargin >= cti - 0.005 ? '\\text{COORDINATED}' : '\\text{CHECK CTI}'})$$`
+                        );
+
                         // Store calculated values for redraw on resize
                         lastFaultCurrentDownstream = faultCurrentDownstream;
                         lastDownstreamRelayOpTime = downstreamRelayOpTime;

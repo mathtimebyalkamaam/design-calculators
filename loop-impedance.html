@@ -2107,6 +2107,45 @@
                     </div>
                 </div>`;
 
+                // --- Step 8: Maximum Allowable Loop Resistance & Reach ---
+                const maxAllowableLoopR = ((supplyVoltage - transmitterVoltageDrop - voltageDropBarrier) / 0.020) - loadResistance;
+                const remainingWireR = Math.max(0, maxAllowableLoopR - totalWireResistance);
+                const maxLengthMeters = totalWireResistance > 0 ? loopLength_si * (maxAllowableLoopR / totalWireResistance) : 0;
+                stepHtml += `<div class="step-card math-content">
+                    <h4><span class="number">8</span>Maximum Allowable Loop Resistance &amp; Cable Reach</h4>
+                    <div class="step-explanation">
+                        <div class="formula-block">
+                            <p class="formula">$$R_{\\text{wire,max}} = \\frac{V_{\\text{supply}} - V_{\\text{TX,min}} - V_{\\text{barrier}}}{0.020\\text{ A}} - R_{\\text{load}} = \\mathbf{${maxAllowableLoopR.toFixed(2)}\\;\\Omega}$$</p>
+                            <p class="formula">$$L_{\\text{max}} = L \\cdot \\frac{R_{\\text{wire,max}}}{R_{\\text{wire}}} = ${loopLength_si.toFixed(1)} \\cdot \\frac{${maxAllowableLoopR.toFixed(2)}}{${totalWireResistance.toFixed(2)}} = \\mathbf{${maxLengthMeters.toFixed(1)}\\text{ m}}$$</p>
+                        </div>
+                    </div>
+                </div>`;
+
+                // --- Step 9: Loop Power Dissipation ---
+                const pLoadW = 0.020 * 0.020 * loadResistance;
+                const pWireW = 0.020 * 0.020 * totalWireResistance;
+                stepHtml += `<div class="step-card math-content">
+                    <h4><span class="number">9</span>Signal Power Dissipation at 20 mA</h4>
+                    <div class="step-explanation">
+                        <div class="formula-block">
+                            <p class="formula">$$P_{\\text{load}} = I^2 R_{\\text{load}} = (0.020)^2 \\times ${loadResistance.toFixed(2)} = \\mathbf{${(pLoadW * 1000).toFixed(2)}\\text{ mW}}$$</p>
+                            <p class="formula">$$P_{\\text{wire}} = I^2 R_{\\text{wire}} = (0.020)^2 \\times ${totalWireResistance.toFixed(2)} = \\mathbf{${(pWireW * 1000).toFixed(2)}\\text{ mW}}$$</p>
+                        </div>
+                    </div>
+                </div>`;
+
+                // --- Step 10: Voltage Headroom & Preliminary Verdict ---
+                const headroomPct = (voltageMargin / supplyVoltage) * 100;
+                stepHtml += `<div class="step-card math-content">
+                    <h4><span class="number">10</span>Power Supply Headroom &amp; Preliminary Verdict</h4>
+                    <div class="step-explanation">
+                        <div class="formula-block">
+                            <p class="formula">$$M_{\\%} = \\frac{V_{\\text{margin}}}{V_{\\text{supply}}} \\times 100\\% = \\frac{${voltageMargin.toFixed(2)}}{${supplyVoltage.toFixed(2)}} \\times 100\\% = \\mathbf{${headroomPct.toFixed(2)}\\%}$$</p>
+                        </div>
+                        <p>Remaining wire resistance margin: $${remainingWireR.toFixed(2)}\\;\\Omega$. Preliminary status: <strong>${loopStatus}</strong> — verify against transmitter &amp; barrier datasheets.</p>
+                    </div>
+                </div>`;
+
                 // --- Display Results ---
                 calculationDetailsDiv.innerHTML = stepHtml; // Insert all steps
                 calculationDetailsDiv.classList.add('active');

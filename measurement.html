@@ -1619,12 +1619,34 @@ window.addEventListener('DOMContentLoaded', function() {
 
         // Step 7: Final measurement result
         addCalculationStep(7, 'Complete Measurement Result Statement',
-            'GUM compliant reporting format',
-            `Measurement Result = (${nominalValue} ± ${expandedUncertainty.toFixed(4)}) ${unit}<br>` +
-            `where the reported uncertainty is an expanded uncertainty<br>` +
-            `calculated using a coverage factor k = ${k},<br>` +
-            `providing a level of confidence of approximately ${confidenceLevel}%`,
+            '$$y = \\bar{x} \\pm U \\quad (k = ' + k + ')$$',
+            `$$\\text{Result} = (${nominalValue} \\pm ${expandedUncertainty.toFixed(4)})\\text{ ${unit}}$$`,
             `<strong>Result = (${nominalValue} ± ${expandedUncertainty.toFixed(4)}) ${unit}</strong><br>(k=${k}, ~${confidenceLevel}% confidence)`
+        );
+
+        // Step 8: Dominant Uncertainty Contributor
+        const maxContrib = weightedUncertainties.length ? Math.max(...weightedUncertainties) : 0;
+        const domPct = combinedUncertainty > 0 ? (maxContrib / (combinedUncertainty * combinedUncertainty)) * 100 : 0;
+        addCalculationStep(8, 'Variance Contribution & Dominant Source',
+            '$$w_{\\max} = \\frac{(c_i u_i)_{\\max}^2}{u_c^2} \\times 100\\%$$',
+            `$$w_{\\max} = \\frac{${maxContrib.toFixed(6)}}{${(combinedUncertainty * combinedUncertainty).toFixed(6)}} \\times 100\\% = ${domPct.toFixed(1)}\\%$$`,
+            `Dominant Component Share: <strong>${domPct.toFixed(1)}%</strong>`
+        );
+
+        // Step 9: Coverage Interval Bounds
+        const lowBound = nominalValue - expandedUncertainty;
+        const highBound = nominalValue + expandedUncertainty;
+        addCalculationStep(9, 'Expanded Coverage Interval Bounds',
+            '$$[y_{\\min},\\; y_{\\max}] = [y - U,\\; y + U]$$',
+            `$$[${lowBound.toFixed(4)},\\; ${highBound.toFixed(4)}]\\text{ ${unit}}$$`,
+            `Interval Width: <strong>${(2 * expandedUncertainty).toFixed(4)} ${unit}</strong>`
+        );
+
+        // Step 10: Preliminary Uncertainty Verdict
+        addCalculationStep(10, 'Uncertainty Budget Summary & Preliminary Verdict',
+            '$$u_{\\text{rel}} = \\frac{U}{|y|} \\times 100\\%$$',
+            `$$u_{\\text{rel}} = ${relativeU.toFixed(3)}\\% \\;\\text{at } k = ${k}$$`,
+            `Status: <strong>${relativeU <= 1.0 ? 'HIGH PRECISION' : relativeU <= 5.0 ? 'STANDARD INDUSTRIAL' : 'WIDE UNCERTAINTY — REVIEW'}</strong>`
         );
 
         // Render MathJax

@@ -1581,7 +1581,7 @@ window.addEventListener('DOMContentLoaded', function() {
             `Stubs: <strong style="color: ${stubCompliant ? '#10B981' : '#EF4444'}">${stubCompliant ? 'COMPLIANT ✓' : 'TOO LONG ✗'}</strong>`
         );
 
-        // Step 7: PA specific power calculation
+        // Step 7: PA Power Budget / DP Termination & Bias Margin
         if (type === 'pa' || type === 'dp-pa') {
             const powerDraw = parseFloat(paPowerConsumption.value);
             const maxPower = 400; // Typical PA coupler limit
@@ -1589,11 +1589,42 @@ window.addEventListener('DOMContentLoaded', function() {
             const voltageDropEstimate = (powerDraw * 0.11 * trunk) / 1000; // Simplified: 110 ohm/km resistance
             
             addCalculationStep(7, 'PA Power Budget Analysis',
-                'Total device current and voltage drop',
-                `Total device current: ${powerDraw} mA<br>Maximum capacity: ${maxPower} mA<br>Estimated voltage drop: ${voltageDropEstimate.toFixed(2)} V<br>Segment length: ${trunk} m`,
+                '$$\\Delta V_{\\text{PA}} = \\frac{I_{\\text{draw}} \\cdot R_{\\text{loop}} \\cdot L_{\\text{trunk}}}{1000}$$',
+                `$$\\Delta V_{\\text{PA}} = \\frac{${powerDraw}\\text{ mA} \\times 0.11\\;\\Omega/\\text{m} \\times ${trunk}\\text{ m}}{1000} = ${voltageDropEstimate.toFixed(2)}\\text{ V}$$`,
                 `Power: <strong style="color: ${powerCompliant ? '#10B981' : '#EF4444'}">${powerCompliant ? 'ADEQUATE ✓' : 'EXCEEDS CAPACITY ✗'}</strong>`
             );
+        } else {
+            const dpLoopR = 0.11 * trunk;
+            addCalculationStep(7, 'DP RS-485 Cable Loop Attenuation Check',
+                '$$R_{\\text{loop,DP}} = R_{\\text{per-km}} \\times \\frac{L_{\\text{trunk}}}{1000}$$',
+                `$$R_{\\text{loop,DP}} = 110\\;\\Omega/\\text{km} \\times \\frac{${trunk}}{1000} = ${dpLoopR.toFixed(2)}\\;\\Omega$$`,
+                `Termination: <strong>Active 220 &Omega; / 390 &Omega; / 390 &Omega; at both ends</strong>`
+            );
         }
+
+        // Step 8: Bit Time & Signal Propagation Delay
+        const baudKbps = type === 'pa' ? 31.25 : baud;
+        const bitTimeUs = 1000 / baudKbps;
+        const propDelayUs = (effectiveLength / 200) * 1.0; // ~5 ns/m -> 1 us per 200 m
+        addCalculationStep(8, 'Bit Time & Signal Propagation Delay',
+            '$$T_{\\text{bit}} = \\frac{1}{f_{\\text{baud}}}, \\quad t_{\\text{prop}} \\approx \\frac{L_{\\text{eff}}}{v_p}$$',
+            `$$T_{\\text{bit}} = ${bitTimeUs.toFixed(3)}\\;\\mu\\text{s}, \\quad t_{\\text{prop}} \\approx ${propDelayUs.toFixed(2)}\\;\\mu\\text{s}$$`,
+            `Propagation Ratio: <strong>${((propDelayUs / bitTimeUs) * 100).toFixed(2)}% of 1 bit</strong>`
+        );
+
+        // Step 9: Segment Length & Device Utilization
+        addCalculationStep(9, 'Segment Length & Device Capacity Utilization',
+            '$$U_L = \\frac{L_{\\text{eff}}}{L_{\\text{max}}} \\times 100\\%, \\quad U_D = \\frac{N_{\\text{dev}}}{N_{\\text{max}}} \\times 100\\%$$',
+            `$$U_L = ${trunkUtilization.toFixed(1)}\\%, \\quad U_D = ${deviceUtilization.toFixed(1)}\\%$$`,
+            `Margin Remaining: <strong>${Math.max(0, maxLength - effectiveLength).toFixed(1)} m</strong>`
+        );
+
+        // Step 10: Final Network Architecture & Preliminary Verdict
+        addCalculationStep(10, 'Final Network Verdict & Repeater Summary',
+            '$$N_{\\text{seg}} = \\left\\lceil \\frac{N_{\\text{total}}}{N_{\\text{max}}} \\right\\rceil$$',
+            `$$N_{\\text{seg}} = ${segmentsNeeded}\\text{ segment(s)}, \\quad N_{\\text{rep}} = ${repeatersNeeded}\\text{ repeater(s)}$$`,
+            `Overall Status: <strong>${trunkCompliant && deviceCompliant && stubCompliant ? 'PASS — Verify against fieldbus profile' : 'REVIEW REQUIRED'}</strong>`
+        );
 
         // Render MathJax
         if (window.MathJax) {
