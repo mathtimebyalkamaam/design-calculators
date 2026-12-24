@@ -719,14 +719,16 @@ document.addEventListener('DOMContentLoaded', () => {
         } catch (_) {}
     });
 
-    // Safe MathJax fallback: prevents ReferenceError/TypeError on 146+ pages if MathJax CDN is slow or blocked
-    if (typeof window.MathJax === 'undefined') {
-        window.MathJax = {};
-    }
-    if (typeof window.MathJax.typesetPromise !== 'function') {
-        window.MathJax.typesetPromise = function () { return Promise.resolve(); };
-    }
-    if (typeof window.MathJax.typeset !== 'function') {
-        window.MathJax.typeset = function () {};
-    }
+    // Safe MathJax fallback: only stub after window load if MathJax CDN failed/blocked
+    window.addEventListener('load', function () {
+        if (typeof window.MathJax === 'undefined') {
+            window.MathJax = {};
+        }
+        if (typeof window.MathJax.typesetPromise !== 'function') {
+            window.MathJax.typesetPromise = function () { return Promise.resolve(); };
+        }
+        if (typeof window.MathJax.typeset !== 'function') {
+            window.MathJax.typeset = function () {};
+        }
+    });
 })();
