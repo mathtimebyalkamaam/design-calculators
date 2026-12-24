@@ -686,6 +686,37 @@ document.addEventListener('DOMContentLoaded', () => {
                 resultRoot.insertAdjacentElement('afterbegin', bar);
             }
         }
+
+        // 3. Inject a Reset button on calculator forms/cards that lack one
+        try {
+            const calcForm = document.querySelector('.calculator-form form, .calc-container form, form[id*="calc" i], form[id*="form" i]') || document.querySelector('.calculator-form, .calc-container');
+            if (calcForm && !calcForm.querySelector('button[type="reset"], [id*="reset" i], [class*="reset" i], [onclick*="reset" i]')) {
+                const calcBtn = calcForm.querySelector('#calculate-btn, button[id*="calc" i], button[type="submit"], .calculate-btn, .btn-primary');
+                if (calcBtn && calcBtn.parentNode) {
+                    const resetBtn = document.createElement('button');
+                    resetBtn.type = 'button';
+                    resetBtn.className = 'btn-reset-form';
+                    resetBtn.innerHTML = '<i class="fas fa-undo"></i> Reset';
+                    resetBtn.addEventListener('click', () => {
+                        calcForm.querySelectorAll('input, select, textarea').forEach((el) => {
+                            if (el.type === 'checkbox' || el.type === 'radio') {
+                                el.checked = el.defaultChecked;
+                            } else if (el.tagName === 'SELECT') {
+                                Array.from(el.options).forEach((opt) => {
+                                    opt.selected = opt.defaultSelected;
+                                });
+                            } else if (el.type !== 'button' && el.type !== 'submit' && el.type !== 'reset') {
+                                el.value = el.defaultValue;
+                            }
+                        });
+                        const res = document.querySelector('#result-container, #results-section, .result-container, #results-card');
+                        if (res) res.style.display = 'none';
+                        if (window.showSiteToast) window.showSiteToast('Inputs reset to defaults.');
+                    });
+                    calcBtn.insertAdjacentElement('afterend', resetBtn);
+                }
+            }
+        } catch (_) {}
     });
 
     // Safe MathJax fallback: prevents ReferenceError/TypeError on 146+ pages if MathJax CDN is slow or blocked
