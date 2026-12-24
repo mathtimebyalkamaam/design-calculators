@@ -1304,7 +1304,24 @@
                         </div>
                     `;
                     
-                    stepsContainer.innerHTML = step1Html + step2Html + step3Html;
+                    const pctVal = currentFraction * 100;
+                    const slopeGain = engineeringSpan / 16.0;
+                    const offsetIntercept = lrv - slopeGain * 4.0;
+                    const loopCurrentMax = 20.0;
+                    const namurStatus = currentInputMa < 3.6 ? 'NAMUR NE43 LOW FAULT (<3.6 mA)' : currentInputMa > 20.5 ? 'NAMUR NE43 HIGH FAULT (>20.5 mA)' : 'NORMAL 4-20 mA BAND';
+                    const adc12Counts = Math.round((currentInputMa / 20.0) * 4095);
+                    const adc16Counts = Math.round((currentInputMa / 20.0) * 65535);
+                    const resPer01Ma = slopeGain * 0.1;
+                    let extraSteps = `
+                        <div class="step-card"><h4><span class="number">4</span>Linear Transfer Slope ($m = \\Delta PV / \\Delta I$)</h4><div class="step-content"><div class="formula-block math-content">$$m = \\frac{URV - LRV}{20 - 4} = \\frac{${format(engineeringSpan)}}{16} = \\mathbf{${format(slopeGain)}\\;\\text{${pvUnit}/mA}}$$</div></div></div>
+                        <div class="step-card"><h4><span class="number">5</span>Zero-Intercept Constant ($b$)</h4><div class="step-content"><div class="formula-block math-content">$$b = LRV - 4m = ${format(lrv)} - 4(${format(slopeGain)}) = \\mathbf{${format(offsetIntercept)}\\;\\text{${pvUnit}}}$$</div></div></div>
+                        <div class="step-card"><h4><span class="number">6</span>Normalized Per-Unit Signal ($x_{\\text{pu}}$)</h4><div class="step-content"><div class="formula-block math-content">$$x_{\\text{pu}} = \\frac{I - 4}{16} = ${format(currentFraction, 4)} \\quad (${format(pctVal, 2)}\%)$$</div></div></div>
+                        <div class="step-card"><h4><span class="number">7</span>Sensitivity per 0.1 mA Loop Step</h4><div class="step-content"><div class="formula-block math-content">$$\\Delta PV_{0.1\\text{mA}} = 0.1 \\times m = \\mathbf{${format(resPer01Ma)}\\;\\text{${pvUnit}}}$$</div></div></div>
+                        <div class="step-card"><h4><span class="number">8</span>12-Bit PLC Raw Counts (0–4095 @ 0–20 mA)</h4><div class="step-content"><div class="formula-block math-content">$$N_{12} = \\text{round}\\left(\\frac{${format(currentInputMa)}}{20} \\times 4095\\right) = \\mathbf{${adc12Counts}}$$</div></div></div>
+                        <div class="step-card"><h4><span class="number">9</span>16-Bit High-Res Counts (0–65535 @ 0–20 mA)</h4><div class="step-content"><div class="formula-block math-content">$$N_{16} = \\text{round}\\left(\\frac{${format(currentInputMa)}}{20} \\times 65535\\right) = \\mathbf{${adc16Counts}}$$</div></div></div>
+                        <div class="step-card"><h4><span class="number">10</span>NAMUR NE43 Diagnostic &amp; Preliminary Verdict</h4><div class="step-content"><div class="formula-block math-content">$$PV = ${format(scaledValue)}\\;\\text{${pvUnit}} \\implies \\text{${namurStatus}}$$</div></div></div>
+                    `;
+                    stepsContainer.innerHTML = step1Html + step2Html + step3Html + extraSteps;
 
                     // --- 5. Populate Summary Table ---
                     resultsTbody.innerHTML = `

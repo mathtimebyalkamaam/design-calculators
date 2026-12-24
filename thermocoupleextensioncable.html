@@ -1635,6 +1635,20 @@
             html += `Ensure cable routing does not exceed this ambient temperature.`;
             html += `</div>`;
 
+            const estLenM = 50;
+            const estOhmPerM = type === 'K' ? 0.55 : type === 'J' ? 0.35 : 0.25;
+            const estLoopR = 2 * estLenM * estOhmPerM;
+            const seebeckUvPerC = type === 'K' ? 41.0 : type === 'J' ? 52.0 : type === 'T' ? 43.0 : type === 'E' ? 68.0 : 10.0;
+            const cjcDriftErrUv = seebeckUvPerC * 1.0;
+            const receiverInputZ = 1e6;
+            const loadingErrorPct = (estLoopR / (estLoopR + receiverInputZ)) * 100;
+            html += `<h4>Step 4: Color Code &amp; Polarity Identification</h4><div class="calculation-step">$$\\text{IEC: } ${data.iec.pos}/${data.iec.neg} \\;(${data.iec.jacket}), \quad \\text{ANSI: } ${data.ansi.pos}/${data.ansi.neg}$$</div>`;
+            html += `<h4>Step 5: Nominal Seebeck Sensitivity ($S$)</h4><div class="calculation-step">$$S_{\\text{Type ${type}}} \\approx \\mathbf{${seebeckUvPerC.toFixed(1)}\\;\\mu\\text{V}/^\\circ\\text{C}}$$</div>`;
+            html += `<h4>Step 6: Reference 50 m Extension Loop Resistance</h4><div class="calculation-step">$$R_{\\text{loop}} = 2 \\cdot L \\cdot r_{\\text{m}} = 2 \\times ${estLenM} \\times ${estOhmPerM} = \\mathbf{${estLoopR.toFixed(1)}\\;\\Omega}$$</div>`;
+            html += `<h4>Step 7: Input Impedance Loading Error ($Z_{\\text{in}} = 1\\text{ M}\\Omega$)</h4><div class="calculation-step">$$\\epsilon_{\\text{load}} = \\frac{R_{\\text{loop}}}{R_{\\text{loop}} + Z_{\\text{in}}} \\times 100\\% = \\mathbf{${loadingErrorPct.toFixed(5)}\\%}$$</div>`;
+            html += `<h4>Step 8: 1°C Junction Mismatch EMF Error</h4><div class="calculation-step">$$\\Delta E_{1^\\circ\\text{C}} = S \\times 1^\\circ\\text{C} = \\mathbf{${cjcDriftErrUv.toFixed(1)}\\;\\mu\\text{V}}$$</div>`;
+            html += `<h4>Step 9: Shield &amp; Ground-Loop Isolation Rule</h4><div class="calculation-step">$$\\text{Single-point shield ground at marshalling cabinet} \\implies \\Delta V_{\\text{ground}} = 0$$</div>`;
+            html += `<h4>Step 10: Preliminary Extension Cable Verdict</h4><div class="calculation-step">$$\\text{Use } ${code} \\;(${grade}) \\text{ with } ${ins.toUpperCase()} \\text{ jacket up to } ${tempLim}$$</div>`;
             document.getElementById('calculation-details').innerHTML = html;
 
             // 5. Update Table
