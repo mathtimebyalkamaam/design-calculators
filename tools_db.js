@@ -1168,5 +1168,17 @@ window.TOOLS_DB = [
         "href": "loop-power-budget",
         "category": "instrumentation",
         "icon": "fas fa-broadcast-tower"
+    },
+    {
+        "name": "Motor Locked-Rotor (I²t)",
+        "href": "motor-locked-rotor",
+        "category": "electrical",
+        "icon": "fas fa-cogs"
+    },
+    {
+        "name": "Coriolis/Vortex/Magmeter Sizer",
+        "href": "flowmeter-sizer",
+        "category": "instrumentation",
+        "icon": "fas fa-tachometer-alt"
     }
 ];

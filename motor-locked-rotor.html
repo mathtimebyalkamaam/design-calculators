@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Motor Locked-Rotor (I²t) &amp; Acceleration Time Calculator | Design Calculators</title>
+    <link rel="canonical" href="https://designcalculators.co.in/motor-locked-rotor" />
+    <meta name="description" content="Calculate induction motor acceleration time, Kloss torque-speed curve, starting I²t thermal energy, and safe hot/cold stall margin for DOL, Star-Delta, and Soft-Starter drives.">
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-23Y1V450SR"></script>
+    <script>
+        window.dataLayer = window.dataLayer || [];
+        function gtag() { dataLayer.push(arguments); }
+        gtag('js', new Date());
+        gtag('config', 'G-23Y1V450SR');
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Montserrat:wght@700;800;900&display=swap" onload="this.rel='stylesheet'">
+    <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Montserrat:wght@700;800;900&display=swap"></noscript>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="styles.css?v=20261220a">
+    <script>
+        window.MathJax = {
+            tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$'], ['\\[', '\\]']] },
+            svg: { fontCache: 'global' }
+        };
+    </script>
+    <script type="text/javascript" id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" defer></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.3/jspdf.plugin.autotable.min.js" defer></script>
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
+    <link rel="manifest" href="/site.webmanifest">
+    <link rel="icon" href="/favicon.ico" type="image/x-icon">
+    <style>
+        .calc-page-wrap { max-width: 1280px; margin: 28px auto 48px; padding: 0 20px; }
+        .tool-hero {
+            background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+            padding: 26px 28px; margin-bottom: 24px; box-shadow: 0 8px 24px rgba(15, 23, 42, 0.05);
+            display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px;
+        }
+        .tool-hero h1 { margin: 0 0 8px; font-size: 1.85rem; color: var(--heading, var(--primary)); font-family: 'Montserrat', sans-serif; }
+        .tool-hero p { margin: 0; color: var(--text-light); max-width: 760px; }
+        .unit-toggle-group { display: inline-flex; background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 4px; gap: 4px; }
+        .unit-btn { border: none; background: transparent; color: var(--text); padding: 8px 16px; border-radius: 7px; font-weight: 600; cursor: pointer; transition: all 0.2s; }
+        .unit-btn.active { background: var(--primary); color: #fff; }
+        .calc-grid { display: grid; grid-template-columns: minmax(320px, 440px) minmax(0, 1fr); gap: 24px; align-items: start; }
+        @media (max-width: 960px) { .calc-grid { grid-template-columns: 1fr; } }
+        .panel-card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 22px; box-shadow: 0 8px 24px rgba(15, 23, 42, 0.05); }
+        .panel-card h2, .panel-card h3 { margin-top: 0; color: var(--primary); font-size: 1.15rem; border-bottom: 1px solid var(--border); padding-bottom: 10px; margin-bottom: 16px; }
+        .form-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        @media (max-width: 520px) { .form-grid-2 { grid-template-columns: 1fr; } }
+        .form-group { margin-bottom: 14px; }
+        .form-group label { display: block; font-size: 0.88rem; font-weight: 600; margin-bottom: 6px; color: var(--text); }
+        .form-group input, .form-group select { width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); color: var(--text); font-size: 0.95rem; box-sizing: border-box; }
+        .btn-primary-full { width: 100%; padding: 13px 18px; background: var(--primary); color: #fff; border: none; border-radius: 9px; font-weight: 700; font-size: 1rem; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px; transition: transform 0.15s, opacity 0.2s; }
+        .btn-primary-full:hover { opacity: 0.94; transform: translateY(-1px); }
+        .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 14px; margin-bottom: 20px; }
+        .kpi-box { background: var(--bg); border: 1px solid var(--border); border-left: 4px solid var(--primary); border-radius: 10px; padding: 14px 16px; }
+        .kpi-box.pass { border-left-color: #10b981; }
+        .kpi-box.warn { border-left-color: #f59e0b; }
+        .kpi-box.fail { border-left-color: #ef4444; }
+        .kpi-label { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-light); font-weight: 600; }
+        .kpi-val { font-size: 1.45rem; font-weight: 800; color: var(--text); margin-top: 4px; }
+        .kpi-sub { font-size: 0.8rem; color: var(--text-light); margin-top: 2px; }
+        .visual-row { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-bottom: 22px; }
+        @media (max-width: 780px) { .visual-row { grid-template-columns: 1fr; } }
+        .visual-box { background: var(--bg); border: 1px solid var(--border); border-radius: 12px; padding: 14px; }
+        .visual-box h4 { margin: 0 0 10px; font-size: 0.95rem; color: var(--primary); }
+        .chart-wrap { position: relative; height: 260px; width: 100%; }
+        .step-card { background: var(--bg); border: 1px solid var(--border); border-left: 4px solid var(--primary); border-radius: 9px; padding: 14px 18px; margin-bottom: 12px; overflow-x: auto; }
+        .step-card h5 { margin: 0 0 6px; font-size: 0.96rem; color: var(--primary); }
+        .action-bar { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 18px; }
+        .btn-pdf { background: #10b981; color: #fff; border: none; border-radius: 8px; padding: 11px 18px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; }
+        .alert-banner { padding: 12px 16px; border-radius: 9px; margin-bottom: 16px; font-size: 0.92rem; font-weight: 500; display: none; }
+        .alert-banner.show { display: block; }
+        .alert-banner.pass { background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(16, 185, 129, 0.35); color: #047857; }
+        .alert-banner.warn { background: rgba(245, 158, 11, 0.12); border: 1px solid rgba(245, 158, 11, 0.35); color: #b45309; }
+        .alert-banner.fail { background: rgba(239, 68, 68, 0.12); border: 1px solid rgba(239, 68, 68, 0.35); color: #b91c1c; }
+        body.dark-mode .alert-banner.pass { color: #34d399; }
+        body.dark-mode .alert-banner.warn { color: #fbbf24; }
+        body.dark-mode .alert-banner.fail { color: #f87171; }
+    </style>
+</head>
+<body>
+    <header class="header">
+        <div class="header-bg-animation"></div>
+        <div class="container">
+            <nav class="navbar">
+                <a href="/" class="logo-container">
+                    <img src="/logo.webp" alt="Design Calculators Logo" class="logo">
+                    <div class="logo-text-group">
+                        <span class="logo-text">Design Calculators</span>
+                        <p class="logo-subtitle">Inspired by standards such as IEC, IEEE, ISA, ASME, and API.</p>
+                    </div>
+                </a>
+                <div class="nav-menu">
+                    <button class="mobile-menu-toggle" aria-label="Toggle menu"><i class="fas fa-bars"></i></button>
+                    <ul class="nav-links">
+                        <li><a href="/">Home</a></li>
+                        <li><a href="/electrical-calculators">Electrical</a></li>
+                        <li><a href="/instrumentation-calculators">Instrumentation</a></li>
+                        <li><a href="/mechanical-calculators">Mechanical</a></li>
+                        <li><a href="/#articles">Articles</a></li>
+                        <li><a href="/sitemap2">Site Map</a></li>
+                    </ul>
+                    <div class="theme-toggle">
+                        <i class="fas fa-sun icon"></i>
+                        <label class="switch">
+                            <input type="checkbox" id="theme-switch">
+                            <span class="slider"></span>
+                        </label>
+                        <i class="fas fa-moon icon"></i>
+                    </div>
+                </div>
+            </nav>
+        </div>
+    </header>
+
+    <main class="calc-page-wrap">
+        <div class="tool-hero">
+            <div>
+                <h1><i class="fas fa-cogs"></i> Motor Locked-Rotor ($I^2 t$) &amp; Acceleration Time Calculator</h1>
+                <p>Verify high-inertia fan, pump, or crusher starts: integrates Kloss motor torque vs. load torque to compute exact acceleration time ($t_{\text{acc}}$), starting $I^2 t$ thermal energy, and safe hot/cold stall margin.</p>
+            </div>
+            <div class="unit-toggle-group" role="group" aria-label="Power Units">
+                <button type="button" class="unit-btn active" id="btn-si" onclick="setMotorUnits('SI')">Metric (kW, N·m, kg·m²)</button>
+                <button type="button" class="unit-btn" id="btn-imp" onclick="setMotorUnits('IMP')">Imperial (HP, lb·ft, lb·ft²)</button>
+            </div>
+        </div>
+
+        <div class="calc-grid">
+            <section class="panel-card">
+                <h2><i class="fas fa-sliders-h"></i> Motor, Starter &amp; Load Inputs</h2>
+                <div class="form-grid-2">
+                    <div class="form-group">
+                        <label for="m-power">Motor Power (<span class="u-pwr">kW</span>)</label>
+                        <input type="number" id="m-power" step="any" min="0.5" value="110">
+                    </div>
+                    <div class="form-group">
+                        <label for="m-volt">Line Voltage (V)</label>
+                        <input type="number" id="m-volt" step="any" min="100" value="415">
+                    </div>
+                </div>
+
+                <div class="form-grid-2">
+                    <div class="form-group">
+                        <label for="m-rpm">Rated Speed (RPM)</label>
+                        <input type="number" id="m-rpm" step="any" min="100" value="1485">
+                    </div>
+                    <div class="form-group">
+                        <label for="m-sync">Sync Speed (RPM)</label>
+                        <select id="m-sync">
+                            <option value="3000">3000 RPM (2-Pole 50Hz)</option>
+                            <option value="1500" selected>1500 RPM (4-Pole 50Hz)</option>
+                            <option value="1000">1000 RPM (6-Pole 50Hz)</option>
+                            <option value="3600">3600 RPM (2-Pole 60Hz)</option>
+                            <option value="1800">1800 RPM (4-Pole 60Hz)</option>
+                            <option value="1200">1200 RPM (6-Pole 60Hz)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-grid-2">
+                    <div class="form-group">
+                        <label for="m-eff">Efficiency × PF (η · cosφ)</label>
+                        <input type="number" id="m-eff" step="any" min="0.4" max="0.99" value="0.84">
+                    </div>
+                    <div class="form-group">
+                        <label for="m-lrc">Locked-Rotor Current (×FLC)</label>
+                        <input type="number" id="m-lrc" step="any" min="2" max="12" value="6.5">
+                    </div>
+                </div>
+
+                <div class="form-grid-2">
+                    <div class="form-group">
+                        <label for="m-tmax">Breakdown Torque (×FLT)</label>
+                        <input type="number" id="m-tmax" step="any" min="1.3" max="4.0" value="2.5">
+                    </div>
+                    <div class="form-group">
+                        <label for="m-tstall">Safe Hot Stall Time (s)</label>
+                        <input type="number" id="m-tstall" step="any" min="2" value="14">
+                    </div>
+                </div>
+
+                <div class="form-grid-2">
+                    <div class="form-group">
+                        <label for="starter-type">Starting Method</label>
+                        <select id="starter-type" onchange="onStarterChange()">
+                            <option value="1.0" selected>DOL (100% Voltage)</option>
+                            <option value="0.577">Star-Delta (57.7% V / 33% T)</option>
+                            <option value="0.65">Autotransformer (65% Tap)</option>
+                            <option value="0.80">Soft Starter (80% V)</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="load-profile">Load Torque Profile</label>
+                        <select id="load-profile">
+                            <option value="quad" selected>Centrifugal Fan/Pump (∝ ω²)</option>
+                            <option value="const">Constant Torque (Conveyor/Comp)</option>
+                            <option value="unloaded">Unloaded Start (15% T_FL)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-grid-2">
+                    <div class="form-group">
+                        <label for="j-motor">Motor Inertia J_m (<span class="u-iner">kg·m²</span>)</label>
+                        <input type="number" id="j-motor" step="any" min="0.01" value="1.8">
+                    </div>
+                    <div class="form-group">
+                        <label for="j-load">Reflected Load J_L (<span class="u-iner">kg·m²</span>)</label>
+                        <input type="number" id="j-load" step="any" min="0.01" value="22.0">
+                    </div>
+                </div>
+
+                <button type="button" class="btn-primary-full" onclick="calculateLockedRotor()">
+                    <i class="fas fa-calculator"></i> Simulate Start &amp; Thermal I²t Margin
+                </button>
+            </section>
+
+            <section class="panel-card">
+                <h2><i class="fas fa-fire"></i> Acceleration &amp; Thermal Stall Diagnostics</h2>
+                <div id="verdict-banner" class="alert-banner"></div>
+
+                <div class="kpi-grid">
+                    <div class="kpi-box" id="kpi-tacc-box">
+                        <div class="kpi-label">Acceleration Time (t_acc)</div>
+                        <div class="kpi-val" id="kpi-tacc">--</div>
+                        <div class="kpi-sub" id="kpi-tacc-sub">--</div>
+                    </div>
+                    <div class="kpi-box" id="kpi-i2t-box">
+                        <div class="kpi-label">Start Thermal Usage</div>
+                        <div class="kpi-val" id="kpi-i2t">--</div>
+                        <div class="kpi-sub" id="kpi-i2t-sub">--</div>
+                    </div>
+                    <div class="kpi-box">
+                        <div class="kpi-label">Starting Current (I_start)</div>
+                        <div class="kpi-val" id="kpi-istart">--</div>
+                        <div class="kpi-sub" id="kpi-flc-sub">--</div>
+                    </div>
+                    <div class="kpi-box">
+                        <div class="kpi-label">Total Reflected Inertia</div>
+                        <div class="kpi-val" id="kpi-jtot">--</div>
+                        <div class="kpi-sub" id="kpi-tfl-sub">--</div>
+                    </div>
+                </div>
+
+                <div class="visual-row">
+                    <div class="visual-box">
+                        <h4><i class="fas fa-project-diagram"></i> Electromechanical Inertia &amp; Thermal Diagram</h4>
+                        <svg id="motor-svg" viewBox="0 0 420 240" style="width:100%;height:auto;display:block;"></svg>
+                    </div>
+                    <div class="visual-box">
+                        <h4><i class="fas fa-chart-line"></i> Torque-Speed &amp; Acceleration Profile</h4>
+                        <div class="chart-wrap">
+                            <canvas id="motor-chart"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="steps-container"></div>
+
+                <div class="action-bar">
+                    <button type="button" class="btn-pdf" onclick="generateMotorPDF()">
+                        <i class="fas fa-file-pdf"></i> Download Engineering PDF Report
+                    </button>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <footer>
+        <div class="container">
+            <div class="footer-disclaimer">
+                <p>All tools provide preliminary first-principles engineering estimates. Verify final motor thermal damage curves and relay settings against OEM motor datasheets.</p>
+            </div>
+            <div class="footer-bottom">
+                <p>&copy; 2026 Design Calculators. Created by <span style="color: var(--secondary); font-weight: bold;">Anil Sharma</span>. All rights reserved.</p>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        let mUnit = 'SI';
+        let motorChart = null;
+        let lastMotorReport = null;
+
+        function setMotorUnits(u) {
+            if (u === mUnit) return;
+            const prev = mUnit;
+            mUnit = u;
+            document.getElementById('btn-si').classList.toggle('active', u === 'SI');
+            document.getElementById('btn-imp').classList.toggle('active', u === 'IMP');
+            const pEl = document.getElementById('m-power');
+            const jmEl = document.getElementById('j-motor');
+            const jlEl = document.getElementById('j-load');
+            if (prev === 'SI' && u === 'IMP') {
+                pEl.value = (parseFloat(pEl.value) / 0.7457).toFixed(1);
+                jmEl.value = (parseFloat(jmEl.value) * 23.7304).toFixed(2);
+                jlEl.value = (parseFloat(jlEl.value) * 23.7304).toFixed(1);
+            } else {
+                pEl.value = (parseFloat(pEl.value) * 0.7457).toFixed(1);
+                jmEl.value = (parseFloat(jmEl.value) / 23.7304).toFixed(2);
+                jlEl.value = (parseFloat(jlEl.value) / 23.7304).toFixed(2);
+            }
+            document.querySelectorAll('.u-pwr').forEach(e => e.textContent = u === 'SI' ? 'kW' : 'HP');
+            document.querySelectorAll('.u-iner').forEach(e => e.textContent = u === 'SI' ? 'kg·m²' : 'lb·ft²');
+            calculateLockedRotor();
+        }
+
+        function onStarterChange() { calculateLockedRotor(); }
+
+        function drawMotorSVG(flc, iStart, tAcc, i2tPct, tStall) {
+            const svg = document.getElementById('motor-svg');
+            const col = i2tPct > 100 ? '#ef4444' : (i2tPct > 75 ? '#f59e0b' : '#10b981');
+            svg.innerHTML = `
+                <rect x="24" y="45" width="110" height="90" rx="10" fill="rgba(2,132,199,0.12)" stroke="#0284c7" stroke-width="2.5"/>
+                <text x="79" y="82" text-anchor="middle" font-size="12" font-weight="800" fill="currentColor">MOTOR</text>
+                <text x="79" y="100" text-anchor="middle" font-size="10.5" fill="#0284c7">I_FLC = ${flc.toFixed(1)} A</text>
+                <text x="79" y="116" text-anchor="middle" font-size="10.5" font-weight="700" fill="#d97706">I_start = ${iStart.toFixed(0)} A</text>
+
+                <line x1="134" y1="90" x2="215" y2="90" stroke="#475569" stroke-width="8"/>
+                <rect x="165" y="76" width="20" height="28" rx="3" fill="#64748b"/>
+
+                <circle cx="265" cy="90" r="46" fill="rgba(16,185,129,0.1)" stroke="#475569" stroke-width="3"/>
+                <text x="265" y="85" text-anchor="middle" font-size="11.5" font-weight="800" fill="currentColor">DRIVEN LOAD</text>
+                <text x="265" y="103" text-anchor="middle" font-size="10.5" fill="#64748b">High Inertia J_L</text>
+
+                <rect x="24" y="160" width="370" height="58" rx="8" fill="rgba(15,23,42,0.04)" stroke="${col}" stroke-width="2"/>
+                <rect x="34" y="192" width="350" height="14" rx="7" fill="rgba(148,163,184,0.25)"/>
+                <rect x="34" y="192" width="${Math.min(350, Math.max(8, 3.5 * i2tPct))}" height="14" rx="7" fill="${col}"/>
+                <text x="209" y="180" text-anchor="middle" font-size="11" font-weight="700" fill="${col}">Thermal Usage: ${i2tPct.toFixed(1)}% of Hot Stall Limit (t_acc = ${isFinite(tAcc) ? tAcc.toFixed(2) + ' s' : 'STALLED'} vs ${tStall} s)</text>
+            `;
+        }
+
+        function calculateLockedRotor() {
+            const rawP = Math.max(0.5, parseFloat(document.getElementById('m-power').value) || 110);
+            const V = Math.max(100, parseFloat(document.getElementById('m-volt').value) || 415);
+            const rpm = Math.max(100, parseFloat(document.getElementById('m-rpm').value) || 1485);
+            const syncRpm = parseInt(document.getElementById('m-sync').value) || 1500;
+            const effPf = Math.max(0.4, Math.min(0.99, parseFloat(document.getElementById('m-eff').value) || 0.84));
+            const lrcMult = Math.max(2, parseFloat(document.getElementById('m-lrc').value) || 6.5);
+            const tmaxMult = Math.max(1.3, parseFloat(document.getElementById('m-tmax').value) || 2.5);
+            const tStall = Math.max(2, parseFloat(document.getElementById('m-tstall').value) || 14);
+            const kV = parseFloat(document.getElementById('starter-type').value) || 1.0;
+            const loadType = document.getElementById('load-profile').value;
+            const rawJm = Math.max(0.01, parseFloat(document.getElementById('j-motor').value) || 1.8);
+            const rawJl = Math.max(0.01, parseFloat(document.getElementById('j-load').value) || 22.0);
+
+            const isSI = mUnit === 'SI';
+            const P_kW = isSI ? rawP : rawP * 0.7457;
+            const J_m = isSI ? rawJm : rawJm / 23.7304;
+            const J_L = isSI ? rawJl : rawJl / 23.7304;
+            const J_tot = J_m + J_L;
+
+            const FLC = (P_kW * 1000) / (Math.sqrt(3) * V * effPf);
+            const I_LRC = FLC * lrcMult;
+            const I_start = I_LRC * kV;
+            const omega_sync = (2 * Math.PI * syncRpm) / 60;
+            const omega_r = (2 * Math.PI * rpm) / 60;
+            const T_FL = (P_kW * 1000) / omega_r;
+            const s_r = Math.max(0.005, (syncRpm - rpm) / syncRpm);
+            const s_m = s_r * (tmaxMult + Math.sqrt(Math.max(0, tmaxMult * tmaxMult - 1)));
+
+            // Integrate from s=1.0 down to s=s_r in 20 steps
+            const N_steps = 20;
+            const ds = (1.0 - s_r) / N_steps;
+            let tAcc = 0;
+            let i2tStart = 0;
+            let stalled = false;
+            const speedLabels = [];
+            const tmCurve = [];
+            const tlCurve = [];
+
+            for (let i = 0; i < N_steps; i++) {
+                const s = 1.0 - (i + 0.5) * ds;
+                const wRatio = 1 - s;
+                const Tm_dol = T_FL * ((2 * tmaxMult) / (s / s_m + s_m / s));
+                const Tm = Tm_dol * kV * kV;
+                let Tl = 0;
+                if (loadType === 'quad') Tl = T_FL * (0.10 + 0.85 * wRatio * wRatio);
+                else if (loadType === 'const') Tl = T_FL * 0.85;
+                else Tl = T_FL * 0.15;
+
+                const dT = Tm - Tl;
+                speedLabels.push(Math.round(syncRpm * wRatio) + ' RPM');
+                tmCurve.push(Number(Tm.toFixed(1)));
+                tlCurve.push(Number(Tl.toFixed(1)));
+
+                if (dT <= 1e-3) {
+                    stalled = true;
+                } else {
+                    const dw = ds * omega_sync;
+                    const dt = (J_tot * dw) / dT;
+                    tAcc += dt;
+                    // Approximate current decay with slip s
+                    const I_step = FLC * (1 + (lrcMult - 1) * Math.pow(s, 0.7)) * kV;
+                    i2tStart += I_step * I_step * dt;
+                }
+            }
+
+            const i2tLimit = I_LRC * I_LRC * tStall;
+            const i2tPct = stalled ? 999 : (i2tStart / i2tLimit) * 100;
+            const tEquivHot = stalled ? Infinity : i2tStart / (I_LRC * I_LRC);
+
+            document.getElementById('kpi-tacc').textContent = stalled ? 'STALLED' : `${tAcc.toFixed(2)} s`;
+            document.getElementById('kpi-tacc-sub').textContent = `Safe hot stall: ${tStall.toFixed(1)} s`;
+            document.getElementById('kpi-i2t').textContent = stalled ? '>100%' : `${i2tPct.toFixed(1)}%`;
+            document.getElementById('kpi-i2t-sub').textContent = stalled ? 'Torque deficit!' : `Equiv. ${tEquivHot.toFixed(2)} s @ LRC`;
+            document.getElementById('kpi-istart').textContent = `${I_start.toFixed(1)} A`;
+            document.getElementById('kpi-flc-sub').textContent = `FLC = ${FLC.toFixed(1)} A (${(kV * 100).toFixed(0)}% V)`;
+            document.getElementById('kpi-jtot').textContent = `${(isSI ? J_tot : J_tot * 23.7304).toFixed(2)} ${isSI ? 'kg·m²' : 'lb·ft²'}`;
+            document.getElementById('kpi-tfl-sub').textContent = `T_FL = ${T_FL.toFixed(1)} N·m`;
+
+            const banner = document.getElementById('verdict-banner');
+            const k1 = document.getElementById('kpi-tacc-box');
+            const k2 = document.getElementById('kpi-i2t-box');
+            k1.className = 'kpi-box'; k2.className = 'kpi-box';
+
+            if (stalled || i2tPct >= 100) {
+                banner.className = 'alert-banner fail show';
+                banner.innerHTML = `<i class="fas fa-exclamation-circle"></i> <strong>THERMAL STALL / TRIP RISK:</strong> ${stalled ? 'Motor torque drops below load torque during acceleration (unable to reach rated speed).' : `Starting thermal energy (${i2tPct.toFixed(1)}%) exceeds the safe hot locked-rotor I²t limit.`} Use higher starter tap, VFD, or unload the driven machine.`;
+                k1.classList.add('fail'); k2.classList.add('fail');
+            } else if (i2tPct >= 75) {
+                banner.className = 'alert-banner warn show';
+                banner.innerHTML = `<i class="fas fa-exclamation-triangle"></i> <strong>TIGHT THERMAL MARGIN:</strong> Start succeeds in ${tAcc.toFixed(2)} s, consuming ${i2tPct.toFixed(1)}% of hot stall capacity. Allow full cool-down between consecutive starts.`;
+                k1.classList.add('warn'); k2.classList.add('warn');
+            } else {
+                banner.className = 'alert-banner pass show';
+                banner.innerHTML = `<i class="fas fa-check-circle"></i> <strong>SAFE ACCELERATION:</strong> Motor reaches full speed in ${tAcc.toFixed(2)} s using only ${i2tPct.toFixed(1)}% of hot stall I²t limit.`;
+                k1.classList.add('pass'); k2.classList.add('pass');
+            }
+
+            drawMotorSVG(FLC, I_start, stalled ? Infinity : tAcc, i2tPct, tStall);
+
+            const ctx = document.getElementById('motor-chart').getContext('2d');
+            if (motorChart) motorChart.destroy();
+            if (typeof Chart !== 'undefined') {
+                motorChart = new Chart(ctx, {
+                    type: 'line',
+                    data: {
+                        labels: speedLabels,
+                        datasets: [
+                            { label: 'Motor Torque (N·m)', data: tmCurve, borderColor: '#0284c7', backgroundColor: 'rgba(2,132,199,0.1)', borderWidth: 2.5, tension: 0.25 },
+                            { label: 'Load Torque (N·m)', data: tlCurve, borderColor: '#f59e0b', backgroundColor: 'rgba(245,158,11,0.1)', borderWidth: 2.5, tension: 0.25 }
+                        ]
+                    },
+                    options: {
+                        responsive: true, maintainAspectRatio: false,
+                        scales: {
+                            x: { title: { display: true, text: 'Rotor Speed (RPM)' } },
+                            y: { title: { display: true, text: 'Torque (N·m)' } }
+                        }
+                    }
+                });
+            }
+
+            const steps = [
+                { t: "Step 1: Full-Load Current (FLC)", f: `$$I_{\\text{FLC}} = \\frac{P \\cdot 1000}{\\sqrt{3}\\,V\\,(\\eta \\cos\\varphi)} = \\frac{${(P_kW*1000).toFixed(0)}}{\\sqrt{3} \\times ${V} \\times ${effPf}} = \\mathbf{${FLC.toFixed(2)}\\ \\text{A}}$$` },
+                { t: "Step 2: Starting Current (Voltage-Scaled)", f: `$$I_{\\text{start}} = k_V \\cdot k_{\\text{LRC}} \\cdot I_{\\text{FLC}} = ${kV.toFixed(3)} \\times ${lrcMult} \\times ${FLC.toFixed(1)} = \\mathbf{${I_start.toFixed(1)}\\ \\text{A}}$$` },
+                { t: "Step 3: Full-Load Shaft Torque", f: `$$T_{\\text{FL}} = \\frac{P \\cdot 1000}{\\omega_r} = \\frac{${(P_kW*1000).toFixed(0)}}{${omega_r.toFixed(2)}} = \\mathbf{${T_FL.toFixed(2)}\\ \\text{N}\\cdot\\text{m}}$$` },
+                { t: "Step 4: Rated Slip & Breakdown Slip (Kloss)", f: `$$s_r = \\frac{N_s - N_r}{N_s} = \\mathbf{${s_r.toFixed(4)}}, \\quad s_m = s_r\\left(\\frac{T_{\\max}}{T_{\\text{FL}}} + \\sqrt{\\left(\\frac{T_{\\max}}{T_{\\text{FL}}}\\right)^2 - 1}\\right) = \\mathbf{${s_m.toFixed(4)}}$$` },
+                { t: "Step 5: Starter Voltage Torque Scaling", f: `$$T_{m}(s) = k_V^2 \\cdot \\frac{2\\,T_{\\max}}{s/s_m + s_m/s} \\quad (k_V^2 = \\mathbf{${(kV*kV).toFixed(3)}})$$` },
+                { t: "Step 6: Total Combined Rotational Inertia", f: `$$J_{\\text{total}} = J_m + J_{L,\\text{reflected}} = ${J_m.toFixed(2)} + ${J_L.toFixed(2)} = \\mathbf{${J_tot.toFixed(2)}\\ \\text{kg}\\cdot\\text{m}^2}$$` },
+                { t: "Step 7: Numerical Acceleration Time", f: `$$t_{\\text{acc}} = \\int_{0}^{\\omega_r} \\frac{J_{\\text{total}}}{T_m(\\omega) - T_L(\\omega)}\\,d\\omega = \\mathbf{${stalled ? '\\infty\\ (\\text{STALLED})' : tAcc.toFixed(2) + '\\ \\text{s}'}}$$` },
+                { t: "Step 8: Allowable Hot Locked-Rotor Thermal Limit", f: `$$(I^2 t)_{\\text{limit}} = I_{\\text{LRC}}^2 \\cdot t_{\\text{stall,hot}} = ${I_LRC.toFixed(1)}^2 \\times ${tStall} = \\mathbf{${i2tLimit.toExponential(3)}\\ \\text{A}^2\\text{s}}$$` },
+                { t: "Step 9: Integrated Starting Thermal Energy", f: `$$(I^2 t)_{\\text{start}} = \\int_0^{t_{\\text{acc}}} I(t)^2\\,dt = \\mathbf{${stalled ? '\\text{EXCEEDS LIMIT}' : i2tStart.toExponential(3) + '\\ \\text{A}^2\\text{s}'}}$$` },
+                { t: "Step 10: Thermal Margin & Relay Coordination Check", f: `$$\\text{Thermal Usage} = \\frac{(I^2 t)_{\\text{start}}}{(I^2 t)_{\\text{limit}}} \\times 100\\% = \\mathbf{${stalled ? '>100\\%' : i2tPct.toFixed(1) + '\\%'}}$$` }
+            ];
+
+            document.getElementById('steps-container').innerHTML = '<h3 style="margin-bottom:14px;"><i class="fas fa-list-ol"></i> 10-Step Electromechanical &amp; Thermal Derivation</h3>' +
+                steps.map(s => `<div class="step-card"><h5>${s.t}</h5><div>${s.f}</div></div>`).join('');
+
+            if (window.MathJax && window.MathJax.typesetPromise) window.MathJax.typesetPromise();
+            lastMotorReport = { P_kW, V, rpm, FLC, I_start, T_FL, J_tot, tAcc, stalled, i2tPct, tStall, tEquivHot };
+        }
+
+        function generateMotorPDF() {
+            if (!lastMotorReport) calculateLockedRotor();
+            if (!window.jspdf) { window.print(); return; }
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+            doc.setFontSize(16); doc.text('Design Calculators — Motor Locked-Rotor & Acceleration Report', 14, 18);
+            doc.setFontSize(10);
+            doc.text(`Motor: ${lastMotorReport.P_kW.toFixed(1)} kW | ${lastMotorReport.V} V | ${lastMotorReport.rpm} RPM`, 14, 28);
+            doc.autoTable({
+                startY: 35,
+                head: [['Parameter', 'Value']],
+                body: [
+                    ['Full-Load Current (FLC)', `${lastMotorReport.FLC.toFixed(2)} A`],
+                    ['Starting Current (I_start)', `${lastMotorReport.I_start.toFixed(1)} A`],
+                    ['Full-Load Torque (T_FL)', `${lastMotorReport.T_FL.toFixed(1)} N-m`],
+                    ['Total Inertia (J_total)', `${lastMotorReport.J_tot.toFixed(2)} kg-m^2`],
+                    ['Acceleration Time (t_acc)', lastMotorReport.stalled ? 'STALLED' : `${lastMotorReport.tAcc.toFixed(2)} s`],
+                    ['Hot Stall Limit (t_stall)', `${lastMotorReport.tStall.toFixed(1)} s`],
+                    ['Start Thermal Usage (% I2t)', lastMotorReport.stalled ? '>100%' : `${lastMotorReport.i2tPct.toFixed(1)}%`]
+                ]
+            });
+            doc.text('Preliminary first-principles engineering estimate — verify against motor thermal curves.', 14, doc.lastAutoTable.finalY + 12);
+            doc.save('motor-locked-rotor-report.pdf');
+        }
+
+        document.addEventListener('DOMContentLoaded', calculateLockedRotor);
+    </script>
+    <script src="main.js?v=20261224a"></script>
+</body>
+</html>
