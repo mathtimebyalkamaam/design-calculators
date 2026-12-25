@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>4–20 mA Loop Power Budget &amp; Max Resistance Calculator | Design Calculators</title>
+    <link rel="canonical" href="https://designcalculators.co.in/loop-power-budget" />
+    <meta name="description" content="Calculate 4-20 mA current loop voltage budget, maximum allowable loop resistance, copper cable drop at ambient temperature, HART 250-ohm compliance, and maximum cable distance.">
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-23Y1V450SR"></script>
+    <script>
+        window.dataLayer = window.dataLayer || [];
+        function gtag() { dataLayer.push(arguments); }
+        gtag('js', new Date());
+        gtag('config', 'G-23Y1V450SR');
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Montserrat:wght@700;800;900&display=swap" onload="this.rel='stylesheet'">
+    <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Montserrat:wght@700;800;900&display=swap"></noscript>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="styles.css?v=20261220a">
+    <script>
+        window.MathJax = {
+            tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$'], ['\\[', '\\]']] },
+            svg: { fontCache: 'global' }
+        };
+    </script>
+    <script type="text/javascript" id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" defer></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.3/jspdf.plugin.autotable.min.js" defer></script>
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
+    <link rel="manifest" href="/site.webmanifest">
+    <link rel="icon" href="/favicon.ico" type="image/x-icon">
+    <style>
+        .calc-page-wrap { max-width: 1280px; margin: 28px auto 48px; padding: 0 20px; }
+        .tool-hero {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 26px 28px;
+            margin-bottom: 24px;
+            box-shadow: 0 8px 24px rgba(15, 23, 42, 0.05);
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 16px;
+        }
+        .tool-hero h1 { margin: 0 0 8px; font-size: 1.85rem; color: var(--heading, var(--primary)); font-family: 'Montserrat', sans-serif; }
+        .tool-hero p { margin: 0; color: var(--text-light); max-width: 760px; }
+        .unit-toggle-group {
+            display: inline-flex;
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 4px;
+            gap: 4px;
+        }
+        .unit-btn {
+            border: none;
+            background: transparent;
+            color: var(--text);
+            padding: 8px 16px;
+            border-radius: 7px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .unit-btn.active { background: var(--primary); color: #fff; }
+        .calc-grid {
+            display: grid;
+            grid-template-columns: minmax(320px, 440px) minmax(0, 1fr);
+            gap: 24px;
+            align-items: start;
+        }
+        @media (max-width: 960px) { .calc-grid { grid-template-columns: 1fr; } }
+        .panel-card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 22px;
+            box-shadow: 0 8px 24px rgba(15, 23, 42, 0.05);
+        }
+        .panel-card h2, .panel-card h3 {
+            margin-top: 0;
+            color: var(--primary);
+            font-size: 1.15rem;
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 10px;
+            margin-bottom: 16px;
+        }
+        .form-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        @media (max-width: 520px) { .form-grid-2 { grid-template-columns: 1fr; } }
+        .form-group { margin-bottom: 14px; }
+        .form-group label { display: block; font-size: 0.88rem; font-weight: 600; margin-bottom: 6px; color: var(--text); }
+        .form-group input, .form-group select {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            background: var(--bg);
+            color: var(--text);
+            font-size: 0.95rem;
+            box-sizing: border-box;
+        }
+        .btn-primary-full {
+            width: 100%;
+            padding: 13px 18px;
+            background: var(--primary);
+            color: #fff;
+            border: none;
+            border-radius: 9px;
+            font-weight: 700;
+            font-size: 1rem;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: transform 0.15s, opacity 0.2s;
+        }
+        .btn-primary-full:hover { opacity: 0.94; transform: translateY(-1px); }
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+            gap: 14px;
+            margin-bottom: 20px;
+        }
+        .kpi-box {
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-left: 4px solid var(--primary);
+            border-radius: 10px;
+            padding: 14px 16px;
+        }
+        .kpi-box.pass { border-left-color: #10b981; }
+        .kpi-box.warn { border-left-color: #f59e0b; }
+        .kpi-box.fail { border-left-color: #ef4444; }
+        .kpi-label { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-light); font-weight: 600; }
+        .kpi-val { font-size: 1.45rem; font-weight: 800; color: var(--text); margin-top: 4px; }
+        .kpi-sub { font-size: 0.8rem; color: var(--text-light); margin-top: 2px; }
+        .visual-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 18px;
+            margin-bottom: 22px;
+        }
+        @media (max-width: 780px) { .visual-row { grid-template-columns: 1fr; } }
+        .visual-box {
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 14px;
+        }
+        .visual-box h4 { margin: 0 0 10px; font-size: 0.95rem; color: var(--primary); }
+        .chart-wrap { position: relative; height: 260px; width: 100%; }
+        .step-card {
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-left: 4px solid var(--primary);
+            border-radius: 9px;
+            padding: 14px 18px;
+            margin-bottom: 12px;
+            overflow-x: auto;
+        }
+        .step-card h5 { margin: 0 0 6px; font-size: 0.96rem; color: var(--primary); }
+        .action-bar { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 18px; }
+        .btn-pdf {
+            background: #10b981;
+            color: #fff;
+            border: none;
+            border-radius: 8px;
+            padding: 11px 18px;
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .alert-banner {
+            padding: 12px 16px;
+            border-radius: 9px;
+            margin-bottom: 16px;
+            font-size: 0.92rem;
+            font-weight: 500;
+            display: none;
+        }
+        .alert-banner.show { display: block; }
+        .alert-banner.pass { background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(16, 185, 129, 0.35); color: #047857; }
+        .alert-banner.warn { background: rgba(245, 158, 11, 0.12); border: 1px solid rgba(245, 158, 11, 0.35); color: #b45309; }
+        .alert-banner.fail { background: rgba(239, 68, 68, 0.12); border: 1px solid rgba(239, 68, 68, 0.35); color: #b91c1c; }
+        body.dark-mode .alert-banner.pass { color: #34d399; }
+        body.dark-mode .alert-banner.warn { color: #fbbf24; }
+        body.dark-mode .alert-banner.fail { color: #f87171; }
+    </style>
+</head>
+<body>
+    <header class="header">
+        <div class="header-bg-animation"></div>
+        <div class="container">
+            <nav class="navbar">
+                <a href="/" class="logo-container">
+                    <img src="/logo.webp" alt="Design Calculators Logo" class="logo">
+                    <div class="logo-text-group">
+                        <span class="logo-text">Design Calculators</span>
+                        <p class="logo-subtitle">Inspired by standards such as IEC, IEEE, ISA, ASME, and API.</p>
+                    </div>
+                </a>
+                <div class="nav-menu">
+                    <button class="mobile-menu-toggle" aria-label="Toggle menu"><i class="fas fa-bars"></i></button>
+                    <ul class="nav-links">
+                        <li><a href="/">Home</a></li>
+                        <li><a href="/electrical-calculators">Electrical</a></li>
+                        <li><a href="/instrumentation-calculators">Instrumentation</a></li>
+                        <li><a href="/mechanical-calculators">Mechanical</a></li>
+                        <li><a href="/#articles">Articles</a></li>
+                        <li><a href="/sitemap2">Site Map</a></li>
+                    </ul>
+                    <div class="theme-toggle">
+                        <i class="fas fa-sun icon"></i>
+                        <label class="switch">
+                            <input type="checkbox" id="theme-switch">
+                            <span class="slider"></span>
+                        </label>
+                        <i class="fas fa-moon icon"></i>
+                    </div>
+                </div>
+            </nav>
+        </div>
+    </header>
+
+    <main class="calc-page-wrap">
+        <div class="tool-hero">
+            <div>
+                <h1><i class="fas fa-broadcast-tower"></i> 4–20 mA Loop Power Budget &amp; Max Resistance Calculator</h1>
+                <p>Verify 2-wire transmitter terminal voltage at maximum alarm current ($I_{\max}$), compute temperature-corrected copper cable loop resistance, check IS barrier &amp; HART compliance, and determine maximum cable distance.</p>
+            </div>
+            <div class="unit-toggle-group" role="group" aria-label="Length Units">
+                <button type="button" class="unit-btn active" id="btn-m" onclick="setLenUnit('m')">Metric (m, °C)</button>
+                <button type="button" class="unit-btn" id="btn-ft" onclick="setLenUnit('ft')">Imperial (ft, °F)</button>
+            </div>
+        </div>
+
+        <div class="calc-grid">
+            <section class="panel-card">
+                <h2><i class="fas fa-sliders-h"></i> Loop &amp; Field Device Inputs</h2>
+                <div class="form-grid-2">
+                    <div class="form-group">
+                        <label for="v-supply">Nominal Supply V_sup (VDC)</label>
+                        <input type="number" id="v-supply" step="any" min="5" value="24">
+                    </div>
+                    <div class="form-group">
+                        <label for="v-tol">Supply Tolerance Drop (%)</label>
+                        <input type="number" id="v-tol" step="any" min="0" max="30" value="5">
+                    </div>
+                </div>
+
+                <div class="form-grid-2">
+                    <div class="form-group">
+                        <label for="v-tx-min">Transmitter Min V_tx,min (VDC)</label>
+                        <input type="number" id="v-tx-min" step="any" min="1" value="12.0">
+                    </div>
+                    <div class="form-group">
+                        <label for="i-max">Max Alarm Current I_max (mA)</label>
+                        <input type="number" id="i-max" step="any" min="20" max="30" value="21.5">
+                    </div>
+                </div>
+
+                <div class="form-grid-2">
+                    <div class="form-group">
+                        <label for="cable-size">Instrument Cable Size</label>
+                        <select id="cable-size">
+                            <option value="36.0">0.5 mm² (~20 AWG) — 36.0 Ω/km</option>
+                            <option value="24.5" selected>0.75 mm² (~18 AWG) — 24.5 Ω/km</option>
+                            <option value="18.1">1.0 mm² (~17 AWG) — 18.1 Ω/km</option>
+                            <option value="12.1">1.5 mm² (~16 AWG) — 12.1 Ω/km</option>
+                            <option value="7.41">2.5 mm² (~14 AWG) — 7.41 Ω/km</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="cable-len">One-Way Cable Run L (<span class="u-len">m</span>)</label>
+                        <input type="number" id="cable-len" step="any" min="1" value="450">
+                    </div>
+                </div>
+
+                <div class="form-grid-2">
+                    <div class="form-group">
+                        <label for="amb-temp">Ambient Temp (<span class="u-temp">°C</span>)</label>
+                        <input type="number" id="amb-temp" step="any" value="45">
+                    </div>
+                    <div class="form-group">
+                        <label for="r-ai">PLC/DCS AI Input R_AI (Ω)</label>
+                        <input type="number" id="r-ai" step="any" min="0" value="250">
+                    </div>
+                </div>
+
+                <div class="form-grid-2">
+                    <div class="form-group">
+                        <label for="r-barrier">IS Barrier / Isolator R_bar (Ω)</label>
+                        <input type="number" id="r-barrier" step="any" min="0" value="180">
+                    </div>
+                    <div class="form-group">
+                        <label for="v-aux">Aux / Diode / Indicator Drop (V)</label>
+                        <input type="number" id="v-aux" step="any" min="0" value="0">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="hart-res">External HART 250 Ω Resistor</label>
+                    <select id="hart-res">
+                        <option value="0" selected>Not Needed (PLC AI ≥ 250 Ω)</option>
+                        <option value="250">Add 250 Ω Series HART Resistor</option>
+                    </select>
+                </div>
+
+                <button type="button" class="btn-primary-full" onclick="calculateLoop()">
+                    <i class="fas fa-calculator"></i> Calculate Loop Power Budget
+                </button>
+            </section>
+
+            <section class="panel-card">
+                <h2><i class="fas fa-bolt"></i> Loop Voltage &amp; Resistance Diagnostics</h2>
+                <div id="verdict-banner" class="alert-banner"></div>
+
+                <div class="kpi-grid">
+                    <div class="kpi-box" id="kpi-vtx-box">
+                        <div class="kpi-label">Actual V_tx @ I_max</div>
+                        <div class="kpi-val" id="kpi-vtx">--</div>
+                        <div class="kpi-sub" id="kpi-vtx-sub">--</div>
+                    </div>
+                    <div class="kpi-box" id="kpi-rmax-box">
+                        <div class="kpi-label">Max Loop Resistance</div>
+                        <div class="kpi-val" id="kpi-rmax">--</div>
+                        <div class="kpi-sub" id="kpi-rtot-sub">--</div>
+                    </div>
+                    <div class="kpi-box">
+                        <div class="kpi-label">Max Cable Distance</div>
+                        <div class="kpi-val" id="kpi-lmax">--</div>
+                        <div class="kpi-sub" id="kpi-lmax-sub">--</div>
+                    </div>
+                    <div class="kpi-box" id="kpi-hart-box">
+                        <div class="kpi-label">HART Loop Window</div>
+                        <div class="kpi-val" id="kpi-hart">--</div>
+                        <div class="kpi-sub">Target: 230–1100 Ω</div>
+                    </div>
+                </div>
+
+                <div class="visual-row">
+                    <div class="visual-box">
+                        <h4><i class="fas fa-project-diagram"></i> 4–20 mA Series Loop Schematic</h4>
+                        <svg id="loop-svg" viewBox="0 0 420 240" style="width:100%;height:auto;display:block;"></svg>
+                    </div>
+                    <div class="visual-box">
+                        <h4><i class="fas fa-chart-line"></i> Transmitter Voltage vs. Loop Current</h4>
+                        <div class="chart-wrap">
+                            <canvas id="loop-chart"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="steps-container"></div>
+
+                <div class="action-bar">
+                    <button type="button" class="btn-pdf" onclick="generateLoopPDF()">
+                        <i class="fas fa-file-pdf"></i> Download Engineering PDF Report
+                    </button>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <footer>
+        <div class="container">
+            <div class="footer-disclaimer">
+                <p>All tools provide preliminary first-principles engineering estimates. Verify final loop entity parameters and power budgets against instrument &amp; barrier datasheets.</p>
+            </div>
+            <div class="footer-bottom">
+                <p>&copy; 2026 Design Calculators. Created by <span style="color: var(--secondary); font-weight: bold;">Anil Sharma</span>. All rights reserved.</p>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        let lenUnit = 'm';
+        let loopChart = null;
+        let lastLoopReport = null;
+
+        function setLenUnit(u) {
+            if (u === lenUnit) return;
+            const prev = lenUnit;
+            lenUnit = u;
+            document.getElementById('btn-m').classList.toggle('active', u === 'm');
+            document.getElementById('btn-ft').classList.toggle('active', u === 'ft');
+
+            const lEl = document.getElementById('cable-len');
+            const tEl = document.getElementById('amb-temp');
+            if (prev === 'm' && u === 'ft') {
+                lEl.value = (parseFloat(lEl.value) * 3.28084).toFixed(0);
+                tEl.value = ((parseFloat(tEl.value) * 9 / 5) + 32).toFixed(1);
+            } else {
+                lEl.value = (parseFloat(lEl.value) / 3.28084).toFixed(0);
+                tEl.value = ((parseFloat(tEl.value) - 32) * 5 / 9).toFixed(1);
+            }
+            document.querySelectorAll('.u-len').forEach(e => e.textContent = u);
+            document.querySelectorAll('.u-temp').forEach(e => e.textContent = u === 'm' ? '°C' : '°F');
+            calculateLoop();
+        }
+
+        function drawLoopSVG(vSupMin, vTxActual, vTxMin, rWire, rAI, rBar, iMaxmA) {
+            const svg = document.getElementById('loop-svg');
+            const okCol = vTxActual >= vTxMin ? '#10b981' : '#ef4444';
+            svg.innerHTML = `
+                <rect x="20" y="30" width="380" height="175" rx="12" fill="none" stroke="#64748b" stroke-width="2.5"/>
+                <rect x="35" y="12" width="105" height="36" rx="6" fill="var(--card,#fff)" stroke="#0284c7" stroke-width="2"/>
+                <text x="87" y="29" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0284c7">PSU (Min)</text>
+                <text x="87" y="42" text-anchor="middle" font-size="10.5" font-weight="800" fill="currentColor">${vSupMin.toFixed(2)} VDC</text>
+
+                <rect x="165" y="12" width="105" height="36" rx="6" fill="var(--card,#fff)" stroke="#f59e0b" stroke-width="2"/>
+                <text x="217" y="29" text-anchor="middle" font-size="10.5" font-weight="700" fill="#d97706">IS Barrier</text>
+                <text x="217" y="42" text-anchor="middle" font-size="10.5" font-weight="800" fill="currentColor">${rBar.toFixed(0)} Ω</text>
+
+                <rect x="295" y="12" width="95" height="36" rx="6" fill="var(--card,#fff)" stroke="#6366f1" stroke-width="2"/>
+                <text x="342" y="29" text-anchor="middle" font-size="10.5" font-weight="700" fill="#6366f1">2-Way Cable</text>
+                <text x="342" y="42" text-anchor="middle" font-size="10.5" font-weight="800" fill="currentColor">${rWire.toFixed(1)} Ω</text>
+
+                <rect x="255" y="185" width="130" height="42" rx="6" fill="var(--card,#fff)" stroke="${okCol}" stroke-width="2.5"/>
+                <text x="320" y="203" text-anchor="middle" font-size="10.5" font-weight="700" fill="${okCol}">Transmitter</text>
+                <text x="320" y="218" text-anchor="middle" font-size="10.5" font-weight="800" fill="currentColor">V_tx = ${vTxActual.toFixed(2)} V</text>
+
+                <rect x="35" y="185" width="120" height="42" rx="6" fill="var(--card,#fff)" stroke="#0f172a" stroke-width="2"/>
+                <text x="95" y="203" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0284c7">PLC / DCS AI</text>
+                <text x="95" y="218" text-anchor="middle" font-size="10.5" font-weight="800" fill="currentColor">R_AI = ${rAI.toFixed(0)} Ω</text>
+
+                <text x="210" y="122" text-anchor="middle" font-size="13" font-weight="800" fill="${okCol}">I_max = ${iMaxmA.toFixed(1)} mA</text>
+                <text x="210" y="140" text-anchor="middle" font-size="10.5" fill="#64748b">Required V_tx,min = ${vTxMin.toFixed(1)} VDC</text>
+            `;
+        }
+
+        function calculateLoop() {
+            const vSup = Math.max(5, parseFloat(document.getElementById('v-supply').value) || 24);
+            const vTol = Math.max(0, parseFloat(document.getElementById('v-tol').value) || 0);
+            const vTxMin = Math.max(1, parseFloat(document.getElementById('v-tx-min').value) || 12);
+            const iMaxmA = Math.max(20, parseFloat(document.getElementById('i-max').value) || 21.5);
+            const r20_km = parseFloat(document.getElementById('cable-size').value) || 24.5;
+            const rawLen = Math.max(1, parseFloat(document.getElementById('cable-len').value) || 300);
+            const rawTemp = parseFloat(document.getElementById('amb-temp').value) || 25;
+            const rAI = Math.max(0, parseFloat(document.getElementById('r-ai').value) || 250);
+            const rBar = Math.max(0, parseFloat(document.getElementById('r-barrier').value) || 0);
+            const vAux = Math.max(0, parseFloat(document.getElementById('v-aux').value) || 0);
+            const rHart = parseFloat(document.getElementById('hart-res').value) || 0;
+
+            const isMetric = lenUnit === 'm';
+            const L_m = isMetric ? rawLen : rawLen * 0.3048;
+            const T_C = isMetric ? rawTemp : (rawTemp - 32) * 5 / 9;
+
+            const vSupMin = vSup * (1 - vTol / 100);
+            const iMaxA = iMaxmA / 1000;
+            const vBudget = vSupMin - vTxMin - vAux;
+            const rMax = Math.max(0, vBudget / iMaxA);
+
+            const rT_km = r20_km * (1 + 0.00393 * (T_C - 20));
+            const rWire = (2 * L_m * rT_km) / 1000;
+            const rDevices = rAI + rBar + rHart;
+            const rTotal = rWire + rDevices;
+
+            const vTxActual = vSupMin - iMaxA * rTotal - vAux;
+            const vMargin = vTxActual - vTxMin;
+            const rSpare = rMax - rTotal;
+            const lMax_m = Math.max(0, ((rMax - rDevices) * 1000) / (2 * rT_km));
+            const lMaxOut = isMetric ? lMax_m : lMax_m * 3.28084;
+
+            document.getElementById('kpi-vtx').textContent = `${vTxActual.toFixed(2)} VDC`;
+            document.getElementById('kpi-vtx-sub').textContent = `Margin: ${vMargin >= 0 ? '+' : ''}${vMargin.toFixed(2)} V (Min ${vTxMin.toFixed(1)} V)`;
+            document.getElementById('kpi-rmax').textContent = `${rMax.toFixed(1)} Ω`;
+            document.getElementById('kpi-rtot-sub').textContent = `Actual R_tot = ${rTotal.toFixed(1)} Ω`;
+            document.getElementById('kpi-lmax').textContent = `${Math.floor(lMaxOut).toLocaleString()} ${lenUnit}`;
+            document.getElementById('kpi-lmax-sub').textContent = `Current run: ${rawLen.toFixed(0)} ${lenUnit}`;
+
+            const hartOK = rTotal >= 230 && rTotal <= 1100;
+            document.getElementById('kpi-hart').textContent = hartOK ? 'COMPLIANT' : (rTotal < 230 ? 'TOO LOW (<230Ω)' : 'TOO HIGH');
+
+            const banner = document.getElementById('verdict-banner');
+            const k1 = document.getElementById('kpi-vtx-box');
+            const k2 = document.getElementById('kpi-rmax-box');
+            const k4 = document.getElementById('kpi-hart-box');
+            k1.className = 'kpi-box'; k2.className = 'kpi-box'; k4.className = 'kpi-box';
+            k4.classList.add(hartOK ? 'pass' : 'warn');
+
+            if (vTxActual < vTxMin) {
+                banner.className = 'alert-banner fail show';
+                banner.innerHTML = `<i class="fas fa-exclamation-circle"></i> <strong>LOOP POWER DEFICIT:</strong> At ${iMaxmA} mA, transmitter voltage drops to ${vTxActual.toFixed(2)} V (below ${vTxMin.toFixed(1)} V minimum). Increase conductor cross-section, raise supply voltage, or reduce barrier/AI resistance.`;
+                k1.classList.add('fail'); k2.classList.add('fail');
+            } else if (vMargin < 1.5) {
+                banner.className = 'alert-banner warn show';
+                banner.innerHTML = `<i class="fas fa-exclamation-triangle"></i> <strong>LOW VOLTAGE HEADROOM:</strong> Loop operates (${vMargin.toFixed(2)} V margin), but headroom is tight (&lt; 1.5 V). Consider upsizing cable or verifying worst-case PSU droop.`;
+                k1.classList.add('warn'); k2.classList.add('warn');
+            } else {
+                banner.className = 'alert-banner pass show';
+                banner.innerHTML = `<i class="fas fa-check-circle"></i> <strong>LOOP BUDGET PASSED:</strong> Transmitter retains ${vTxActual.toFixed(2)} VDC at ${iMaxmA} mA (+${vMargin.toFixed(2)} V headroom, ${rSpare.toFixed(1)} Ω spare capacity).`;
+                k1.classList.add('pass'); k2.classList.add('pass');
+            }
+
+            drawLoopSVG(vSupMin, vTxActual, vTxMin, rWire, rAI + rHart, rBar, iMaxmA);
+
+            const currents = [4, 8, 12, 16, 20, Number(iMaxmA.toFixed(1))];
+            const vTxCurve = currents.map(mA => Number((vSupMin - (mA / 1000) * rTotal - vAux).toFixed(2)));
+            const vMinLine = currents.map(() => vTxMin);
+
+            const ctx = document.getElementById('loop-chart').getContext('2d');
+            if (loopChart) loopChart.destroy();
+            if (typeof Chart !== 'undefined') {
+                loopChart = new Chart(ctx, {
+                    type: 'line',
+                    data: {
+                        labels: currents.map(c => c + ' mA'),
+                        datasets: [
+                            { label: 'Actual V_tx (VDC)', data: vTxCurve, borderColor: '#0284c7', backgroundColor: 'rgba(2,132,199,0.12)', borderWidth: 2.5, tension: 0.1 },
+                            { label: 'Min Required V_tx (VDC)', data: vMinLine, borderColor: '#ef4444', borderDash: [6, 4], borderWidth: 2, pointRadius: 0 }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: {
+                            x: { title: { display: true, text: 'Loop Current (mA)' } },
+                            y: { title: { display: true, text: 'Transmitter Terminal Voltage (VDC)' } }
+                        }
+                    }
+                });
+            }
+
+            const steps = [
+                { t: "Step 1: Worst-Case Power Supply Voltage", f: `$$V_{\\text{sup,min}} = V_{\\text{sup}}\\left(1 - \\frac{\\text{Tol}}{100}\\right) = ${vSup.toFixed(2)}\\left(1 - ${vTol/100}\\right) = \\mathbf{${vSupMin.toFixed(2)}\\ \\text{VDC}}$$` },
+                { t: "Step 2: Available Loop Voltage Budget", f: `$$\\Delta V_{\\text{budget}} = V_{\\text{sup,min}} - V_{\\text{tx,min}} - V_{\\text{aux}} = ${vSupMin.toFixed(2)} - ${vTxMin.toFixed(2)} - ${vAux.toFixed(2)} = \\mathbf{${vBudget.toFixed(2)}\\ \\text{VDC}}$$` },
+                { t: "Step 3: Maximum Allowable Loop Resistance", f: `$$R_{\\max} = \\frac{\\Delta V_{\\text{budget}}}{I_{\\max}} = \\frac{${vBudget.toFixed(2)}}{${iMaxA.toFixed(4)}} = \\mathbf{${rMax.toFixed(2)}\\ \\Omega}$$` },
+                { t: "Step 4: Temperature-Corrected Copper Resistance", f: `$$R_T = R_{20}\\left[1 + 0.00393\\,(T - 20)\\right] = ${r20_km}\\left[1 + 0.00393(${T_C.toFixed(1)} - 20)\\right] = \\mathbf{${rT_km.toFixed(2)}\\ \\Omega/\\text{km}}$$` },
+                { t: "Step 5: Two-Way Cable Loop Resistance", f: `$$R_{\\text{wire}} = \\frac{2 \\cdot L \\cdot R_T}{1000} = \\frac{2 \\times ${L_m.toFixed(1)} \\times ${rT_km.toFixed(2)}}{1000} = \\mathbf{${rWire.toFixed(2)}\\ \\Omega}$$` },
+                { t: "Step 6: Total Series Device Resistance", f: `$$R_{\\text{devices}} = R_{\\text{AI}} + R_{\\text{barrier}} + R_{\\text{HART}} = ${rAI} + ${rBar} + ${rHart} = \\mathbf{${rDevices.toFixed(1)}\\ \\Omega}$$` },
+                { t: "Step 7: Total Actual Loop Resistance", f: `$$R_{\\text{total}} = R_{\\text{wire}} + R_{\\text{devices}} = ${rWire.toFixed(2)} + ${rDevices.toFixed(1)} = \\mathbf{${rTotal.toFixed(2)}\\ \\Omega}$$` },
+                { t: "Step 8: Transmitter Terminal Voltage at I_max", f: `$$V_{\\text{tx,actual}} = V_{\\text{sup,min}} - I_{\\max} R_{\\text{total}} - V_{\\text{aux}} = ${vSupMin.toFixed(2)} - (${iMaxA.toFixed(4)} \\times ${rTotal.toFixed(2)}) - ${vAux.toFixed(2)} = \\mathbf{${vTxActual.toFixed(2)}\\ \\text{VDC}}$$` },
+                { t: "Step 9: Maximum Achievable One-Way Cable Run", f: `$$L_{\\max} = \\frac{(R_{\\max} - R_{\\text{devices}}) \\cdot 1000}{2 R_T} = \\mathbf{${Math.floor(lMax_m)}\\ \\text{m}} \\quad (${Math.floor(lMax_m * 3.28084)}\\ \\text{ft})$$` },
+                { t: "Step 10: HART Impedance & Final Loop Verdict", f: `$$230\\ \\Omega \\le R_{\\text{total}} = ${rTotal.toFixed(1)}\\ \\Omega \\le 1100\\ \\Omega \\implies \\mathbf{${hartOK ? '\\text{HART OK}' : '\\text{CHECK HART}'}}, \\quad V_{\\text{margin}} = \\mathbf{${vMargin >= 0 ? '+' : ''}${vMargin.toFixed(2)}\\ \\text{V}}$$` }
+            ];
+
+            document.getElementById('steps-container').innerHTML = '<h3 style="margin-bottom:14px;"><i class="fas fa-list-ol"></i> 10-Step Loop Power Derivation</h3>' +
+                steps.map(s => `<div class="step-card"><h5>${s.t}</h5><div>${s.f}</div></div>`).join('');
+
+            if (window.MathJax && window.MathJax.typesetPromise) window.MathJax.typesetPromise();
+
+            lastLoopReport = { vSup, vSupMin, vTxMin, iMaxmA, L_m, T_C, rWire, rDevices, rTotal, rMax, vTxActual, vMargin, lMax_m, hartOK };
+        }
+
+        function generateLoopPDF() {
+            if (!lastLoopReport) calculateLoop();
+            if (!window.jspdf) { window.print(); return; }
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+            doc.setFontSize(16); doc.text('Design Calculators — 4-20 mA Loop Power Budget Report', 14, 18);
+            doc.setFontSize(10);
+            doc.text(`Supply (Min): ${lastLoopReport.vSupMin.toFixed(2)} VDC | I_max: ${lastLoopReport.iMaxmA} mA | Run: ${lastLoopReport.L_m.toFixed(1)} m`, 14, 28);
+            doc.autoTable({
+                startY: 35,
+                head: [['Parameter', 'Calculated Value']],
+                body: [
+                    ['Max Allowable Loop Resistance', `${lastLoopReport.rMax.toFixed(2)} Ohm`],
+                    ['2-Way Cable Resistance', `${lastLoopReport.rWire.toFixed(2)} Ohm`],
+                    ['Series Devices (AI + Barrier + HART)', `${lastLoopReport.rDevices.toFixed(1)} Ohm`],
+                    ['Total Actual Loop Resistance', `${lastLoopReport.rTotal.toFixed(2)} Ohm`],
+                    ['Actual V_tx @ I_max', `${lastLoopReport.vTxActual.toFixed(2)} VDC (Min ${lastLoopReport.vTxMin.toFixed(1)} VDC)`],
+                    ['Voltage Margin', `${lastLoopReport.vMargin.toFixed(2)} VDC`],
+                    ['Max Achievable One-Way Distance', `${Math.floor(lastLoopReport.lMax_m)} m`],
+                    ['HART Window (230–1100 Ohm)', lastLoopReport.hartOK ? 'COMPLIANT' : 'OUT OF RANGE']
+                ]
+            });
+            doc.text('Preliminary first-principles engineering estimate — verify against device datasheets.', 14, doc.lastAutoTable.finalY + 12);
+            doc.save('loop-power-budget-report.pdf');
+        }
+
+        document.addEventListener('DOMContentLoaded', calculateLoop);
+    </script>
+    <script src="main.js?v=20261224a"></script>
+</body>
+</html>

@@ -1156,5 +1156,17 @@ window.TOOLS_DB = [
         "href": "engineering-glossary",
         "category": "articles",
         "icon": "fas fa-book"
+    },
+    {
+        "name": "NPSHa & Pump Cavitation",
+        "href": "npsha-cavitation",
+        "category": "mechanical",
+        "icon": "fas fa-water"
+    },
+    {
+        "name": "4-20 mA Loop Power Budget",
+        "href": "loop-power-budget",
+        "category": "instrumentation",
+        "icon": "fas fa-broadcast-tower"
     }
 ];
