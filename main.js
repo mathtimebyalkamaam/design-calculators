@@ -787,10 +787,9 @@ document.addEventListener('DOMContentLoaded', () => {
                 const eeat = document.createElement('div');
                 eeat.id = 'dc-eeat-bar';
                 eeat.className = 'dc-eeat-bar';
-                eeat.innerHTML = '<span><i class="fas fa-user-check"></i> <strong>Technical Author &amp; Reviewer:</strong> Anil Sharma (Senior Plant &amp; Protection Engineer)</span>' +
+                eeat.innerHTML = '<span><i class="fas fa-user-check"></i> <strong>Technical Author &amp; Reviewer:</strong> Anil Sharma (Technical Professional with 25+ Years Experience)</span>' +
                     '<span><i class="fas fa-shield-alt"></i> <strong>Standards Basis:</strong> IEC, IEEE, ISA, ASME &amp; API</span>' +
                     '<span><i class="fas fa-calendar-check"></i> <strong>Verified:</strong> Dec 2026</span>';
-                footer.prepend(eeat);
 
                 const strip = document.createElement('div');
                 strip.id = 'dc-ecosystem-strip';
@@ -799,7 +798,9 @@ document.addEventListener('DOMContentLoaded', () => {
                     '<a href="https://designcalculators.co.in" style="color:inherit;font-weight:600;text-decoration:underline;">Design Calculators</a> &bull; ' +
                     '<a href="https://reliabilitytools.co.in" target="_blank" rel="noopener" style="color:inherit;font-weight:600;text-decoration:underline;">Reliability Tools</a> &bull; ' +
                     '<a href="https://livesimulators.com" target="_blank" rel="noopener" style="color:inherit;font-weight:600;text-decoration:underline;">Live Simulators</a>';
-                footer.prepend(strip);
+
+                footer.appendChild(eeat);
+                footer.appendChild(strip);
             }
         } catch (_) {}
 
