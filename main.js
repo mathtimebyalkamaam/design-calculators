@@ -731,4 +731,21 @@ document.addEventListener('DOMContentLoaded', () => {
             window.MathJax.typeset = function () {};
         }
     });
+
+    // Ecosystem Cross-Promotion Strip in Footer
+    document.addEventListener('DOMContentLoaded', function () {
+        try {
+            const footer = document.querySelector('footer');
+            if (footer && !document.getElementById('dc-ecosystem-strip')) {
+                const strip = document.createElement('div');
+                strip.id = 'dc-ecosystem-strip';
+                strip.style.cssText = 'margin:14px auto 8px;padding:10px 14px;border-radius:8px;background:rgba(37,99,235,0.08);border:1px solid rgba(37,99,235,0.22);font-size:0.84rem;text-align:center;line-height:1.5;max-width:960px;';
+                strip.innerHTML = '<strong>Engineering Wisdom Ecosystem (Anil Sharma):</strong> ' +
+                    '<a href="https://designcalculators.co.in" style="color:inherit;font-weight:600;text-decoration:underline;">Design Calculators</a> &bull; ' +
+                    '<a href="https://reliabilitytools.co.in" target="_blank" rel="noopener" style="color:inherit;font-weight:600;text-decoration:underline;">Reliability Tools</a> &bull; ' +
+                    '<a href="https://livesimulators.com" target="_blank" rel="noopener" style="color:inherit;font-weight:600;text-decoration:underline;">Live Simulators</a>';
+                footer.prepend(strip);
+            }
+        } catch (_) {}
+    });
 })();
