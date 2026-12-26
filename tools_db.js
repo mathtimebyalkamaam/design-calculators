@@ -1204,5 +1204,11 @@ window.TOOLS_DB = [
         "href": "sample-transport-lag",
         "category": "instrumentation",
         "icon": "fas fa-stopwatch"
+    },
+    {
+        "name": "Flash Steam & Vessel Sizing",
+        "href": "flash-steam-vessel",
+        "category": "mechanical",
+        "icon": "fas fa-cloud"
     }
 ];

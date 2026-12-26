@@ -173,4 +173,26 @@ test('Phase 1 New Calculators — Independent Benchmark & Rulebook QA Suite', as
         assert.equal(doc.getElementById('result-container').style.display, 'none');
         dom.window.close();
     });
+
+    await t.test('9. flash-steam-vessel.html: 10 bar g -> 1 bar g condensate flash ~12.5% & vessel ID', () => {
+        const dom = loadDOM('flash-steam-vessel.html');
+        const doc = dom.window.document;
+        assert.equal(dom.window.getComputedStyle(doc.getElementById('result-container')).display, 'none');
+
+        doc.getElementById('calculate-btn').click();
+        assert.equal(doc.getElementById('result-container').style.display, 'block');
+        assert.equal(doc.querySelectorAll('#steps-container .step-card').length, 10);
+        const frac = parseFloat(doc.getElementById('kpi-frac').textContent);
+        const kw = parseFloat(doc.getElementById('kpi-kw').textContent);
+        assert.ok(frac > 11.5 && frac < 14.0, `Expected flash ~12.6%, got ${frac}`);
+        assert.ok(kw > 320 && kw < 380, `Expected recovered heat ~347 kW, got ${kw}`);
+
+        doc.getElementById('fs-p1').value = '18.0';
+        doc.getElementById('fs-p1').dispatchEvent(new dom.window.Event('input', { bubbles: true }));
+        assert.ok(doc.getElementById('stale-banner').classList.contains('show'));
+
+        doc.getElementById('reset-btn').click();
+        assert.equal(doc.getElementById('result-container').style.display, 'none');
+        dom.window.close();
+    });
 });
