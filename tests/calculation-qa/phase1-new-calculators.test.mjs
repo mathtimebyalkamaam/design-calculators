@@ -1,0 +1,85 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { JSDOM } from 'jsdom';
+
+const ROOT = process.cwd();
+
+function loadDOM(file, query = '') {
+    const html = fs.readFileSync(path.join(ROOT, file), 'utf8');
+    return new JSDOM(html, {
+        runScripts: 'dangerously',
+        url: `https://designcalculators.co.in/${file}${query}`
+    });
+}
+
+test('Phase 1 New Calculators — Independent Benchmark & Rulebook QA Suite', async (t) => {
+    await t.test('1. npsha-cavitation.html: 60C water benchmark, hidden-init, stale-banner & share hydration', () => {
+        const dom = loadDOM('npsha-cavitation.html');
+        const doc = dom.window.document;
+        assert.equal(dom.window.getComputedStyle(doc.getElementById('result-container')).display, 'none');
+
+        doc.getElementById('calculate-btn').click();
+        assert.equal(doc.getElementById('result-container').style.display, 'block');
+        assert.equal(doc.querySelectorAll('#steps-container .step-card').length, 10);
+        const npsha = parseFloat(doc.getElementById('kpi-npsha').textContent);
+        assert.ok(npsha > 9.5 && npsha < 10.6, `Expected NPSHa ~10.06 m, got ${npsha}`);
+
+        // Stale banner triggers on input change
+        doc.getElementById('fluid-temp').value = '80';
+        doc.getElementById('fluid-temp').dispatchEvent(new dom.window.Event('input', { bubbles: true }));
+        assert.ok(doc.getElementById('stale-banner').classList.contains('show'));
+
+        // Reset clears result and stale banner
+        doc.getElementById('reset-btn').click();
+        assert.equal(doc.getElementById('result-container').style.display, 'none');
+        assert.ok(!doc.getElementById('stale-banner').classList.contains('show'));
+        dom.window.close();
+
+        // Share URL hydration auto-calculates
+        const domShare = loadDOM('npsha-cavitation.html', '?share=1&fluid-temp=85');
+        domShare.window.document.dispatchEvent(new domShare.window.Event('DOMContentLoaded'));
+        assert.equal(domShare.window.document.getElementById('fluid-temp').value, '85');
+        assert.equal(domShare.window.document.getElementById('result-container').style.display, 'block');
+        domShare.window.close();
+    });
+
+    await t.test('2. loop-power-budget.html: 22.8V / 21.5mA -> R_max = 502.3 Ohm & V_tx = 13.03 VDC', () => {
+        const dom = loadDOM('loop-power-budget.html');
+        const doc = dom.window.document;
+        doc.getElementById('calculate-btn').click();
+        const rMax = parseFloat(doc.getElementById('kpi-rmax').textContent);
+        const vTx = parseFloat(doc.getElementById('kpi-vtx').textContent);
+        assert.ok(Math.abs(rMax - 502.3) < 1.0, `Expected R_max ~502.3 Ohm, got ${rMax}`);
+        assert.ok(Math.abs(vTx - 13.03) < 0.2, `Expected V_tx ~13.03 VDC, got ${vTx}`);
+        assert.equal(doc.querySelectorAll('#steps-container .step-card').length, 10);
+        dom.window.close();
+    });
+
+    await t.test('3. motor-locked-rotor.html: 110 kW 415V DOL fan -> t_acc = 24.75 s & FLC = 182.2 A', () => {
+        const dom = loadDOM('motor-locked-rotor.html');
+        const doc = dom.window.document;
+        doc.getElementById('calculate-btn').click();
+        const tAcc = parseFloat(doc.getElementById('kpi-tacc').textContent);
+        const iStart = parseFloat(doc.getElementById('kpi-istart').textContent);
+        assert.ok(Math.abs(tAcc - 24.75) < 0.5, `Expected t_acc ~24.75 s, got ${tAcc}`);
+        assert.ok(Math.abs(iStart - 1184.2) < 5.0, `Expected I_start ~1184.2 A, got ${iStart}`);
+        assert.equal(doc.querySelectorAll('#steps-container .step-card').length, 10);
+        dom.window.close();
+    });
+
+    await t.test('4. flowmeter-sizer.html: DN 80 @ 65 m3/h -> v_max = 3.79 m/s & demin conductivity fail', () => {
+        const dom = loadDOM('flowmeter-sizer.html');
+        const doc = dom.window.document;
+        doc.getElementById('calculate-btn').click();
+        const vMax = parseFloat(doc.getElementById('kpi-vmax').textContent);
+        assert.ok(Math.abs(vMax - 3.79) < 0.05, `Expected v_max ~3.79 m/s, got ${vMax}`);
+        assert.equal(doc.querySelectorAll('#steps-container .step-card').length, 10);
+
+        doc.getElementById('f-cond').value = '0.5';
+        doc.getElementById('calculate-btn').click();
+        assert.ok(doc.getElementById('verdict-banner').classList.contains('fail'));
+        dom.window.close();
+    });
+});

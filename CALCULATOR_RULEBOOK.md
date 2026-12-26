@@ -85,3 +85,22 @@
 22. Pass `audit-latex-escapes.mjs` (`0` unescaped LaTeX hits in JS).
 23. Pass `git diff --check` (`0` trailing whitespace / conflict markers).
 24. Pass `tests/calculation-qa/site-hygiene-and-remaining.test.mjs` (no duplicate static IDs, `step="any"` on number inputs, no risky compliance claims) and JSDOM calculate/reset verification.
+
+---
+
+## 7. Advanced Accuracy, EPC Workflow & #1 SEO Standards (Rules 25–39)
+25. **Dedicated Benchmark QA Suite (`tests/calculation-qa/`):** Every new calculator must have a dedicated `.test.mjs` asserting numerical accuracy against at least 2 independent textbook/hand-calculated cases plus SI ↔ Imperial parity.
+26. **Physical Regime & Validity Warnings:** Distinguish hard input errors from physical assumption warnings (e.g., boiling/flashing risk, $Ma > 0.3$, transitional $Re$ 2300–4000, extreme LRC).
+27. **Stale-Results Safety Indicator:** Editing any input after calculation displays a visible *"Inputs modified — click Calculate to refresh"* banner so stale results are never exported.
+28. **Collapsible Engineering Reference Tables (`<details>`):** Provide built-in quick-reference drawers (pipe schedules, AWG/mm² $\Omega/\text{km}$, fluid/motor tables) collapsed by default.
+29. **True URL Query-Parameter Hydration (`?share=1&...`):** Opening a shared link automatically hydrates all inputs, sets units, and runs `Calculate` for the reviewer (while clean visits keep results hidden until Calculate).
+30. **Save/Load Project Tag History (`localStorage`):** Allow saving/loading named tag cases (`P-101A`, `FT-204`) inside a collapsed drawer wrapped in `try/catch`.
+31. **Side-by-Side Case Comparison (Case A vs. Case B):** Allow pinning a baseline case (Normal) and comparing it against a second run (Upset/Max).
+32. **Interactive "What-If" Sensitivity Driver Bar:** Automatically sweep key inputs $\pm 20\%$ to highlight which parameter dominates the safety margin.
+33. **Cross-Calculator Workflow Chaining:** Provide 1-click handoff links carrying parameters into companion tools (e.g., `npsha-cavitation` $\rightarrow$ `pump-head`, `loop-power-budget` $\rightarrow$ `intrinsic-safety`).
+34. **Project Header in PDF + `@media print` + Chart PNG Export:** Include optional collapsible Project Name / Tag No. / Prepared By / Rev fields in PDF reports, a clean `@media print` stylesheet, and a 1-click Chart PNG download button.
+35. **Visual Breadcrumbs + `BreadcrumbList` JSON-LD:** Render `Home > Category > Tool Name` breadcrumbs with `BreadcrumbList` schema.
+36. **`HowTo` + Author E-E-A-T (`Person`) JSON-LD:** Include `HowTo` steps and `Person` author authority (`Anil Sharma, 25+ yrs industrial experience`) in structured data.
+37. **Scoped MathJax (`processHtmlClass: 'math-content'`):** Restrict MathJax DOM scanning to `.math-content` containers for faster mobile INP/rendering.
+38. **Zero CLS & Reserved Heights:** Set explicit `min-height` / `height` on `.chart-wrap` and SVG containers so pages never shift during load.
+39. **WCAG 2.1 AA Accessibility & `Enter` Submit:** Add `aria-live="polite"` on result/warning containers, `:focus-visible` outlines, and `Enter`-key submission inside calculator forms.
