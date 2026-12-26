@@ -1186,5 +1186,11 @@ window.TOOLS_DB = [
         "href": "dc-fault-trip-drop",
         "category": "electrical",
         "icon": "fas fa-car-battery"
+    },
+    {
+        "name": "Flange Bolt Torque & Gasket",
+        "href": "flange-bolt-torque",
+        "category": "mechanical",
+        "icon": "fas fa-cogs"
     }
 ];

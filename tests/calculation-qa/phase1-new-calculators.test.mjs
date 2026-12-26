@@ -104,4 +104,28 @@ test('Phase 1 New Calculators — Independent Benchmark & Rulebook QA Suite', as
         assert.equal(doc.getElementById('result-container').style.display, 'none');
         dom.window.close();
     });
+
+    await t.test('6. flange-bolt-torque.html: 6-in Class 150 SWG benchmark -> Wm2 governing, Auto-Add Bolts PASS', () => {
+        const dom = loadDOM('flange-bolt-torque.html');
+        const doc = dom.window.document;
+        assert.equal(dom.window.getComputedStyle(doc.getElementById('result-container')).display, 'none');
+
+        doc.getElementById('calculate-btn').click();
+        assert.equal(doc.getElementById('result-container').style.display, 'block');
+        assert.equal(doc.querySelectorAll('#steps-container .step-card').length, 10);
+        const tDefault = parseFloat(doc.getElementById('kpi-torque').textContent);
+        assert.ok(tDefault > 120 && tDefault < 150, `Expected torque ~130 N*m, got ${tDefault}`);
+        assert.ok(doc.getElementById('verdict-banner').classList.contains('fail'));
+
+        doc.getElementById('btn-auto-opt').click();
+        assert.ok(doc.getElementById('verdict-banner').classList.contains('pass'));
+
+        doc.getElementById('fl-pop').value = '3.5';
+        doc.getElementById('fl-pop').dispatchEvent(new dom.window.Event('input', { bubbles: true }));
+        assert.ok(doc.getElementById('stale-banner').classList.contains('show'));
+
+        doc.getElementById('reset-btn').click();
+        assert.equal(doc.getElementById('result-container').style.display, 'none');
+        dom.window.close();
+    });
 });
