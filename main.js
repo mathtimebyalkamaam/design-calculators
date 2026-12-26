@@ -795,13 +795,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 const strip = document.createElement('div');
                 strip.id = 'dc-ecosystem-strip';
                 strip.className = 'dc-ecosystem-strip';
-                strip.innerHTML =
-                    '<div class="dc-eco-label"><i class="fas fa-compass"></i> <strong>Engineering Wisdom Ecosystem</strong> <span>by Anil Sharma</span></div>' +
-                    '<div class="dc-eco-links">' +
-                        '<a class="dc-eco-pill" href="https://designcalculators.co.in/"><i class="fas fa-calculator"></i><span><strong>Design Calculators</strong><small>IEC / IEEE / ISA / ASME</small></span></a>' +
-                        '<a class="dc-eco-pill" href="https://reliabilitytools.co.in/" target="_blank" rel="noopener"><i class="fas fa-chart-line"></i><span><strong>Reliability Tools</strong><small>RAMS &amp; Maintenance</small></span></a>' +
-                        '<a class="dc-eco-pill" href="https://livesimulators.com/" target="_blank" rel="noopener"><i class="fas fa-wave-square"></i><span><strong>Live Simulators</strong><small>Interactive Virtual Labs</small></span></a>' +
-                    '</div>';
+                strip.innerHTML = '<strong>Engineering Wisdom Ecosystem (Anil Sharma):</strong> ' +
+                    '<a href="https://designcalculators.co.in">Design Calculators</a> &bull; ' +
+                    '<a href="https://reliabilitytools.co.in" target="_blank" rel="noopener">Reliability Tools</a> &bull; ' +
+                    '<a href="https://livesimulators.com" target="_blank" rel="noopener">Live Simulators</a>';
 
                 footerTarget.appendChild(eeat);
                 footerTarget.appendChild(strip);
