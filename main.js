@@ -783,7 +783,8 @@ document.addEventListener('DOMContentLoaded', () => {
     document.addEventListener('DOMContentLoaded', function () {
         try {
             const footer = document.querySelector('footer');
-            if (footer && !document.getElementById('dc-ecosystem-strip')) {
+            const footerTarget = footer ? (footer.querySelector('.container') || footer) : null;
+            if (footerTarget && !document.getElementById('dc-ecosystem-strip')) {
                 const eeat = document.createElement('div');
                 eeat.id = 'dc-eeat-bar';
                 eeat.className = 'dc-eeat-bar';
@@ -793,21 +794,22 @@ document.addEventListener('DOMContentLoaded', () => {
 
                 const strip = document.createElement('div');
                 strip.id = 'dc-ecosystem-strip';
-                strip.style.cssText = 'margin:10px auto 8px;padding:10px 14px;border-radius:8px;background:rgba(37,99,235,0.08);border:1px solid rgba(37,99,235,0.22);font-size:0.84rem;text-align:center;line-height:1.5;max-width:960px;';
+                strip.className = 'dc-ecosystem-strip';
                 strip.innerHTML = '<strong>Engineering Wisdom Ecosystem (Anil Sharma):</strong> ' +
-                    '<a href="https://designcalculators.co.in" style="color:inherit;font-weight:600;text-decoration:underline;">Design Calculators</a> &bull; ' +
-                    '<a href="https://reliabilitytools.co.in" target="_blank" rel="noopener" style="color:inherit;font-weight:600;text-decoration:underline;">Reliability Tools</a> &bull; ' +
-                    '<a href="https://livesimulators.com" target="_blank" rel="noopener" style="color:inherit;font-weight:600;text-decoration:underline;">Live Simulators</a>';
+                    '<a href="https://designcalculators.co.in">Design Calculators</a> &bull; ' +
+                    '<a href="https://reliabilitytools.co.in" target="_blank" rel="noopener">Reliability Tools</a> &bull; ' +
+                    '<a href="https://livesimulators.com" target="_blank" rel="noopener">Live Simulators</a>';
 
-                footer.appendChild(eeat);
-                footer.appendChild(strip);
+                footerTarget.appendChild(eeat);
+                footerTarget.appendChild(strip);
             }
         } catch (_) {}
 
         // #16: Recent Calculations Local History Drawer
         try {
             const HIST_KEY = 'dc_calc_history_v1';
-            const isCalcPage = !!(document.querySelector('h1') && document.querySelector('input, select') && !/index|sitemap|articles/i.test(location.pathname));
+            const isHomeOrIndex = /^\/(?:index(?:\.html)?)?$/i.test(location.pathname) || /sitemap|articles/i.test(location.pathname);
+            const isCalcPage = !!(!isHomeOrIndex && document.querySelector('h1') && document.querySelector('input, select'));
             const readHist = () => {
                 try { return JSON.parse(localStorage.getItem(HIST_KEY) || '[]'); } catch (_) { return []; }
             };
