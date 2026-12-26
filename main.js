@@ -784,14 +784,99 @@ document.addEventListener('DOMContentLoaded', () => {
         try {
             const footer = document.querySelector('footer');
             if (footer && !document.getElementById('dc-ecosystem-strip')) {
+                const eeat = document.createElement('div');
+                eeat.id = 'dc-eeat-bar';
+                eeat.className = 'dc-eeat-bar';
+                eeat.innerHTML = '<span><i class="fas fa-user-check"></i> <strong>Technical Author &amp; Reviewer:</strong> Anil Sharma (Senior Plant &amp; Protection Engineer)</span>' +
+                    '<span><i class="fas fa-shield-alt"></i> <strong>Standards Basis:</strong> IEC, IEEE, ISA, ASME &amp; API</span>' +
+                    '<span><i class="fas fa-calendar-check"></i> <strong>Verified:</strong> Dec 2026</span>';
+                footer.prepend(eeat);
+
                 const strip = document.createElement('div');
                 strip.id = 'dc-ecosystem-strip';
-                strip.style.cssText = 'margin:14px auto 8px;padding:10px 14px;border-radius:8px;background:rgba(37,99,235,0.08);border:1px solid rgba(37,99,235,0.22);font-size:0.84rem;text-align:center;line-height:1.5;max-width:960px;';
+                strip.style.cssText = 'margin:10px auto 8px;padding:10px 14px;border-radius:8px;background:rgba(37,99,235,0.08);border:1px solid rgba(37,99,235,0.22);font-size:0.84rem;text-align:center;line-height:1.5;max-width:960px;';
                 strip.innerHTML = '<strong>Engineering Wisdom Ecosystem (Anil Sharma):</strong> ' +
                     '<a href="https://designcalculators.co.in" style="color:inherit;font-weight:600;text-decoration:underline;">Design Calculators</a> &bull; ' +
                     '<a href="https://reliabilitytools.co.in" target="_blank" rel="noopener" style="color:inherit;font-weight:600;text-decoration:underline;">Reliability Tools</a> &bull; ' +
                     '<a href="https://livesimulators.com" target="_blank" rel="noopener" style="color:inherit;font-weight:600;text-decoration:underline;">Live Simulators</a>';
                 footer.prepend(strip);
+            }
+        } catch (_) {}
+
+        // #16: Recent Calculations Local History Drawer
+        try {
+            const HIST_KEY = 'dc_calc_history_v1';
+            const isCalcPage = !!(document.querySelector('h1') && document.querySelector('input, select') && !/index|sitemap|articles/i.test(location.pathname));
+            const readHist = () => {
+                try { return JSON.parse(localStorage.getItem(HIST_KEY) || '[]'); } catch (_) { return []; }
+            };
+            const writeHist = (arr) => {
+                try { localStorage.setItem(HIST_KEY, JSON.stringify(arr.slice(0, 12))); } catch (_) {}
+            };
+            if (isCalcPage) {
+                const saveCurrentRun = () => {
+                    try {
+                        const scope = document.querySelector('main') || document.body;
+                        const state = {};
+                        const summaryParts = [];
+                        scope.querySelectorAll('input[id], select[id]').forEach(el => {
+                            if (el.type === 'hidden' || el.id === 'embedCodeInput') return;
+                            state[el.id] = (el.type === 'checkbox' || el.type === 'radio') ? el.checked : el.value;
+                            if (summaryParts.length < 3 && el.value !== '' && el.type !== 'checkbox' && el.type !== 'radio') {
+                                summaryParts.push(el.id.replace(/[-_]+/g, ' ') + ': ' + el.value);
+                            }
+                        });
+                        if (!Object.keys(state).length) return;
+                        const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(state))));
+                        const url = new URL(window.location.href);
+                        url.search = '';
+                        url.searchParams.set('dc_state', encoded);
+                        const title = (document.querySelector('h1')?.textContent || document.title || 'Calculation').replace(/\s+/g, ' ').trim();
+                        const hist = readHist().filter(x => x.url !== url.toString());
+                        hist.unshift({ title, url: url.toString(), summary: summaryParts.join(' | '), ts: new Date().toLocaleString() });
+                        writeHist(hist);
+                    } catch (_) {}
+                };
+
+                document.addEventListener('click', (e) => {
+                    const b = e.target && e.target.closest ? e.target.closest('button, input[type="submit"]') : null;
+                    if (b && /calc|compute|run|convert|check|analyze|size|design|evaluate|solve|submit/i.test((b.id || '') + ' ' + (b.className || '') + ' ' + (b.textContent || b.value || ''))) {
+                        setTimeout(saveCurrentRun, 120);
+                    }
+                });
+
+                if (!document.getElementById('dc-history-toggle')) {
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.id = 'dc-history-toggle';
+                    btn.className = 'dc-history-toggle';
+                    btn.innerHTML = '<i class="fas fa-history"></i> Recent Runs';
+                    btn.setAttribute('aria-label', 'Open recent calculations history');
+                    document.body.appendChild(btn);
+
+                    const drawer = document.createElement('aside');
+                    drawer.id = 'dc-history-drawer';
+                    drawer.className = 'dc-history-drawer';
+                    drawer.setAttribute('aria-label', 'Recent Calculations History');
+                    drawer.innerHTML = '<div class="dc-hd-head"><strong><i class="fas fa-history"></i> Recent Calculations</strong><button type="button" id="dc-hd-close" aria-label="Close history">&times;</button></div><div id="dc-hd-list" class="dc-hd-list"></div><div class="dc-hd-foot"><button type="button" id="dc-hd-clear">Clear History</button></div>';
+                    document.body.appendChild(drawer);
+
+                    const renderHist = () => {
+                        const list = document.getElementById('dc-hd-list');
+                        const items = readHist();
+                        if (!items.length) {
+                            list.innerHTML = '<p class="dc-hd-empty">No saved runs yet. Click Calculate on any tool to save parameters locally.</p>';
+                            return;
+                        }
+                        list.innerHTML = items.map(item =>
+                            `<a class="dc-hd-item" href="${item.url}"><div class="dc-hd-title">${item.title}</div><div class="dc-hd-meta">${item.summary || 'Saved configuration'}</div><div class="dc-hd-ts">${item.ts}</div></a>`
+                        ).join('');
+                    };
+
+                    btn.addEventListener('click', () => { renderHist(); drawer.classList.toggle('open'); });
+                    drawer.querySelector('#dc-hd-close').addEventListener('click', () => drawer.classList.remove('open'));
+                    drawer.querySelector('#dc-hd-clear').addEventListener('click', () => { writeHist([]); renderHist(); });
+                }
             }
         } catch (_) {}
 
