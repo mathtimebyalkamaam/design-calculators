@@ -1180,5 +1180,11 @@ window.TOOLS_DB = [
         "href": "flowmeter-sizer",
         "category": "instrumentation",
         "icon": "fas fa-tachometer-alt"
+    },
+    {
+        "name": "DC Fault & Trip-Coil Drop",
+        "href": "dc-fault-trip-drop",
+        "category": "electrical",
+        "icon": "fas fa-car-battery"
     }
 ];

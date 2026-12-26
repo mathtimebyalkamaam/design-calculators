@@ -82,4 +82,26 @@ test('Phase 1 New Calculators — Independent Benchmark & Rulebook QA Suite', as
         assert.ok(doc.getElementById('verdict-banner').classList.contains('fail'));
         dom.window.close();
     });
+
+    await t.test('5. dc-fault-trip-drop.html: 110V substation benchmark -> I_sc,DC ~0.56 kA, tau, & V_coil', () => {
+        const dom = loadDOM('dc-fault-trip-drop.html');
+        const doc = dom.window.document;
+        assert.equal(dom.window.getComputedStyle(doc.getElementById('result-container')).display, 'none');
+
+        doc.getElementById('calculate-btn').click();
+        assert.equal(doc.getElementById('result-container').style.display, 'block');
+        assert.equal(doc.querySelectorAll('#steps-container .step-card').length, 10);
+        const isc = parseFloat(doc.getElementById('kpi-isc').textContent);
+        const vcoil = parseFloat(doc.getElementById('kpi-vcoil').textContent);
+        assert.ok(isc > 0.45 && isc < 0.70, `Expected I_sc,DC ~0.56 kA, got ${isc}`);
+        assert.ok(vcoil > 90 && vcoil < 94, `Expected V_coil ~92.7 V, got ${vcoil}`);
+
+        doc.getElementById('dc-len').value = '200';
+        doc.getElementById('dc-len').dispatchEvent(new dom.window.Event('input', { bubbles: true }));
+        assert.ok(doc.getElementById('stale-banner').classList.contains('show'));
+
+        doc.getElementById('reset-btn').click();
+        assert.equal(doc.getElementById('result-container').style.display, 'none');
+        dom.window.close();
+    });
 });
