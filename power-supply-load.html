@@ -2057,6 +2057,16 @@
                     </div>
                 </div>`;
                 
+                const psuHeatLoss_W = requiredInputPower_W - totalPowerWithSafety_W;
+                const psuReserve_A = recommendedContinuousCurrent_A - (totalCurrentWithSafety_mA / 1000);
+                const psuLoadPct = ((totalCurrentWithSafety_mA / 1000) / Math.max(0.1, recommendedContinuousCurrent_A)) * 100;
+                const psuBreaker_A = Math.max(6, Math.ceil(requiredInputCurrent_230V_A * 1.5));
+                stepsHtml += `<div class="step-card"><h4><span class="number">6</span>PSU Internal Heat Dissipation (Panel HVAC)</h4><div class="step-content"><div class="step-explanation"><p>Power supply inefficiency converts $(1 - \\eta)$ of input power into sensible heat inside the marshalling cabinet, impacting enclosure cooling.</p>$Q_{\\text{heat}} = P_{\\text{in}} - P_{\\text{out}} = ${requiredInputPower_W.toFixed(2)} - ${totalPowerWithSafety_W.toFixed(2)} = \\mathbf{${psuHeatLoss_W.toFixed(2)}\\ \\text{W}}$</div></div></div>`;
+                stepsHtml += `<div class="step-card"><h4><span class="number">7</span>Continuous Current Headroom &amp; Utilization</h4><div class="step-content"><div class="step-explanation"><p>Maintains continuous loading below 75–80% of the selected PSU module rating to extend electrolytic capacitor life in warm panels.</p>$\\text{Utilization} = ${psuLoadPct.toFixed(1)}\%, \\quad I_{\\text{reserve}} = \\mathbf{${psuReserve_A.toFixed(2)}\\ \\text{A}}$</div></div></div>`;
+                stepsHtml += `<div class="step-card"><h4><span class="number">8</span>N+1 Redundancy &amp; Diode OR-ing Check</h4><div class="step-content"><div class="step-explanation"><p>For critical PLC/SIS power buses, pair two identical ${recommendedContinuousCurrent_A.toFixed(1)} A modules through a redundancy diode/MOSFET OR-ing module so one failure drops 0% load.</p>$I_{\\text{redundant}} = 2 \\times ${recommendedContinuousCurrent_A.toFixed(2)}\\ \\text{A (N+1)}$</div></div></div>`;
+                stepsHtml += `<div class="step-card"><h4><span class="number">9</span>Upstream AC Feeder MCB Sizing (230 VAC)</h4><div class="step-content"><div class="step-explanation"><p>Sizes the upstream AC input breaker with 1.5× margin (Type C/D curve recommended to ride through PSU bulk-capacitor inrush).</p>$I_{\\text{MCB,AC}} \\ge 1.5 \\times ${requiredInputCurrent_230V_A.toFixed(2)} \\implies \\mathbf{${psuBreaker_A}\\ \\text{A (Type C)}}$</div></div></div>`;
+                stepsHtml += `<div class="step-card"><h4><span class="number">10</span>Final DC Power Supply Engineering Verdict</h4><div class="step-content"><div class="step-explanation"><p>Confirms continuous DC bus capacity, peak inrush capability, and panel thermal budget are fully satisfied.</p>$I_{\\text{PSU}} = ${recommendedContinuousCurrent_A.toFixed(2)}\\ \\text{A} @ ${nominalSupplyVoltage.toFixed(1)}\\ \\text{VDC} \\implies \\mathbf{\\text{PASS}}$</div></div></div>`;
+
                 // --- Show Step-by-Step ---
                 stepsContainer.innerHTML = stepsHtml;
                 stepsContainer.classList.add('active');

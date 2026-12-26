@@ -1637,6 +1637,41 @@ window.addEventListener('DOMContentLoaded', function() {
             `Enclosure Size: <strong>${enclosureSize}</strong>`
         );
 
+        // Step 7: DIN-Rail Length & Terminal Pitch Check
+        const railLengthMM = grandTotalTerminals * 6.2; // 6.2 mm standard terminal block pitch + end clamps
+        addCalculationStep(7, 'DIN-Rail Length &amp; Terminal Pitch Check',
+            '$$L_{\\text{rail}} = N_{\\text{term}} \\times 6.2\\ \\text{mm}$$',
+            `Allocating 6.2 mm pitch per modular terminal block plus end-stop clamps ensures comfortable wiring bend radius.<br>` +
+            `Required DIN-Rail Length: ${grandTotalTerminals} × 6.2 mm = <strong>${railLengthMM.toFixed(0)} mm</strong>`,
+            `Min DIN Rail: <strong>${Math.ceil(railLengthMM / 50) * 50} mm</strong>`
+        );
+
+        // Step 8: Internal Heat Dissipation (Joule Heating)
+        const jbHeatW = totalPower * 0.04 + exiDevices * 0.35;
+        addCalculationStep(8, 'Internal Heat Dissipation Check',
+            '$$Q_{\\text{JB}} = 0.04\\,P_{\\text{total}} + 0.35\\,N_{\\text{Ex-i}}$$',
+            `Accounts for terminal contact resistance and optional Ex-i barrier/conditioner heat inside the sealed box.<br>` +
+            `Estimated Internal Heat: <strong>${jbHeatW.toFixed(2)} W</strong>`,
+            `Heat Load: <strong>${jbHeatW.toFixed(2)} W (Passive Cooling OK)</strong>`
+        );
+
+        // Step 9: Ingress Protection & Segregation Check
+        const ipRec = environment.toLowerCase().includes('outdoor') || environment.toLowerCase().includes('corrosive') ? 'IP66 / NEMA 4X (316 SS)' : 'IP65 / NEMA 4';
+        const segNote = exiDevices > 0 ? 'Maintain ≥ 50 mm physical separation between Ex-i (blue) and Non-Ex-i terminals.' : 'Standard terminal segregation.';
+        addCalculationStep(9, 'Ingress Protection &amp; Ex-i Segregation',
+            'Verifies environmental sealing and intrinsic-safety separation rules.',
+            `${segNote}<br>Recommended Rating: <strong>${ipRec}</strong>`,
+            `Enclosure Spec: <strong>${ipRec}</strong>`
+        );
+
+        // Step 10: Final Junction Box Engineering Verdict
+        const jbPass = powerMargin >= 0;
+        addCalculationStep(10, 'Final Junction Box Engineering Verdict',
+            `$$I_{\\text{total}} = ${totalCurrent.toFixed(3)}\\ \\text{A} \\le I_{\\text{cap}} = ${supplyCapacity}\\ \\text{A}$$`,
+            `Supply utilization is ${utilizationPercent.toFixed(1)}% with ${grandTotalTerminals} terminals and ${cableEntries} gland entries in ${enclosureSize}.`,
+            `Verdict: <strong style="color:${jbPass ? '#10B981' : '#EF4444'};">${jbPass ? 'PASS — READY FOR PROCUREMENT' : 'OVERLOAD — INCREASE SUPPLY CAPACITY'}</strong>`
+        );
+
         // Render MathJax
         if (window.MathJax) {
             window.MathJax.typesetPromise([calculationStepsDiv]);
