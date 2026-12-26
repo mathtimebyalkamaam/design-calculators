@@ -1529,6 +1529,14 @@
             steps += `<strong>Total Estimated Scan = ${msTotal.toFixed(3)} ms</strong>`;
             steps += `</div>`;
 
+
+            steps += `<div class="calculation-step"><strong>5. CPU Headroom &amp; Reserve Capacity</strong><br>Checks available idle CPU time after subtracting periodic interrupt and communication overhead.<br>$ \\text{Reserve} = (1 - ${(loadInterrupt + commsLoadPct).toFixed(3)}) \\times 100\\% = \\mathbf{${(capacityAvailable * 100).toFixed(1)}\\%} $</div>`;
+            steps += `<div class="calculation-step"><strong>6. Scan Frequency (Hz)</strong><br>Inverse of total scan period gives the logic execution rate in cycles per second.<br>$ f_{\\text{scan}} = \\frac{1000}{T_{\\text{scan}}} = \\frac{1000}{${msTotal.toFixed(2)}} = \\mathbf{${(1000 / Math.max(msTotal, 0.01)).toFixed(1)}\ \text{Hz}} $</div>`;
+            steps += `<div class="calculation-step"><strong>7. Recommended Watchdog Timeout</strong><br>Industrial practice sets the PLC watchdog timer at $3\\times$ nominal scan time to ride through transient comms bursts.<br>$ T_{\\text{WD}} \\ge 3 \\times T_{\\text{scan}} = \\mathbf{${(msTotal * 3).toFixed(1)}\ \text{ms}} $</div>`;
+            steps += `<div class="calculation-step"><strong>8. Minimum Detectable Pulse Width</strong><br>Per Nyquist sampling without hardware interrupts, an input pulse must persist for at least $2 \\times T_{\\text{scan}}$ to be captured reliably.<br>$ t_{\\text{pulse,min}} \\approx 2 \\times T_{\\text{scan}} = \\mathbf{${(msTotal * 2).toFixed(2)}\ \text{ms}} $</div>`;
+            steps += `<div class="calculation-step"><strong>9. PID Loop Sampling Ratio</strong><br>A regulatory PID task should run at $\\ge 5\\times$ the continuous scan period to prevent integral windup jitter.<br>$ T_{\\text{PID,min}} \\ge 5 \\times T_{\\text{scan}} = \\mathbf{${(msTotal * 5).toFixed(1)}\ \text{ms}} $</div>`;
+            steps += `<div class="calculation-step" style="border-left-color: ${passed ? 'var(--success)' : 'var(--danger)'};"><strong>10. Deterministic Scan Verdict</strong><br>Confirms CPU loading and total scan duration stay within target deterministic limits.<br>$ \\text{Status: } \\mathbf{${passed ? 'PASS — DETERMINISTIC &amp; BALANCED' : 'FAIL — WATCHDOG / OVERLOAD RISK'}} $</div>`;
+
             document.getElementById('step-by-step-container').innerHTML = steps;
 
             // Assessment
