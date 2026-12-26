@@ -1192,5 +1192,11 @@ window.TOOLS_DB = [
         "href": "flange-bolt-torque",
         "category": "mechanical",
         "icon": "fas fa-cogs"
+    },
+    {
+        "name": "Substation HVAC & H2 Ventilation",
+        "href": "substation-hvac-ventilation",
+        "category": "electrical",
+        "icon": "fas fa-fan"
     }
 ];

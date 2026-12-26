@@ -128,4 +128,27 @@ test('Phase 1 New Calculators — Independent Benchmark & Rulebook QA Suite', as
         assert.equal(doc.getElementById('result-container').style.display, 'none');
         dom.window.close();
     });
+
+    await t.test('7. substation-hvac-ventilation.html: 33kV substation + 55-cell H2 dilution benchmark', () => {
+        const dom = loadDOM('substation-hvac-ventilation.html');
+        const doc = dom.window.document;
+        assert.equal(dom.window.getComputedStyle(doc.getElementById('result-container')).display, 'none');
+
+        doc.getElementById('calculate-btn').click();
+        assert.equal(doc.getElementById('result-container').style.display, 'block');
+        assert.equal(doc.querySelectorAll('#steps-container .step-card').length, 10);
+        const qTot = parseFloat(doc.getElementById('kpi-load').textContent);
+        const h2Flow = parseFloat(doc.getElementById('kpi-h2flow').textContent);
+        assert.ok(qTot > 40 && qTot < 44, `Expected Q_total ~41.84 kW, got ${qTot}`);
+        assert.ok(h2Flow > 39 && h2Flow < 44, `Expected H2 exhaust ~41.4 m3/h, got ${h2Flow}`);
+        assert.ok(doc.getElementById('verdict-banner').classList.contains('warn'));
+
+        doc.getElementById('hv-qtx').value = '20';
+        doc.getElementById('hv-qtx').dispatchEvent(new dom.window.Event('input', { bubbles: true }));
+        assert.ok(doc.getElementById('stale-banner').classList.contains('show'));
+
+        doc.getElementById('reset-btn').click();
+        assert.equal(doc.getElementById('result-container').style.display, 'none');
+        dom.window.close();
+    });
 });
