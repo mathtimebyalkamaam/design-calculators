@@ -878,20 +878,20 @@
             }
 
             const steps = [
-                { t: "Step 1: Internal Electrical Heat Rejection", f: `$$Q_{\\text{elec}} = ${qTx} + ${qSwgr} + ${qVfd} + ${qMisc} = \\mathbf{${qElec_kW.toFixed(2)}\\ \\text{kW}}$$` },
-                { t: "Step 2: Building Envelope Conduction & Solar Gain", f: `$$Q_{\\text{env}} = \\frac{1.2 \\cdot ${aEnv_m2.toFixed(1)} \\cdot (${dT_env.toFixed(1)} + 4.0)}{1000} = \\mathbf{${qEnv_kW.toFixed(2)}\\ \\text{kW}}$$` },
-                { t: "Step 3: Total Design Cooling Load (with Contingency)", f: `$$Q_{\\text{total}} = (${qElec_kW.toFixed(2)} + ${qEnv_kW.toFixed(2)}) \\times (1 + ${sfPct/100}) = \\mathbf{${qTotal_kW.toFixed(2)}\\ \\text{kW}}$$` },
-                { t: "Step 4: Required Refrigeration Tonnage (TR)", f: `$$\\text{TR} = \\frac{Q_{\\text{total}}}{3.517} = \\frac{${qTotal_kW.toFixed(2)}}{3.517} = \\mathbf{${trReq.toFixed(2)}\\ \\text{TR}}$$` },
-                { t: "Step 5: Cooling Supply Airflow (ΔT = 10°C)", f: `$$\\dot{V}_{\\text{cool}} = \\frac{${qTotal_kW.toFixed(2)}}{1.2 \\times 1.005 \\times 10} \\times 3600 = \\mathbf{${vCool_m3h.toFixed(0)}\\ \\text{m}^3/\\text{h}}\\ (${vCool_CFM.toFixed(0)}\\ \\text{CFM})$$` },
-                { t: "Step 6: Electrochemical Hydrogen Generation Rate", f: `$$q_{H_2} = 0.000418 \\cdot ${nCells} \\cdot ${iGas} \\cdot ${fGas} = \\mathbf{${qH2_m3h.toFixed(4)}\\ \\text{m}^3/\\text{h}}\\ (${(qH2_m3h*1000).toFixed(1)}\\ \\text{L/h})$$` },
-                { t: "Step 7: Target H2 Concentration Limit (% LEL)", f: `$$C_{\\text{limit}} = ${h2LimPct}\\%\\ \\text{vol} = ${cLimFrac.toFixed(4)}\\ \\left(${(h2LimPct/4*100).toFixed(0)}\\%\\ \\text{of } 4\\%\\ \\text{LEL}\\right)$$` },
-                { t: "Step 8: Required H2 Dilution Exhaust Airflow", f: `$$\\dot{V}_{H_2} = \\frac{${qH2_m3h.toFixed(4)}}{${cLimFrac.toFixed(4)}} \\times ${kMix} = \\mathbf{${vH2_m3h.toFixed(2)}\\ \\text{m}^3/\\text{h}}\\ (${vH2_CFM.toFixed(1)}\\ \\text{CFM})$$` },
-                { t: "Step 9: Battery Room Air Changes per Hour (ACH)", f: `$$\\text{ACH} = \\frac{\\dot{V}_{H_2}}{V_{\\text{room}}} = \\frac{${vH2_m3h.toFixed(2)}}{${vRoom_m3.toFixed(1)}} = \\mathbf{${ach.toFixed(2)}\\ \\text{ACH}}$$` },
-                { t: "Step 10: Recommended Chiller/DX & Exhaust Selection", f: `$$\\text{Cooling} \\ge ${Math.ceil(trReq)}\\ \\text{TR (N+1)}, \\quad \\text{Ex-Proof Exhaust} \\ge ${Math.max(vH2_m3h, 6*vRoom_m3).toFixed(0)}\\ \\text{m}^3/\\text{h}$$` }
+                { t: "Step 1: Internal Electrical Heat Rejection", e: "Sums continuous dry sensible heat losses from transformers, switchgear buses, VFDs/UPS, and lighting inside the electrical room.", f: `$$Q_{\\text{elec}} = ${qTx} + ${qSwgr} + ${qVfd} + ${qMisc} = \\mathbf{${qElec_kW.toFixed(2)}\\ \\text{kW}}$$` },
+                { t: "Step 2: Building Envelope Conduction & Solar Gain", e: "Accounts for outdoor heat conducting through sun-exposed walls and roof into the cooled substation room.", f: `$$Q_{\\text{env}} = \\frac{1.2 \\cdot ${aEnv_m2.toFixed(1)} \\cdot (${dT_env.toFixed(1)} + 4.0)}{1000} = \\mathbf{${qEnv_kW.toFixed(2)}\\ \\text{kW}}$$` },
+                { t: "Step 3: Total Design Cooling Load (with Contingency)", e: "Applies your engineering safety margin to cover future panel additions and fouled condenser coils in summer.", f: `$$Q_{\\text{total}} = (${qElec_kW.toFixed(2)} + ${qEnv_kW.toFixed(2)}) \\times (1 + ${sfPct/100}) = \\mathbf{${qTotal_kW.toFixed(2)}\\ \\text{kW}}$$` },
+                { t: "Step 4: Required Refrigeration Tonnage (TR)", e: "Converts total sensible cooling load in kW to standard Refrigeration Tons (1 TR = 3.517 kW) for HVAC equipment selection.", f: `$$\\text{TR} = \\frac{Q_{\\text{total}}}{3.517} = \\frac{${qTotal_kW.toFixed(2)}}{3.517} = \\mathbf{${trReq.toFixed(2)}\\ \\text{TR}}$$` },
+                { t: "Step 5: Cooling Supply Airflow (ΔT = 10°C)", e: "Calculates required supply air volumetric flowrate using air density and specific heat for a 10°C supply-to-return temperature rise.", f: `$$\\dot{V}_{\\text{cool}} = \\frac{${qTotal_kW.toFixed(2)}}{1.2 \\times 1.005 \\times 10} \\times 3600 = \\mathbf{${vCool_m3h.toFixed(0)}\\ \\text{m}^3/\\text{h}}\\ (${vCool_CFM.toFixed(0)}\\ \\text{CFM})$$` },
+                { t: "Step 6: Electrochemical Hydrogen Generation Rate", e: "Uses Faraday's law (0.418 L H2 per Ah per cell) to find peak hydrogen gas evolved during equalize/boost charging.", f: `$$q_{H_2} = 0.000418 \\cdot ${nCells} \\cdot ${iGas} \\cdot ${fGas} = \\mathbf{${qH2_m3h.toFixed(4)}\\ \\text{m}^3/\\text{h}}\\ (${(qH2_m3h*1000).toFixed(1)}\\ \\text{L/h})$$` },
+                { t: "Step 7: Target H2 Concentration Limit (% LEL)", e: "Hydrogen's Lower Explosive Limit is 4.0% vol; keeping concentration ≤ 1.0% (25% LEL) provides a 4× safety margin.", f: `$$C_{\\text{limit}} = ${h2LimPct}\\%\\ \\text{vol} = ${cLimFrac.toFixed(4)}\\ \\left(${(h2LimPct/4*100).toFixed(0)}\\%\\ \\text{of } 4\\%\\ \\text{LEL}\\right)$$` },
+                { t: "Step 8: Required H2 Dilution Exhaust Airflow", e: "Divides hydrogen generation by target concentration and multiplies by a room mixing factor to prevent ceiling gas pockets.", f: `$$\\dot{V}_{H_2} = \\frac{${qH2_m3h.toFixed(4)}}{${cLimFrac.toFixed(4)}} \\times ${kMix} = \\mathbf{${vH2_m3h.toFixed(2)}\\ \\text{m}^3/\\text{h}}\\ (${vH2_CFM.toFixed(1)}\\ \\text{CFM})$$` },
+                { t: "Step 9: Battery Room Air Changes per Hour (ACH)", e: "Divides exhaust flow by net room volume to check air turnover rate; most industrial specifications require at least 4–6 ACH.", f: `$$\\text{ACH} = \\frac{\\dot{V}_{H_2}}{V_{\\text{room}}} = \\frac{${vH2_m3h.toFixed(2)}}{${vRoom_m3.toFixed(1)}} = \\mathbf{${ach.toFixed(2)}\\ \\text{ACH}}$$` },
+                { t: "Step 10: Recommended Chiller/DX & Exhaust Selection", e: "Recommends N+1 redundant cooling capacity and ceiling-level explosion-proof exhaust sizing for safe substation operation.", f: `$$\\text{Cooling} \\ge ${Math.ceil(trReq)}\\ \\text{TR (N+1)}, \\quad \\text{Ex-Proof Exhaust} \\ge ${Math.max(vH2_m3h, 6*vRoom_m3).toFixed(0)}\\ \\text{m}^3/\\text{h}$$` }
             ];
 
             document.getElementById('steps-container').innerHTML = '<h3><i class="fas fa-list-ol"></i> 10-Step Substation HVAC &amp; H2 Ventilation Derivation</h3>' +
-                steps.map(s => `<div class="step-card"><h5>${s.t}</h5><div>${s.f}</div></div>`).join('');
+                steps.map(s => `<div class="step-card"><h5>${s.t}</h5><p style="margin:6px 0 10px;font-size:0.92rem;line-height:1.65;">${s.e}</p><div>${s.f}</div></div>`).join('');
 
             document.getElementById('result-table-body').innerHTML = `
                 <tr><td>Electrical Heat Rejection ($Q_{\\text{elec}}$)</td><td>${qElec_kW.toFixed(2)} kW</td><td>Tx + Swgr + VFD/UPS + Misc</td></tr>
@@ -1094,6 +1094,6 @@
         }
         initRulebookHelpers();
     </script>
-    <script src="main.js?v=20261224a"></script>
+    <script src="main.js?v=20261226a"></script>
 </body>
 </html>

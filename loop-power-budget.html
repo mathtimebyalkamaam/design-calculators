@@ -932,20 +932,20 @@
             }
 
             const steps = [
-                { t: "Step 1: Worst-Case Power Supply Voltage", f: `$$V_{\\text{sup,min}} = V_{\\text{sup}}\\left(1 - \\frac{\\text{Tol}}{100}\\right) = ${vSup.toFixed(2)}\\left(1 - ${(vTol/100).toFixed(2)}\\right) = \\mathbf{${vSupMin.toFixed(2)}\\ \\text{VDC}}$$` },
-                { t: "Step 2: Available Loop Voltage Budget", f: `$$\\Delta V_{\\text{budget}} = V_{\\text{sup,min}} - V_{\\text{tx,min}} - V_{\\text{aux}} = ${vSupMin.toFixed(2)} - ${vTxMin.toFixed(2)} - ${vAux.toFixed(2)} = \\mathbf{${vBudget.toFixed(2)}\\ \\text{VDC}}$$` },
-                { t: "Step 3: Maximum Allowable Loop Resistance", f: `$$R_{\\max} = \\frac{\\Delta V_{\\text{budget}}}{I_{\\max}} = \\frac{${vBudget.toFixed(2)}}{${iMaxA.toFixed(4)}} = \\mathbf{${rMax.toFixed(2)}\\ \\Omega}$$` },
-                { t: "Step 4: Temperature-Corrected Copper Resistance", f: `$$R_T = R_{20}\\left[1 + 0.00393\\,(T - 20)\\right] = ${r20_km}\\left[1 + 0.00393(${T_C.toFixed(1)} - 20)\\right] = \\mathbf{${rT_km.toFixed(2)}\\ \\Omega/\\text{km}}$$` },
-                { t: "Step 5: Two-Way Cable Loop Resistance", f: `$$R_{\\text{wire}} = \\frac{2 \\cdot L \\cdot R_T}{1000} = \\frac{2 \\times ${L_m.toFixed(1)} \\times ${rT_km.toFixed(2)}}{1000} = \\mathbf{${rWire.toFixed(2)}\\ \\Omega}$$` },
-                { t: "Step 6: Total Series Device Resistance", f: `$$R_{\\text{devices}} = R_{\\text{AI}} + R_{\\text{barrier}} + R_{\\text{HART}} = ${rAI} + ${rBar} + ${rHart} = \\mathbf{${rDevices.toFixed(1)}\\ \\Omega}$$` },
-                { t: "Step 7: Total Actual Loop Resistance", f: `$$R_{\\text{total}} = R_{\\text{wire}} + R_{\\text{devices}} = ${rWire.toFixed(2)} + ${rDevices.toFixed(1)} = \\mathbf{${rTotal.toFixed(2)}\\ \\Omega}$$` },
-                { t: "Step 8: Transmitter Terminal Voltage at I_max", f: `$$V_{\\text{tx,actual}} = V_{\\text{sup,min}} - I_{\\max} R_{\\text{total}} - V_{\\text{aux}} = ${vSupMin.toFixed(2)} - (${iMaxA.toFixed(4)} \\times ${rTotal.toFixed(2)}) - ${vAux.toFixed(2)} = \\mathbf{${vTxActual.toFixed(2)}\\ \\text{VDC}}$$` },
-                { t: "Step 9: Maximum Achievable One-Way Cable Run", f: `$$L_{\\max} = \\frac{(R_{\\max} - R_{\\text{devices}}) \\cdot 1000}{2 R_T} = \\mathbf{${Math.floor(lMax_m)}\\ \\text{m}} \\quad (${Math.floor(lMax_m * 3.28084)}\\ \\text{ft})$$` },
-                { t: "Step 10: HART Impedance & Final Loop Verdict", f: `$$230\\ \\Omega \\le R_{\\text{total}} = ${rTotal.toFixed(1)}\\ \\Omega \\le 1100\\ \\Omega \\implies \\mathbf{${hartOK ? '\\text{HART OK}' : '\\text{CHECK HART}'}}, \\quad V_{\\text{margin}} = \\mathbf{${vMargin >= 0 ? '+' : ''}${vMargin.toFixed(2)}\\ \\text{V}}$$` }
+                { t: "Step 1: Worst-Case Power Supply Voltage", e: "Accounting for negative power supply tolerance gives the minimum DC bus voltage available during plant brownouts or battery discharge.", f: `$$V_{\\text{sup,min}} = V_{\\text{sup}}\\left(1 - \\frac{\\text{Tol}}{100}\\right) = ${vSup.toFixed(2)}\\left(1 - ${(vTol/100).toFixed(2)}\\right) = \\mathbf{${vSupMin.toFixed(2)}\\ \\text{VDC}}$$` },
+                { t: "Step 2: Available Loop Voltage Budget", e: "Subtracting the transmitter minimum lift-off voltage and any fixed diode/display drops leaves the voltage available to drive loop current through resistances.", f: `$$\\Delta V_{\\text{budget}} = V_{\\text{sup,min}} - V_{\\text{tx,min}} - V_{\\text{aux}} = ${vSupMin.toFixed(2)} - ${vTxMin.toFixed(2)} - ${vAux.toFixed(2)} = \\mathbf{${vBudget.toFixed(2)}\\ \\text{VDC}}$$` },
+                { t: "Step 3: Maximum Allowable Loop Resistance", e: "Dividing the voltage budget by maximum alarm current (e.g., 21.5–22.5 mA) sets the hard ceiling on total loop ohms before signal saturation occurs.", f: `$$R_{\\max} = \\frac{\\Delta V_{\\text{budget}}}{I_{\\max}} = \\frac{${vBudget.toFixed(2)}}{${iMaxA.toFixed(4)}} = \\mathbf{${rMax.toFixed(2)}\\ \\Omega}$$` },
+                { t: "Step 4: Temperature-Corrected Copper Resistance", e: "Hot field cable trays increase copper resistivity above the 20°C datasheet rating, raising loop voltage drop in summer or near process piping.", f: `$$R_T = R_{20}\\left[1 + 0.00393\\,(T - 20)\\right] = ${r20_km}\\left[1 + 0.00393(${T_C.toFixed(1)} - 20)\\right] = \\mathbf{${rT_km.toFixed(2)}\\ \\Omega/\\text{km}}$$` },
+                { t: "Step 5: Two-Way Cable Loop Resistance", e: "Because 4–20 mA current travels out to the field transmitter and returns on the second conductor, total cable length is 2 × L.", f: `$$R_{\\text{wire}} = \\frac{2 \\cdot L \\cdot R_T}{1000} = \\frac{2 \\times ${L_m.toFixed(1)} \\times ${rT_km.toFixed(2)}}{1000} = \\mathbf{${rWire.toFixed(2)}\\ \\Omega}$$` },
+                { t: "Step 6: Total Series Device Resistance", e: "Summing the PLC AI shunt resistor, intrinsic safety barrier, and any added HART loop resistor gives total instrument-side impedance.", f: `$$R_{\\text{devices}} = R_{\\text{AI}} + R_{\\text{barrier}} + R_{\\text{HART}} = ${rAI} + ${rBar} + ${rHart} = \\mathbf{${rDevices.toFixed(1)}\\ \\Omega}$$` },
+                { t: "Step 7: Total Actual Loop Resistance", e: "Adding 2-way field cable resistance and series device resistance yields the total circuit impedance seen by the DC power supply.", f: `$$R_{\\text{total}} = R_{\\text{wire}} + R_{\\text{devices}} = ${rWire.toFixed(2)} + ${rDevices.toFixed(1)} = \\mathbf{${rTotal.toFixed(2)}\\ \\Omega}$$` },
+                { t: "Step 8: Transmitter Terminal Voltage at I_max", e: "By Ohm law, subtracting all resistive and auxiliary drops at peak alarm current verifies whether the transmitter retains enough terminal voltage.", f: `$$V_{\\text{tx,actual}} = V_{\\text{sup,min}} - I_{\\max} R_{\\text{total}} - V_{\\text{aux}} = ${vSupMin.toFixed(2)} - (${iMaxA.toFixed(4)} \\times ${rTotal.toFixed(2)}) - ${vAux.toFixed(2)} = \\mathbf{${vTxActual.toFixed(2)}\\ \\text{VDC}}$$` },
+                { t: "Step 9: Maximum Achievable One-Way Cable Run", e: "Converting remaining resistance headroom (R_max − R_devices) into distance tells you the longest cable run possible for this loop.", f: `$$L_{\\max} = \\frac{(R_{\\max} - R_{\\text{devices}}) \\cdot 1000}{2 R_T} = \\mathbf{${Math.floor(lMax_m)}\\ \\text{m}} \\quad (${Math.floor(lMax_m * 3.28084)}\\ \\text{ft})$$` },
+                { t: "Step 10: HART Impedance & Final Loop Verdict", e: "HART digital FSK signals require 230–1100 Ω total loop resistance to modulate cleanly, while terminal voltage must stay above V_tx,min.", f: `$$230\\ \\Omega \\le R_{\\text{total}} = ${rTotal.toFixed(1)}\\ \\Omega \\le 1100\\ \\Omega \\implies \\mathbf{${hartOK ? '\\text{HART OK}' : '\\text{CHECK HART}'}}, \\quad V_{\\text{margin}} = \\mathbf{${vMargin >= 0 ? '+' : ''}${vMargin.toFixed(2)}\\ \\text{V}}$$` }
             ];
 
             document.getElementById('steps-container').innerHTML = '<h3><i class="fas fa-list-ol"></i> 10-Step Loop Power Derivation</h3>' +
-                steps.map(s => `<div class="step-card"><h5>${s.t}</h5><div>${s.f}</div></div>`).join('');
+                steps.map(s => `<div class="step-card"><h5>${s.t}</h5><p style="margin:6px 0 10px;font-size:0.92rem;line-height:1.65;">${s.e}</p><div>${s.f}</div></div>`).join('');
 
             document.getElementById('result-table-body').innerHTML = `
                 <tr><td>Worst-Case PSU ($V_{\\text{sup,min}}$)</td><td>${vSupMin.toFixed(2)} VDC</td><td>Nominal - ${vTol}% Tolerance</td></tr>
@@ -1192,6 +1192,6 @@
         initRulebookHelpers();
         
     </script>
-    <script src="main.js?v=20261224a"></script>
+    <script src="main.js?v=20261226a"></script>
 </body>
 </html>

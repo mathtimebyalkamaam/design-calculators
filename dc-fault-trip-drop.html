@@ -864,20 +864,20 @@
             }
 
             const steps = [
-                { t: "Step 1: Maximum Source & Minimum Discharge Voltages", f: `$$V_{\\max} = ${vNom} \\times ${vMaxMult} = \\mathbf{${vMax.toFixed(1)}\\ \\text{V}}, \\quad V_{\\min} = ${vNom} \\times ${vMinMult} = \\mathbf{${vMin.toFixed(1)}\\ \\text{V}}$$` },
-                { t: "Step 2: Temperature-Corrected Copper Resistance", f: `$$R_T = ${r20_km}\\left[1 + 0.00393(${T_C.toFixed(1)} - 20)\\right] = \\mathbf{${rT_km.toFixed(3)}\\ \\Omega/\\text{km}}$$` },
-                { t: "Step 3: Two-Way DC Feeder Resistance", f: `$$R_{\\text{wire}} = \\frac{2 \\cdot ${L_m.toFixed(1)} \\cdot ${rT_km.toFixed(3)}}{1000} = \\mathbf{${rWire.toFixed(4)}\\ \\Omega}$$` },
-                { t: "Step 4: Total Fault Loop Resistance & Inductance", f: `$$R_{\\text{loop}} = R_{\\text{bat}} + R_{\\text{wire}} = \\mathbf{${(rLoop*1000).toFixed(2)}\\ \\text{m}\\Omega}, \\quad L_{\\text{loop}} = L_{\\text{bat}} + 0.56 L = \\mathbf{${lLoop_uH.toFixed(1)}\\ \\mu\\text{H}}$$` },
-                { t: "Step 5: Prospective DC Short-Circuit Current", f: `$$I_{\\text{sc,DC}} = \\frac{V_{\\max}}{R_{\\text{loop}}} + I_{\\text{chg}} = \\frac{${vMax.toFixed(1)}}{${rLoop.toFixed(4)}} + ${iChg} = \\mathbf{${iTotalFault_kA.toFixed(2)}\\ \\text{kA}}$$` },
-                { t: "Step 6: Circuit L/R Time Constant (τ)", f: `$$\\tau = \\frac{L_{\\text{loop}}}{R_{\\text{loop}}} = \\frac{${lLoop_uH.toFixed(1)}\\times 10^{-6}}{${rLoop.toFixed(4)}} = \\mathbf{${tau_ms.toFixed(2)}\\ \\text{ms}}$$` },
-                { t: "Step 7: Initial Fault Rate of Rise (di/dt)", f: `$$\\frac{di}{dt}\\Big|_{t=0} = \\frac{V_{\\max}}{L_{\\text{loop}}} = \\mathbf{${didt_kA_ms.toFixed(2)}\\ \\text{kA/ms}}$$` },
-                { t: "Step 8: Breaker Trip-Coil Operating Current", f: `$$I_{\\text{trip}} = \\frac{P_{\\text{coil}}}{V_{\\text{nom}}} = \\frac{${pCoil}}{${vNom}} = \\mathbf{${iTrip.toFixed(2)}\\ \\text{A}}$$` },
-                { t: "Step 9: Trip-Coil Terminal Voltage at V_min", f: `$$V_{\\text{coil}} = V_{\\min} - I_{\\text{trip}} R_{\\text{wire}} = ${vMin.toFixed(1)} - (${iTrip.toFixed(2)} \\times ${rWire.toFixed(4)}) = \\mathbf{${vCoilActual.toFixed(2)}\\ \\text{VDC}}$$` },
-                { t: "Step 10: Trip Margin & Breaker L/R Verdict", f: `$$V_{\\text{coil}} = ${vCoilActual.toFixed(2)}\\ \\text{V} \\ge V_{\\text{req}} = ${vCoilReqMin.toFixed(1)}\\ \\text{V} \\implies \\mathbf{${tripOK ? '\\text{TRIP OK}' : '\\text{FAIL}'}}$$` }
+                { t: "Step 1: Maximum Source & Minimum Discharge Voltages", e: "Fault current peaks at float/equalize voltage (V_max), whereas breaker trip-coil drop is worst at end-of-discharge battery voltage (V_min).", f: `$$V_{\\max} = ${vNom} \\times ${vMaxMult} = \\mathbf{${vMax.toFixed(1)}\\ \\text{V}}, \\quad V_{\\min} = ${vNom} \\times ${vMinMult} = \\mathbf{${vMin.toFixed(1)}\\ \\text{V}}$$` },
+                { t: "Step 2: Temperature-Corrected Copper Resistance", e: "Higher ambient temperature increases copper conductor resistance above 20°C, reducing fault level slightly while increasing trip-coil voltage drop.", f: `$$R_T = ${r20_km}\\left[1 + 0.00393(${T_C.toFixed(1)} - 20)\\right] = \\mathbf{${rT_km.toFixed(3)}\\ \\Omega/\\text{km}}$$` },
+                { t: "Step 3: Two-Way DC Feeder Resistance", e: "DC control circuits use both positive and negative conductors, so total loop resistance equals twice the one-way cable length.", f: `$$R_{\\text{wire}} = \\frac{2 \\cdot ${L_m.toFixed(1)} \\cdot ${rT_km.toFixed(3)}}{1000} = \\mathbf{${rWire.toFixed(4)}\\ \\Omega}$$` },
+                { t: "Step 4: Total Fault Loop Resistance & Inductance", e: "Summing battery internal impedance and 2-way cable resistance/inductance gives the total RL circuit seen by a bolted fault.", f: `$$R_{\\text{loop}} = R_{\\text{bat}} + R_{\\text{wire}} = \\mathbf{${(rLoop*1000).toFixed(2)}\\ \\text{m}\\Omega}, \\quad L_{\\text{loop}} = L_{\\text{bat}} + 0.56 L = \\mathbf{${lLoop_uH.toFixed(1)}\\ \\mu\\text{H}}$$` },
+                { t: "Step 5: Prospective DC Short-Circuit Current", e: "Dividing V_max by total loop resistance and adding the current-limited battery charger contribution yields steady-state bolted DC fault current.", f: `$$I_{\\text{sc,DC}} = \\frac{V_{\\max}}{R_{\\text{loop}}} + I_{\\text{chg}} = \\frac{${vMax.toFixed(1)}}{${rLoop.toFixed(4)}} + ${iChg} = \\mathbf{${iTotalFault_kA.toFixed(2)}\\ \\text{kA}}$$` },
+                { t: "Step 6: Circuit L/R Time Constant (τ)", e: "Because DC has no natural zero crossing, τ = L/R governs arc energy and determines whether DC MCB/MCCB interrupting ratings must be derated.", f: `$$\\tau = \\frac{L_{\\text{loop}}}{R_{\\text{loop}}} = \\frac{${lLoop_uH.toFixed(1)}\\times 10^{-6}}{${rLoop.toFixed(4)}} = \\mathbf{${tau_ms.toFixed(2)}\\ \\text{ms}}$$` },
+                { t: "Step 7: Initial Fault Rate of Rise (di/dt)", e: "Initial current slope V_max/L_loop dictates how rapidly fault current climbs in the first millisecond, affecting current-limiting fuse/breaker speed.", f: `$$\\frac{di}{dt}\\Big|_{t=0} = \\frac{V_{\\max}}{L_{\\text{loop}}} = \\mathbf{${didt_kA_ms.toFixed(2)}\\ \\text{kA/ms}}$$` },
+                { t: "Step 8: Breaker Trip-Coil Operating Current", e: "Calculates steady-state trip-coil draw from its rated wattage and nominal DC voltage to evaluate resistive drop across the control cable.", f: `$$I_{\\text{trip}} = \\frac{P_{\\text{coil}}}{V_{\\text{nom}}} = \\frac{${pCoil}}{${vNom}} = \\mathbf{${iTrip.toFixed(2)}\\ \\text{A}}$$` },
+                { t: "Step 9: Trip-Coil Terminal Voltage at V_min", e: "Subtracting 2-way cable voltage drop from minimum battery voltage shows the actual voltage reaching the breaker trip coil during an AC outage.", f: `$$V_{\\text{coil}} = V_{\\min} - I_{\\text{trip}} R_{\\text{wire}} = ${vMin.toFixed(1)} - (${iTrip.toFixed(2)} \\times ${rWire.toFixed(4)}) = \\mathbf{${vCoilActual.toFixed(2)}\\ \\text{VDC}}$$` },
+                { t: "Step 10: Trip Margin & Breaker L/R Verdict", e: "Verifies that terminal voltage meets or exceeds the coil's minimum pickup threshold (typically 70% V_nom) so the breaker trips reliably.", f: `$$V_{\\text{coil}} = ${vCoilActual.toFixed(2)}\\ \\text{V} \\ge V_{\\text{req}} = ${vCoilReqMin.toFixed(1)}\\ \\text{V} \\implies \\mathbf{${tripOK ? '\\text{TRIP OK}' : '\\text{FAIL}'}}$$` }
             ];
 
             document.getElementById('steps-container').innerHTML = '<h3><i class="fas fa-list-ol"></i> 10-Step DC Fault &amp; Trip-Coil Derivation</h3>' +
-                steps.map(s => `<div class="step-card"><h5>${s.t}</h5><div>${s.f}</div></div>`).join('');
+                steps.map(s => `<div class="step-card"><h5>${s.t}</h5><p style="margin:6px 0 10px;font-size:0.92rem;line-height:1.65;">${s.e}</p><div>${s.f}</div></div>`).join('');
 
             document.getElementById('result-table-body').innerHTML = `
                 <tr><td>DC Source ($V_{\\max} / V_{\\min}$)</td><td>${vMax.toFixed(1)} V / ${vMin.toFixed(1)} V</td><td>Battery Float vs. EODV</td></tr>
@@ -1080,6 +1080,6 @@
         }
         initRulebookHelpers();
     </script>
-    <script src="main.js?v=20261224a"></script>
+    <script src="main.js?v=20261226a"></script>
 </body>
 </html>

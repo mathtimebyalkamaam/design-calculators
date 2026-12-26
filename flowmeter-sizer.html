@@ -877,20 +877,20 @@
             }
 
             const steps = [
-                { t: "Step 1: Internal Bore Cross-Sectional Area", f: `$$D = ${d_mm.toFixed(1)}\\ \\text{mm}, \\quad A = \\frac{\\pi D^2}{4} = \\mathbf{${(area_m2 * 1e4).toFixed(2)}\\ \\text{cm}^2}$$` },
-                { t: "Step 2: Minimum & Maximum Bore Velocity", f: `$$v_{\\min} = \\frac{Q_{\\min}}{A} = \\mathbf{${vMin.toFixed(2)}\\ \\text{m/s}}, \\quad v_{\\max} = \\frac{Q_{\\max}}{A} = \\mathbf{${vMax.toFixed(2)}\\ \\text{m/s}}$$` },
-                { t: "Step 3: Mass Flowrate Range", f: `$$\\dot{m}_{\\max} = \\rho \\cdot Q_{\\max} = ${rho.toFixed(1)} \\times ${(qMax_m3h/3600).toFixed(4)} = \\mathbf{${mDotMax.toFixed(2)}\\ \\text{kg/s}}$$` },
-                { t: "Step 4: Reynolds Number at Q_min & Q_max", f: `$$Re_{\\min} = \\frac{\\rho v_{\\min} D}{\\mu} = \\mathbf{${Math.round(reMin).toLocaleString()}}, \\quad Re_{\\max} = \\mathbf{${Math.round(reMax).toLocaleString()}}$$` },
-                { t: "Step 5: Meter Turndown Ratio", f: `$$\\text{Turndown} = \\frac{Q_{\\max}}{Q_{\\min}} = \\frac{${qMax_m3h.toFixed(2)}}{${qMin_m3h.toFixed(2)}} = \\mathbf{${turndown.toFixed(1)} : 1}$$` },
-                { t: "Step 6: Permanent Pressure Drop (ΔP)", f: `$$\\Delta P_{\\max} = K \\cdot \\frac{1}{2}\\rho v_{\\max}^2 = ${K_loss} \\times 0.5 \\times ${rho.toFixed(0)} \\times ${vMax.toFixed(2)}^2 = \\mathbf{${dpMax_bar.toFixed(3)}\\ \\text{bar}}$$` },
-                { t: "Step 7: Cavitation / Flashing Margin", f: `$$P_{\\text{min,vena}} = P_1 - c_{\\text{rec}}\\Delta P = \\mathbf{${pMinVena_bar.toFixed(2)}\\ \\text{bar}} \\quad \\text{vs.} \\quad P_v = ${pv_bar.toFixed(3)}\\ \\text{bar}$$` },
-                { t: "Step 8: Technology-Specific Physics Check", f: tech === 'vortex' ? `$$f_{\\text{shed,max}} = \\frac{St \\cdot v_{\\max}}{0.28 D} = \\mathbf{${fShedMax.toFixed(1)}\\ \\text{Hz}}$$` : (tech === 'magmeter' ? `$$\\sigma_{\\text{fluid}} = ${cond}\\ \\mu\\text{S/cm} \\ge 5\\ \\mu\\text{S/cm}$$` : `$$\\Delta P_{\\text{Coriolis}} = ${dpMax_bar.toFixed(3)}\\ \\text{bar} \\le 1.0\\ \\text{bar}$$`) },
-                { t: "Step 9: Optimal Sizing Target", f: `$$D_{\\text{opt}} = \\sqrt{\\frac{4 Q_{\\max}}{\\pi \\cdot ${targetV}}} \\implies \\mathbf{\\text{DN } ${recDN}}$$` },
-                { t: "Step 10: Engineering Sizing Verdict", f: `$$\\text{Selected DN } ${dn} \\implies \\mathbf{\\text{${status.toUpperCase()}}}$$` }
+                { t: "Step 1: Internal Bore Cross-Sectional Area", e: "Using the Schedule 40 internal pipe diameter for the chosen DN determines the exact flow cross-sectional area.", f: `$$D = ${d_mm.toFixed(1)}\\ \\text{mm}, \\quad A = \\frac{\\pi D^2}{4} = \\mathbf{${(area_m2 * 1e4).toFixed(2)}\\ \\text{cm}^2}$$` },
+                { t: "Step 2: Minimum & Maximum Bore Velocity", e: "Velocity checks ensure the fluid is fast enough at Q_min for clean signal/no settling, and slow enough at Q_max to avoid erosion or excessive ΔP.", f: `$$v_{\\min} = \\frac{Q_{\\min}}{A} = \\mathbf{${vMin.toFixed(2)}\\ \\text{m/s}}, \\quad v_{\\max} = \\frac{Q_{\\max}}{A} = \\mathbf{${vMax.toFixed(2)}\\ \\text{m/s}}$$` },
+                { t: "Step 3: Mass Flowrate Range", e: "Multiplying volumetric flow by fluid density yields mass flowrate, which directly governs Coriolis tube sensitivity and momentum forces.", f: `$$\\dot{m}_{\\max} = \\rho \\cdot Q_{\\max} = ${rho.toFixed(1)} \\times ${(qMax_m3h/3600).toFixed(4)} = \\mathbf{${mDotMax.toFixed(2)}\\ \\text{kg/s}}$$` },
+                { t: "Step 4: Reynolds Number at Q_min & Q_max", e: "Reynolds number verifies turbulent flow stability; Vortex meters typically lose linear calibration below Re ≈ 10,000–20,000.", f: `$$Re_{\\min} = \\frac{\\rho v_{\\min} D}{\\mu} = \\mathbf{${Math.round(reMin).toLocaleString()}}, \\quad Re_{\\max} = \\mathbf{${Math.round(reMax).toLocaleString()}}$$` },
+                { t: "Step 5: Meter Turndown Ratio", e: "Turndown compares maximum to minimum process flow; high turndown (>15:1) favors Coriolis or Magmeter over standard Vortex.", f: `$$\\text{Turndown} = \\frac{Q_{\\max}}{Q_{\\min}} = \\frac{${qMax_m3h.toFixed(2)}}{${qMin_m3h.toFixed(2)}} = \\mathbf{${turndown.toFixed(1)} : 1}$$` },
+                { t: "Step 6: Permanent Pressure Drop (ΔP)", e: "Estimates unrecoverable head loss across the meter body at peak flow so pump discharge pressure requirements can be checked.", f: `$$\\Delta P_{\\max} = K \\cdot \\frac{1}{2}\\rho v_{\\max}^2 = ${K_loss} \\times 0.5 \\times ${rho.toFixed(0)} \\times ${vMax.toFixed(2)}^2 = \\mathbf{${dpMax_bar.toFixed(3)}\\ \\text{bar}}$$` },
+                { t: "Step 7: Cavitation / Flashing Margin", e: "Checks that local pressure at the meter vena contracta stays above fluid vapor pressure to prevent flashing or cavitation noise.", f: `$$P_{\\text{min,vena}} = P_1 - c_{\\text{rec}}\\Delta P = \\mathbf{${pMinVena_bar.toFixed(2)}\\ \\text{bar}} \\quad \\text{vs.} \\quad P_v = ${pv_bar.toFixed(3)}\\ \\text{bar}$$` },
+                { t: "Step 8: Technology-Specific Physics Check", e: "Applies the governing physical limit for the chosen meter: shedding frequency for Vortex, minimum conductivity (≥ 5 µS/cm) for Magmeter, or ΔP for Coriolis.", f: tech === 'vortex' ? `$$f_{\\text{shed,max}} = \\frac{St \\cdot v_{\\max}}{0.28 D} = \\mathbf{${fShedMax.toFixed(1)}\\ \\text{Hz}}$$` : (tech === 'magmeter' ? `$$\\sigma_{\\text{fluid}} = ${cond}\\ \\mu\\text{S/cm} \\ge 5\\ \\mu\\text{S/cm}$$` : `$$\\Delta P_{\\text{Coriolis}} = ${dpMax_bar.toFixed(3)}\\ \\text{bar} \\le 1.0\\ \\text{bar}$$`) },
+                { t: "Step 9: Optimal Sizing Target", e: "Solves for the ideal bore diameter that places peak velocity near the technology sweet spot (e.g. ~2.5 m/s for Magmeter, ~4.0 m/s for Vortex).", f: `$$D_{\\text{opt}} = \\sqrt{\\frac{4 Q_{\\max}}{\\pi \\cdot ${targetV}}} \\implies \\mathbf{\\text{DN } ${recDN}}$$` },
+                { t: "Step 10: Engineering Sizing Verdict", e: "Synthesizes velocity, Reynolds number, cavitation, and technology-specific checks into a pass/warn/fail recommendation.", f: `$$\\text{Selected DN } ${dn} \\implies \\mathbf{\\text{${status.toUpperCase()}}}$$` }
             ];
 
             document.getElementById('steps-container').innerHTML = '<h3><i class="fas fa-list-ol"></i> 10-Step Flowmeter Sizing Derivation</h3>' +
-                steps.map(s => `<div class="step-card"><h5>${s.t}</h5><div>${s.f}</div></div>`).join('');
+                steps.map(s => `<div class="step-card"><h5>${s.t}</h5><p style="margin:6px 0 10px;font-size:0.92rem;line-height:1.65;">${s.e}</p><div>${s.f}</div></div>`).join('');
 
             document.getElementById('result-table-body').innerHTML = `
                 <tr><td>Selected Bore (DN ${dn})</td><td>${d_mm.toFixed(1)} mm (${(area_m2*1e4).toFixed(2)} cm²)</td><td>Schedule 40 ID</td></tr>
@@ -1134,6 +1134,6 @@
         initRulebookHelpers();
         
     </script>
-    <script src="main.js?v=20261224a"></script>
+    <script src="main.js?v=20261226a"></script>
 </body>
 </html>

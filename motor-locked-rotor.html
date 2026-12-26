@@ -884,20 +884,20 @@
             }
 
             const steps = [
-                { t: "Step 1: Full-Load Current (FLC)", f: `$$I_{\\text{FLC}} = \\frac{P \\cdot 1000}{\\sqrt{3}\\,V\\,(\\eta \\cos\\varphi)} = \\frac{${(P_kW*1000).toFixed(0)}}{\\sqrt{3} \\times ${V} \\times ${effPf}} = \\mathbf{${FLC.toFixed(2)}\\ \\text{A}}$$` },
-                { t: "Step 2: Starting Current (Voltage-Scaled)", f: `$$I_{\\text{start}} = k_V \\cdot k_{\\text{LRC}} \\cdot I_{\\text{FLC}} = ${kV.toFixed(3)} \\times ${lrcMult} \\times ${FLC.toFixed(1)} = \\mathbf{${I_start.toFixed(1)}\\ \\text{A}}$$` },
-                { t: "Step 3: Full-Load Shaft Torque", f: `$$T_{\\text{FL}} = \\frac{P \\cdot 1000}{\\omega_r} = \\frac{${(P_kW*1000).toFixed(0)}}{${omega_r.toFixed(2)}} = \\mathbf{${T_FL.toFixed(2)}\\ \\text{N}\\cdot\\text{m}}$$` },
-                { t: "Step 4: Rated Slip & Breakdown Slip (Kloss)", f: `$$s_r = \\frac{N_s - N_r}{N_s} = \\mathbf{${s_r.toFixed(4)}}, \\quad s_m = s_r\\left(\\frac{T_{\\max}}{T_{\\text{FL}}} + \\sqrt{\\left(\\frac{T_{\\max}}{T_{\\text{FL}}}\\right)^2 - 1}\\right) = \\mathbf{${s_m.toFixed(4)}}$$` },
-                { t: "Step 5: Starter Voltage Torque Scaling", f: `$$T_{m}(s) = k_V^2 \\cdot \\frac{2\\,T_{\\max}}{s/s_m + s_m/s} \\quad (k_V^2 = \\mathbf{${(kV*kV).toFixed(3)}})$$` },
-                { t: "Step 6: Total Combined Rotational Inertia", f: `$$J_{\\text{total}} = J_m + J_{L,\\text{reflected}} = ${J_m.toFixed(2)} + ${J_L.toFixed(2)} = \\mathbf{${J_tot.toFixed(2)}\\ \\text{kg}\\cdot\\text{m}^2}$$` },
-                { t: "Step 7: Numerical Acceleration Time", f: `$$t_{\\text{acc}} = \\int_{0}^{\\omega_r} \\frac{J_{\\text{total}}}{T_m(\\omega) - T_L(\\omega)}\\,d\\omega = \\mathbf{${stalled ? '\\infty\\ (\\text{STALLED})' : tAcc.toFixed(2) + '\\ \\text{s}'}}$$` },
-                { t: "Step 8: Allowable Hot Locked-Rotor Thermal Limit", f: `$$(I^2 t)_{\\text{limit}} = I_{\\text{LRC}}^2 \\cdot t_{\\text{stall,hot}} = ${I_LRC.toFixed(1)}^2 \\times ${tStall} = \\mathbf{${i2tLimit.toExponential(3)}\\ \\text{A}^2\\text{s}}$$` },
-                { t: "Step 9: Integrated Starting Thermal Energy", f: `$$(I^2 t)_{\\text{start}} = \\int_0^{t_{\\text{acc}}} I(t)^2\\,dt = \\mathbf{${stalled ? '\\text{EXCEEDS LIMIT}' : i2tStart.toExponential(3) + '\\ \\text{A}^2\\text{s}'}}$$` },
-                { t: "Step 10: Thermal Margin & Relay Coordination Check", f: `$$\\text{Thermal Usage} = \\frac{(I^2 t)_{\\text{start}}}{(I^2 t)_{\\text{limit}}} \\times 100\\% = \\mathbf{${stalled ? '>100\\%' : i2tPct.toFixed(1) + '\\%'}}$$` }
+                { t: "Step 1: Full-Load Current (FLC)", e: "Calculates the rated 3-phase running current from shaft power, line voltage, efficiency, and power factor as the baseline for starting multipliers.", f: `$$I_{\\text{FLC}} = \\frac{P \\cdot 1000}{\\sqrt{3}\\,V\\,(\\eta \\cos\\varphi)} = \\frac{${(P_kW*1000).toFixed(0)}}{\\sqrt{3} \\times ${V} \\times ${effPf}} = \\mathbf{${FLC.toFixed(2)}\\ \\text{A}}$$` },
+                { t: "Step 2: Starting Current (Voltage-Scaled)", e: "Motor inrush scales linearly with terminal voltage (reduced-voltage starters or bus voltage dip lower locked-rotor current proportionally).", f: `$$I_{\\text{start}} = k_V \\cdot k_{\\text{LRC}} \\cdot I_{\\text{FLC}} = ${kV.toFixed(3)} \\times ${lrcMult} \\times ${FLC.toFixed(1)} = \\mathbf{${I_start.toFixed(1)}\\ \\text{A}}$$` },
+                { t: "Step 3: Full-Load Shaft Torque", e: "Rated mechanical torque at full-load speed sets the reference baseline for breakdown torque and load torque curves.", f: `$$T_{\\text{FL}} = \\frac{P \\cdot 1000}{\\omega_r} = \\frac{${(P_kW*1000).toFixed(0)}}{${omega_r.toFixed(2)}} = \\mathbf{${T_FL.toFixed(2)}\\ \\text{N}\\cdot\\text{m}}$$` },
+                { t: "Step 4: Rated Slip & Breakdown Slip (Kloss)", e: "Rated slip and breakdown slip define the shape of the induction motor torque-speed curve from standstill (s = 1) to full speed.", f: `$$s_r = \\frac{N_s - N_r}{N_s} = \\mathbf{${s_r.toFixed(4)}}, \\quad s_m = s_r\\left(\\frac{T_{\\max}}{T_{\\text{FL}}} + \\sqrt{\\left(\\frac{T_{\\max}}{T_{\\text{FL}}}\\right)^2 - 1}\\right) = \\mathbf{${s_m.toFixed(4)}}$$` },
+                { t: "Step 5: Starter Voltage Torque Scaling", e: "Electromagnetic motor torque scales with the square of terminal voltage (k_V²); an 80% voltage dip reduces starting torque to 64%.", f: `$$T_{m}(s) = k_V^2 \\cdot \\frac{2\\,T_{\\max}}{s/s_m + s_m/s} \\quad (k_V^2 = \\mathbf{${(kV*kV).toFixed(3)}})$$` },
+                { t: "Step 6: Total Combined Rotational Inertia", e: "Adding motor rotor inertia and gearbox-reflected driven load inertia gives the total rotational mass that must be accelerated.", f: `$$J_{\\text{total}} = J_m + J_{L,\\text{reflected}} = ${J_m.toFixed(2)} + ${J_L.toFixed(2)} = \\mathbf{${J_tot.toFixed(2)}\\ \\text{kg}\\cdot\\text{m}^2}$$` },
+                { t: "Step 7: Numerical Acceleration Time", e: "Integrating net accelerating torque (Motor Torque − Load Torque) across speed yields the true run-up time; if T_m ≤ T_L anywhere, the motor stalls.", f: `$$t_{\\text{acc}} = \\int_{0}^{\\omega_r} \\frac{J_{\\text{total}}}{T_m(\\omega) - T_L(\\omega)}\\,d\\omega = \\mathbf{${stalled ? '\\infty\\ (\\text{STALLED})' : tAcc.toFixed(2) + '\\ \\text{s}'}}$$` },
+                { t: "Step 8: Allowable Hot Locked-Rotor Thermal Limit", e: "Using the motor hot safe stall time at full LRC establishes the maximum I²t thermal energy the stator/rotor bars can absorb.", f: `$$(I^2 t)_{\\text{limit}} = I_{\\text{LRC}}^2 \\cdot t_{\\text{stall,hot}} = ${I_LRC.toFixed(1)}^2 \\times ${tStall} = \\mathbf{${i2tLimit.toExponential(3)}\\ \\text{A}^2\\text{s}}$$` },
+                { t: "Step 9: Integrated Starting Thermal Energy", e: "Integrating squared current over the actual acceleration duration calculates the real thermal stress imposed during startup.", f: `$$(I^2 t)_{\\text{start}} = \\int_0^{t_{\\text{acc}}} I(t)^2\\,dt = \\mathbf{${stalled ? '\\text{EXCEEDS LIMIT}' : i2tStart.toExponential(3) + '\\ \\text{A}^2\\text{s}'}}$$` },
+                { t: "Step 10: Thermal Margin & Relay Coordination Check", e: "Comparing integrated starting I²t against the hot stall limit verifies whether the motor starts safely without tripping thermal overload relays.", f: `$$\\text{Thermal Usage} = \\frac{(I^2 t)_{\\text{start}}}{(I^2 t)_{\\text{limit}}} \\times 100\\% = \\mathbf{${stalled ? '>100\\%' : i2tPct.toFixed(1) + '\\%'}}$$` }
             ];
 
             document.getElementById('steps-container').innerHTML = '<h3><i class="fas fa-list-ol"></i> 10-Step Electromechanical &amp; Thermal Derivation</h3>' +
-                steps.map(s => `<div class="step-card"><h5>${s.t}</h5><div>${s.f}</div></div>`).join('');
+                steps.map(s => `<div class="step-card"><h5>${s.t}</h5><p style="margin:6px 0 10px;font-size:0.92rem;line-height:1.65;">${s.e}</p><div>${s.f}</div></div>`).join('');
 
             document.getElementById('result-table-body').innerHTML = `
                 <tr><td>Full-Load Current ($I_{\\text{FLC}}$)</td><td>${FLC.toFixed(2)} A</td><td>3-Phase Nameplate</td></tr>
@@ -1141,6 +1141,6 @@
         initRulebookHelpers();
         
     </script>
-    <script src="main.js?v=20261224a"></script>
+    <script src="main.js?v=20261226a"></script>
 </body>
 </html>
