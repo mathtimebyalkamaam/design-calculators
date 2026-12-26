@@ -151,4 +151,26 @@ test('Phase 1 New Calculators — Independent Benchmark & Rulebook QA Suite', as
         assert.equal(doc.getElementById('result-container').style.display, 'none');
         dom.window.close();
     });
+
+    await t.test('8. sample-transport-lag.html: 1/4-in GC gas fast-loop lag ~19.1 s & cabinet purge', () => {
+        const dom = loadDOM('sample-transport-lag.html');
+        const doc = dom.window.document;
+        assert.equal(dom.window.getComputedStyle(doc.getElementById('result-container')).display, 'none');
+
+        doc.getElementById('calculate-btn').click();
+        assert.equal(doc.getElementById('result-container').style.display, 'block');
+        assert.equal(doc.querySelectorAll('#steps-container .step-card').length, 10);
+        const lag = parseFloat(doc.getElementById('kpi-lag').textContent);
+        const purge = parseFloat(doc.getElementById('kpi-purge').textContent);
+        assert.ok(lag > 17 && lag < 21, `Expected lag ~19.1 s, got ${lag}`);
+        assert.ok(purge > 220 && purge < 230, `Expected purge ~225 L/min, got ${purge}`);
+
+        doc.getElementById('lg-len').value = '95';
+        doc.getElementById('lg-len').dispatchEvent(new dom.window.Event('input', { bubbles: true }));
+        assert.ok(doc.getElementById('stale-banner').classList.contains('show'));
+
+        doc.getElementById('reset-btn').click();
+        assert.equal(doc.getElementById('result-container').style.display, 'none');
+        dom.window.close();
+    });
 });

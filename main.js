@@ -430,7 +430,7 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
         const s = document.createElement('script');
-        s.src = '/tools_db.js?v=20261226a';
+        s.src = '/tools_db.js?v=20261226b';
         s.setAttribute('data-dc-tools-db', '1');
         s.onload = () => cb(window.TOOLS_DB || []);
         s.onerror = () => cb([]);

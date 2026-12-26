@@ -1198,5 +1198,11 @@ window.TOOLS_DB = [
         "href": "substation-hvac-ventilation",
         "category": "electrical",
         "icon": "fas fa-fan"
+    },
+    {
+        "name": "Sample Transport Lag & Purge",
+        "href": "sample-transport-lag",
+        "category": "instrumentation",
+        "icon": "fas fa-stopwatch"
     }
 ];
