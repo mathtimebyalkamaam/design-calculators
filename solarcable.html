@@ -1369,46 +1369,71 @@
             document.getElementById('res-kwh').innerText = `${annualKwh.toFixed(1)} kWh/yr`;
             document.getElementById('res-ampacity').innerText = `${finalAmpacity.toFixed(1)} A`;
 
-            // Detailed Steps HTML
-            let steps = `<h4>Forensic Calculation Breakdown (NEC 690 / IEC 60364)</h4>`;
+            // Detailed 10-Step Pure-LaTeX Breakdown with Engineering Briefing
+            let steps = `<h4>10-Step Solar &amp; BESS Cable Engineering Breakdown</h4>`;
 
             steps += `<div class="step-block">
-                <span class="step-title">Step 1: Environmental & Installation Physics</span>
-                Ambient Temp ($T_{amb}$): <strong>${temp}°C</strong><br>
-                Rooftop Solar Adder (NEC 310.15(B)(3)(c)): <strong>+${roofAdder}°C</strong><br>
-                Effective Environmental Temp: <strong>${totalTemp}°C</strong>
+                <span class="step-title">Step 1: Environmental &amp; Rooftop Temperature Physics</span>
+                <p style="margin:6px 0 8px;">Cables routed in sunlit conduits or under dark PV modules experience elevated temperatures above ambient air, accelerating insulation aging.</p>
+                $$T_{\\text{env}} = T_{\\text{amb}} + \\Delta T_{\\text{roof}} = ${temp}^\\circ\\text{C} + ${roofAdder}^\\circ\\text{C} = \\mathbf{${totalTemp}^\\circ\\text{C}}$$
             </div>`;
 
             steps += `<div class="step-block">
-                <span class="step-title">Step 2: Derating Factor Analysis</span>
-                Temperature Correction Factor ($K_t$): <strong>${tempFactor}</strong> (from Table 310.15(B)(2)(a))<br>
-                Conduit Fill Factor ($K_f$): <strong>${fillFactor}</strong> (from Table 310.15(B)(3)(a))<br>
-                Total Derating Multiplier: $${tempFactor} \\times ${fillFactor} = \\mathbf{${totalDerating.toFixed(2)}}$
+                <span class="step-title">Step 2: Combined Thermal &amp; Grouping Derating Factor</span>
+                <p style="margin:6px 0 8px;">High environmental temperature ($K_t$) and multiple current-carrying conductors bundled in one conduit ($K_f$) restrict heat dissipation and derate cable ampacity.</p>
+                $$K_{\\text{total}} = K_t \\times K_f = ${tempFactor} \\times ${fillFactor} = \\mathbf{${totalDerating.toFixed(2)}}$$
             </div>`;
 
             steps += `<div class="step-block">
-                <span class="step-title">Step 3: Thermal Capacity Sizing (Ampacity)</span>
-                Design Current ($I_{design}$): <strong>${I} A</strong><br>
-                Required Cable Base Rating (90°C): $I_{design} / Derating = ${I} / ${totalDerating.toFixed(2)} = \\mathbf{${reqAmpacity.toFixed(1)} A}$<br>
-                <em>The cable must be able to handle this current BEFORE derating is applied.</em>
+                <span class="step-title">Step 3: Required Un-Derated Base Ampacity (90°C)</span>
+                <p style="margin:6px 0 8px;">Dividing continuous design current by $K_{\\text{total}}$ establishes the minimum 90°C datasheet ampacity the conductor must have before derating.</p>
+                $$I_{\\text{base,req}} = \\frac{I_{\\text{design}}}{K_{\\text{total}}} = \\frac{${I}}{${totalDerating.toFixed(2)}} = \\mathbf{${reqAmpacity.toFixed(1)}\\ \\text{A}}$$
             </div>`;
 
             steps += `<div class="step-block">
-                <span class="step-title">Step 4: Voltage Drop Sizing (Efficiency)</span>
-                Target Drop: <strong>${dropMax}%</strong> (${vDropAllowed.toFixed(2)} V)<br>
-                Op. Resistivity ($\\\\rho_{hot}$): ${baseRho} $\\times$ (1 + ${alpha} $\\times$ (${calcTemp}-20)) = <strong>${rho.toFixed(5)} $\\Omega \\cdot mm^2/m$</strong><br>
-                Required Area ($A_{drop}$): $\\frac{2 \\times ${L}m \\times ${I}A \\times ${rho.toFixed(4)}}{${vDropAllowed.toFixed(2)}V} = \\mathbf{${reqArea_Drop.toFixed(2)} mm^2}$
+                <span class="step-title">Step 4: Temperature-Corrected Conductor Resistivity</span>
+                <p style="margin:6px 0 8px;">Conductor resistance rises linearly with operating temperature ($T_{\\text{calc}} = ${calcTemp}^\\circ\\text{C}$), increasing voltage drop and $I^2R$ heating during peak midday sun.</p>
+                $$\\rho_{\\text{hot}} = \\rho_{20}\\left[1 + \\alpha(T_{\\text{calc}} - 20)\\right] = ${baseRho}\\left[1 + ${alpha}(${calcTemp} - 20)\\right] = \\mathbf{${rho.toFixed(5)}\\ \\Omega\\cdot\\text{mm}^2/\\text{m}}$$
             </div>`;
 
             steps += `<div class="step-block">
-                <span class="step-title">Step 5: Final Selection Logic</span>
-                Selected Standard Size: <strong>${selectedSize.awg} (${selectedSize.mm} mm²)</strong><br>
-                Base Ampacity: <strong>${selectedSize.amp} A</strong> > Required ${reqAmpacity.toFixed(1)} A $\\rightarrow$ <span style="color:var(--success)">Pass (Thermal)</span><br>
-                Cross-Section: <strong>${selectedSize.mm} mm²</strong> > Required ${reqArea_Drop.toFixed(2)} mm² $\\rightarrow$ <span style="color:var(--success)">Pass (Voltage Drop)</span>
+                <span class="step-title">Step 5: Allowable DC Voltage Drop Limit</span>
+                <p style="margin:6px 0 8px;">Solar DC strings are typically capped at $\\le 1.5\\text{–}2.0\\%$ drop because every 1% DC drop wastes 1% of annual energy harvest.</p>
+                $$\\Delta V_{\\max} = V_{\\text{sys}} \\times \\frac{\\%\\Delta V}{100} = ${V} \\times \\frac{${dropMax}}{100} = \\mathbf{${vDropAllowed.toFixed(2)}\\ \\text{V}}$$
+            </div>`;
+
+            steps += `<div class="step-block">
+                <span class="step-title">Step 6: Minimum Cross-Section for Voltage Drop</span>
+                <p style="margin:6px 0 8px;">Because DC current travels out on the positive lead and returns on the negative lead, total conductor path length is $2 \\times L$.</p>
+                $$A_{\\text{drop}} = \\frac{2 \\cdot L \\cdot I \\cdot \\rho_{\\text{hot}}}{\\Delta V_{\\max}} = \\frac{2 \\times ${L} \\times ${I} \\times ${rho.toFixed(5)}}{${vDropAllowed.toFixed(2)}} = \\mathbf{${reqArea_Drop.toFixed(2)}\\ \\text{mm}^2}$$
+            </div>`;
+
+            steps += `<div class="step-block">
+                <span class="step-title">Step 7: Standard Cable Size &amp; Terminal Rating Check</span>
+                <p style="margin:6px 0 8px;">Selects the smallest standard gauge satisfying voltage drop, derated thermal ampacity, and ${termRating}°C breaker/inverter terminal temperature limits.</p>
+                $$A_{\\text{selected}} = \\mathbf{${selectedSize.mm}\\ \\text{mm}^2\\ (${selectedSize.awg})}, \\quad I_{\\text{derated}} = \\mathbf{${finalAmpacity.toFixed(1)}\\ \\text{A}} \\ge ${I}\\ \\text{A}$$
+            </div>`;
+
+            steps += `<div class="step-block">
+                <span class="step-title">Step 8: Actual Two-Way Loop Resistance &amp; Voltage Drop</span>
+                <p style="margin:6px 0 8px;">Verifies the true loop resistance and percentage voltage drop using the selected standard cable cross-section.</p>
+                $$R_{\\text{loop}} = \\frac{2 \\cdot L \\cdot \\rho_{\\text{hot}}}{A_{\\text{selected}}} = \\mathbf{${actualR.toFixed(4)}\\ \\Omega}, \\quad \\Delta V_{\\text{act}} = I R_{\\text{loop}} = \\mathbf{${actualDropV.toFixed(2)}\\ \\text{V}\\ (${actualDropPct.toFixed(2)}\\%)}$$
+            </div>`;
+
+            steps += `<div class="step-block">
+                <span class="step-title">Step 9: Continuous $I^2R$ Power Loss &amp; Annual Energy Loss</span>
+                <p style="margin:6px 0 8px;">Quantifies resistive heat wasted in the cable at peak current and estimates annual kWh lost across ~6 peak-sun-hours per day.</p>
+                $$P_{\\text{loss}} = I^2 R_{\\text{loop}} = \\mathbf{${powerLoss.toFixed(1)}\\ \\text{W}}, \\quad E_{\\text{loss}} = \\frac{P_{\\text{loss}} \\times 6 \\times 365}{1000} = \\mathbf{${annualKwh.toFixed(1)}\\ \\text{kWh/yr}}$$
+            </div>`;
+
+            steps += `<div class="step-block">
+                <span class="step-title">Step 10: Final Solar / BESS Engineering Verdict</span>
+                <p style="margin:6px 0 8px;">Confirms both thermal ampacity and voltage drop criteria pass with margin for safe, high-efficiency PV/BESS operation.</p>
+                $$I_{\\text{derated}} = ${finalAmpacity.toFixed(1)}\\ \\text{A} \\ge ${I}\\ \\text{A}, \\quad ${actualDropPct.toFixed(2)}\\% \\le ${dropMax}\\% \\implies \\mathbf{\\text{PASS}}$$
             </div>`;
 
             document.getElementById('calc-steps-box').innerHTML = steps;
-            if(window.MathJax) window.MathJax.typesetPromise();
+            if (window.MathJax && typeof window.MathJax.typesetPromise === "function") window.MathJax.typesetPromise();
 
             updateViz(selectedSize.mm);
             lastResult = {

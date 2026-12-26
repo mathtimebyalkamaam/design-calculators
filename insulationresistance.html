@@ -2211,33 +2211,26 @@
             document.getElementById('lbl-4').innerText = `Governing Standard`;
             document.getElementById('val-4').innerText = standardName;
 
-            let steps = `<h4>Forensic Calculation Breakdown</h4>`;
-            steps += `
-                <div class="step-block">
-                    <span class="step-title">1. Raw Data & Parameters</span>
-                    Governing Standard: <strong>${standardName}</strong><br>
-                    Applied Test Voltage: <strong>${document.getElementById('inp-test-volts').value}V DC</strong><br>
-                    Measured Resistance ($R_{test}$): <strong>${measured.toLocaleString()} MΩ</strong><br>
-                    Asset Temperature: <strong>${temp}°C</strong><br>
-                    Reference Normalization Base: <strong>${baseTemp}°C</strong>
-                </div>
-                <div class="step-block">
-                    <span class="step-title">2. Thermal Normalization (Arrhenius Theory)</span>
-                    Thermal Coefficient ($K_t$) Formula: $2^{(T_{test} - T_{base})/10}$<br>
-                    Calculation: $2^{(${temp} - ${baseTemp})/10} = 2^{${exponent.toFixed(2)}} = \\mathbf{${Kt.toFixed(4)}}$<br>
-                    Corrected Resistance ($R_{base}$): $R_{test} \\times K_t$<br>
-                    Result: ${measured} \\times ${Kt.toFixed(4)} = <strong>${corrected.toFixed(2)} MΩ</strong>
-                </div>
-                <div class="step-block">
-                    <span class="step-title">3. Standards Compliance Verification</span>
-                    Acceptance Criteria Rule: <strong>${criteriaText}</strong><br>
-                    Mandatory Engineering Limit (Min): <strong>≥ ${minReq.toLocaleString()} MΩ</strong><br>
-                    Safety Margin: <strong>${(corrected - minReq).toFixed(1)} MΩ</strong><br>
-                    Verdict: <span style="color:${color}; font-weight:bold; font-size:1.1rem;">${status}</span>
-                </div>`;
+            const testVolts = parseFloat(document.getElementById('inp-test-volts').value) || 500;
+            const iLeak_uA = (testVolts / Math.max(0.01, measured));
+            const iCorr_uA = (testVolts / Math.max(0.01, corrected));
+            const marginPct = ((corrected - minReq) / Math.max(0.1, minReq)) * 100;
+            const ratioReq = corrected / Math.max(0.1, minReq);
+
+            let steps = `<h4>10-Step Insulation Resistance &amp; Thermal Normalization Breakdown</h4>`;
+            steps += `<div class="step-block"><span class="step-title">Step 1: Applied DC Test Voltage &amp; Asset Scope</span><p style="margin:6px 0 8px;">DC Megohmmeter voltage stresses dielectric voids without overstressing healthy insulation.</p>$$V_{\\text{test}} = ${testVolts}\\ \\text{VDC}, \\quad T_{\\text{asset}} = ${temp}^\\circ\\text{C}, \\quad T_{\\text{base}} = ${baseTemp}^\\circ\\text{C}$$</div>`;
+            steps += `<div class="step-block"><span class="step-title">Step 2: Raw Measured Insulation Resistance</span><p style="margin:6px 0 8px;">Records the 1-minute spot resistance directly at the actual winding/cable temperature.</p>$$R_{\\text{meas}}(T_{\\text{asset}}) = \\mathbf{${measured.toLocaleString()}\\ \\text{M}\\Omega}$$</div>`;
+            steps += `<div class="step-block"><span class="step-title">Step 3: Total Leakage Current at Test Voltage</span><p style="margin:6px 0 8px;">By Ohm law, lower insulation resistance allows higher microampere leakage current through surface contamination and moisture.</p>$$I_{\\text{leak,meas}} = \\frac{V_{\\text{test}}}{R_{\\text{meas}}} = \\frac{${testVolts}}{${measured}} = \\mathbf{${iLeak_uA.toFixed(3)}\\ \\mu\\text{A}}$$</div>`;
+            steps += `<div class="step-block"><span class="step-title">Step 4: Temperature Differential Exponent</span><p style="margin:6px 0 8px;">Insulation resistance roughly halves for every 10°C temperature rise; computing $(T - T_{\\text{base}})/10$ sets the exponential scaling power.</p>$$\\Delta_{\\text{exp}} = \\frac{T_{\\text{asset}} - T_{\\text{base}}}{10} = \\frac{${temp} - ${baseTemp}}{10} = \\mathbf{${exponent.toFixed(2)}}$$</div>`;
+            steps += `<div class="step-block"><span class="step-title">Step 5: Arrhenius Thermal Correction Coefficient ($K_t$)</span><p style="margin:6px 0 8px;">Derives the temperature multiplier to normalize hot or cold field readings to a common reference temperature.</p>$$K_t = 2^{\\Delta_{\\text{exp}}} = 2^{${exponent.toFixed(2)}} = \\mathbf{${Kt.toFixed(4)}}$$</div>`;
+            steps += `<div class="step-block"><span class="step-title">Step 6: Temperature-Corrected Insulation Resistance</span><p style="margin:6px 0 8px;">Multiplying measured resistance by $K_t$ reveals the true equivalent insulation resistance at ${baseTemp}°C.</p>$$R_{\\text{corr}} = R_{\\text{meas}} \\times K_t = ${measured} \\times ${Kt.toFixed(4)} = \\mathbf{${corrected.toFixed(2)}\\ \\text{M}\\Omega}$$</div>`;
+            steps += `<div class="step-block"><span class="step-title">Step 7: Normalized Leakage Current</span><p style="margin:6px 0 8px;">Expresses equivalent leakage current at the reference temperature for trending across seasonal shutdowns.</p>$$I_{\\text{leak,corr}} = \\frac{V_{\\text{test}}}{R_{\\text{corr}}} = \\mathbf{${iCorr_uA.toFixed(3)}\\ \\mu\\text{A}}$$</div>`;
+            steps += `<div class="step-block"><span class="step-title">Step 8: Minimum Acceptance Limit (${standardName})</span><p style="margin:6px 0 8px;">Establishes the minimum permissible corrected resistance for safe energization (${criteriaText}).</p>$$R_{\\min} = \\mathbf{${minReq.toLocaleString()}\\ \\text{M}\\Omega}$$</div>`;
+            steps += `<div class="step-block"><span class="step-title">Step 9: Safety Margin &amp; Ratio to Limit</span><p style="margin:6px 0 8px;">Quantifies how much dielectric headroom remains above the minimum threshold before energization.</p>$$\\Delta R = R_{\\text{corr}} - R_{\\min} = ${(corrected - minReq).toFixed(1)}\\ \\text{M}\\Omega \\quad (${ratioReq.toFixed(2)}\\times,\\ ${marginPct >= 0 ? '+' : ''}${marginPct.toFixed(1)}\%)$$</div>`;
+            steps += `<div class="step-block"><span class="step-title">Step 10: Final Energization &amp; Maintenance Verdict</span><p style="margin:6px 0 8px;">Confirms whether the asset is dry and safe for hi-pot/energization or requires cleaning and oven/space-heater drying.</p>$$R_{\\text{corr}} = ${corrected.toFixed(1)}\\ \\text{M}\\Omega ${corrected >= minReq ? '\\ge' : '<'} ${minReq}\\ \\text{M}\\Omega \\implies \\mathbf{\\text{${status}}}$$</div>`;
 
             document.getElementById('calc-steps-box').innerHTML = steps;
-            if (window.MathJax) window.MathJax.typesetPromise();
+            if (window.MathJax && typeof window.MathJax.typesetPromise === "function") window.MathJax.typesetPromise();
 
             // Chart
             myChart.data.datasets[0].data = [corrected, minReq];
@@ -2307,27 +2300,24 @@
             document.getElementById('lbl-4').innerText = "Raw Measurement";
             document.getElementById('val-4').innerText = `${r10m} MΩ (at 10m)`;
 
-            let steps = `<h4>Diagnostic Logic Breakdown</h4>`;
-            steps += `
-                <div class="step-block">
-                    <span class="step-title">1. Dielectric Ratio Derivation</span>
-                    DAR (Dielectric Absorption Ratio): $R_{60s} / R_{30s} = ${r60} / ${r30} = <strong>${dar.toFixed(3)}</strong>$<br>
-                    PI (Polarization Index): $R_{10m} / R_{60s} = ${r10m} / ${r60} = <strong>${pi.toFixed(3)}</strong>$
-                </div>
-                <div class="step-block">
-                    <span class="step-title">2. Asset Class Diagnostics</span>
-                    Insulation System: <strong>Class ${insClass} (Thermal Rating)</strong><br>
-                    IEEE 43-2013 PI Requirement: <strong>≥ 2.0</strong> for Class B/F/H<br>
-                    Observed Stability: <strong>${(pi >= 2.0) ? 'Conformant' : 'Non-Conformant'}</strong>
-                </div>
-                <div class="step-block">
-                    <span class="step-title">3. Forensic Verdict</span>
-                    Health Status: <span style="color:${piColor}; font-weight:bold; font-size:1.1rem;">${piStatus}</span><br>
-                    Primary Concern: ${piStatus.includes('FAILED') ? 'Absorption current masked by conductive leakage. Immediate drying required.' : 'Insulation demonstrates healthy molecular dipole orientation.'}
-                </div>`;
+            const slope1 = (r60 - r30) / 30;
+            const slope2 = (r10m - r60) / 540;
+            const risePct = ((r10m - r60) / Math.max(0.01, r60)) * 100;
+
+            let steps = `<h4>10-Step Polarization Index (PI) &amp; DAR Diagnostic Breakdown</h4>`;
+            steps += `<div class="step-block"><span class="step-title">Step 1: Initial 30-Second Charging Resistance</span><p style="margin:6px 0 8px;">At 30 s, geometric capacitive charging has largely decayed while dielectric absorption current dominates.</p>$$R_{30\\text{s}} = \\mathbf{${r30}\\ \\text{M}\\Omega}$$</div>`;
+            steps += `<div class="step-block"><span class="step-title">Step 2: 60-Second (1-Minute) Baseline Resistance</span><p style="margin:6px 0 8px;">The 1-minute reading serves as both the numerator for DAR and the denominator for the 10-minute Polarization Index.</p>$$R_{60\\text{s}} = \\mathbf{${r60}\\ \\text{M}\\Omega}$$</div>`;
+            steps += `<div class="step-block"><span class="step-title">Step 3: 10-Minute Steady-State Resistance</span><p style="margin:6px 0 8px;">By 10 minutes, dipole polarization finishes in healthy dry insulation, leaving only tiny volume conduction current.</p>$$R_{10\\text{m}} = \\mathbf{${r10m}\\ \\text{M}\\Omega}$$</div>`;
+            steps += `<div class="step-block"><span class="step-title">Step 4: Dielectric Absorption Ratio (DAR)</span><p style="margin:6px 0 8px;">Compares 60 s to 30 s resistance as a rapid moisture screen; values below 1.25 indicate damp or contaminated windings.</p>$$\\text{DAR} = \\frac{R_{60\\text{s}}}{R_{30\\text{s}}} = \\frac{${r60}}{${r30}} = \\mathbf{${dar.toFixed(3)}}$$</div>`;
+            steps += `<div class="step-block"><span class="step-title">Step 5: Polarization Index (PI)</span><p style="margin:6px 0 8px;">Ratio of 10-minute to 1-minute resistance; largely independent of temperature because both readings are taken minutes apart.</p>$$\\text{PI} = \\frac{R_{10\\text{m}}}{R_{60\\text{s}}} = \\frac{${r10m}}{${r60}} = \\mathbf{${pi.toFixed(3)}}$$</div>`;
+            steps += `<div class="step-block"><span class="step-title">Step 6: Early Absorption Slope (30s to 60s)</span><p style="margin:6px 0 8px;">Measures how rapidly initial charging/absorption current decays during the first minute of DC energization.</p>$$\\frac{\\Delta R}{\\Delta t}_{30\\text{–}60\\text{s}} = \\frac{${r60} - ${r30}}{30} = \\mathbf{${slope1.toFixed(2)}\\ \\text{M}\\Omega/\\text{s}}$$</div>`;
+            steps += `<div class="step-block"><span class="step-title">Step 7: Long-Term Polarization Gain (1m to 10m)</span><p style="margin:6px 0 8px;">Positive percentage growth confirms polarization dipoles are aligning properly rather than being masked by resistive moisture leakage.</p>$$\\Delta R_{1\\text{–}10\\text{m}} = \\frac{R_{10\\text{m}} - R_{60\\text{s}}}{R_{60\\text{s}}} \\times 100\% = \\mathbf{${risePct.toFixed(1)}\%}$$</div>`;
+            steps += `<div class="step-block"><span class="step-title">Step 8: Insulation Thermal Class Requirement</span><p style="margin:6px 0 8px;">Modern Class B, F, and H windings require PI $\\ge 2.0$, whereas older Class A systems accept $\\ge 1.5$.</p>$$\\text{PI}_{\\text{req}} = \\mathbf{2.00} \\quad (\\text{Observed: } ${pi.toFixed(2)})$$</div>`;
+            steps += `<div class="step-block"><span class="step-title">Step 9: Brittleness &amp; Moisture Screening</span><p style="margin:6px 0 8px;">Extremely high PI (&gt; 5.0) on aged asphalt/shellac windings can indicate dried, brittle insulation prone to cracking.</p>$$\\text{Trend} = ${r10m > r60 ? '\\text{Rising (Healthy Polarization)}' : '\\text{Flat/Falling (Leakage Path)}'}, \\quad \\text{DAR} = ${dar.toFixed(2)}$$</div>`;
+            steps += `<div class="step-block"><span class="step-title">Step 10: Final Asset Condition Verdict</span><p style="margin:6px 0 8px;">Synthesizes PI and DAR ratios into a pass/investigate/fail maintenance decision.</p>$$\\text{PI} = ${pi.toFixed(2)} \\implies \\mathbf{\\text{${piStatus}}}$$</div>`;
 
             document.getElementById('calc-steps-box').innerHTML = steps;
-            if (window.MathJax) window.MathJax.typesetPromise();
+            if (window.MathJax && typeof window.MathJax.typesetPromise === "function") window.MathJax.typesetPromise();
 
             // Chart: Trend
             myChart.data.labels = ['30s', '60s', '10m'];
