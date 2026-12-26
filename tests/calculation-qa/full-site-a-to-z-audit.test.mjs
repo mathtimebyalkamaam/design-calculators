@@ -77,8 +77,8 @@ function makeBeforeParse(errs, chartTracker, timers) {
       const chain = {
         from: () => chain,
         set: () => chain,
-        save: noop,
-        toPdf: () => ({ get: () => Promise.resolve(pdfProxy), then: (fn) => { fn(pdfProxy); return chain; } }),
+        save: () => Promise.resolve(),
+        toPdf: () => ({ get: () => ({ then: (fn) => { fn(pdfProxy); return chain; } }), then: (fn) => { fn(pdfProxy); return chain; } }),
         then: (fn) => { fn(pdfProxy); return chain; }
       };
       return chain;
