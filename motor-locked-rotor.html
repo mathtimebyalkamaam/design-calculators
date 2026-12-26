@@ -182,7 +182,7 @@
         .faq-question { padding: 14px 18px; font-weight: 600; color: var(--heading-color); cursor: pointer; display: flex; justify-content: space-between; align-items: center; }
         .faq-answer { padding: 0 18px 14px; display: none; color: var(--text-color); border-top: 1px solid var(--border-color); }
         .faq-item.active .faq-answer { display: block; padding-top: 12px; }
-    
+
         .interview-book { margin-top: 38px; padding-top: 26px; border-top: 2px dashed var(--border-color); }
         .interview-book h3 { color: var(--primary-color); font-size: 1.55rem; margin: 0 0 8px; }
         .interview-book .interview-intro { color: var(--text-color); margin-bottom: 24px; font-size: 0.98rem; }
@@ -196,7 +196,7 @@
         .theory-fig { flex: 1; min-width: 260px; text-align: center; background: var(--bg-color); border: 1px solid var(--border-color); border-radius: 10px; padding: 14px; }
         .theory-fig svg { max-width: 100%; height: auto; display: block; margin: 0 auto; }
 
-    
+
         .breadcrumb-nav { font-size: 0.84rem; color: var(--text-color); margin-bottom: 12px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
         .breadcrumb-nav a { color: var(--secondary-color); text-decoration: none; font-weight: 600; }
         .breadcrumb-nav a:hover { text-decoration: underline; }
@@ -217,7 +217,13 @@
             body { background: #fff !important; color: #000 !important; }
         }
 
-    </style>
+
+.breadcrumb-nav{font-size:.82rem;color:#64748b;margin:0 0 12px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.breadcrumb-nav a{color:#2563eb;text-decoration:none;font-weight:500}
+.breadcrumb-nav a:hover{text-decoration:underline}
+.stale-banner{display:none;background:#fef3c7;border:1px solid #f59e0b;color:#92400e;padding:10px 14px;border-radius:8px;margin-bottom:14px;font-size:.9rem;font-weight:500;align-items:center;gap:8px}
+.stale-banner.visible,.stale-banner.show{display:flex!important}
+</style>
 </head>
 <body>
     <header class="header">
@@ -381,7 +387,7 @@
                     </div>
                     <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:6px;">
                         <button type="button" class="preset-btn" onclick="saveNamedCase()"><i class="fas fa-save"></i> Save Current Case</button>
-                        <select id="saved-cases-select" onchange="loadSavedCase()" style="padding:6px 10px;border-radius:6px;border:1px solid var(--border-color);background:var(--card-bg);color:var(--text-color);font-size:0.84rem;">
+                        <select id="saved-cases-select" onchange="loadSavedCase()" style="padding:6px 10px;border-radius:6px;border:1px solid var(--border-color);background:var(--card-bg);color:var(--text-color);font-size:0.84rem;" aria-label="saved cases select">
                             <option value="">-- Load Saved Tag Case --</option>
                         </select>
                     </div>
@@ -491,7 +497,7 @@
                 </div>
             </div>
 
-            
+
             <div id="initial-theory-section" class="math-content" style="margin-top: 34px;">
                 <div class="theory-card">
                     <h4><i class="fas fa-cogs"></i> The 'What' (Locked-Rotor $I^2 t$ &amp; Acceleration Time)</h4>
@@ -1024,7 +1030,7 @@
             url.searchParams.set('jl', document.getElementById('j-load').value);
             if (navigator.clipboard) navigator.clipboard.writeText(url.toString());
         }
-    
+
         // === RULEBOOK WORKFLOW HELPERS (Rules 27, 29, 30, 31, 34, 39) ===
         const STORAGE_KEY = 'dc_saved_motor-locked-rotor';
         let pinnedCaseA = null;
@@ -1111,10 +1117,10 @@
             const stale = document.getElementById('stale-banner');
             if (form) {
                 form.addEventListener('input', () => {
-                    if (document.getElementById('result-container').style.display === 'block' && stale) stale.classList.add('show');
+                    if (document.getElementById('result-container').style.display === 'block' && stale) stale.classList.add('show', 'visible');
                 });
                 form.addEventListener('change', () => {
-                    if (document.getElementById('result-container').style.display === 'block' && stale) stale.classList.add('show');
+                    if (document.getElementById('result-container').style.display === 'block' && stale) stale.classList.add('show', 'visible');
                 });
                 form.addEventListener('keydown', (e) => {
                     if (e.key === 'Enter' && e.target.tagName === 'INPUT') {
@@ -1125,8 +1131,8 @@
             }
             const calcBtn = document.getElementById('calculate-btn');
             const resetBtn = document.getElementById('reset-btn');
-            if (calcBtn && stale) calcBtn.addEventListener('click', () => { stale.classList.remove('show'); updateCaseComparison(); });
-            if (resetBtn && stale) resetBtn.addEventListener('click', () => { stale.classList.remove('show'); });
+            if (calcBtn && stale) calcBtn.addEventListener('click', () => { stale.classList.remove('show', 'visible'); updateCaseComparison(); });
+            if (resetBtn && stale) resetBtn.addEventListener('click', () => { stale.classList.remove('show', 'visible'); });
 
             // Hydrate ?share=1&... URL params
             const params = new URLSearchParams(window.location.search);
@@ -1139,8 +1145,33 @@
             }
         }
         initRulebookHelpers();
-        
+
     </script>
     <script src="main.js?v=20261226e"></script>
+
+<script>
+(function initUniversalStaleGuard(){
+  const banner = document.getElementById('stale-banner');
+  if (!banner) return;
+  let hasCalc = false;
+  const markCalc = () => { hasCalc = true; banner.classList.remove('visible', 'show'); };
+  document.addEventListener('click', (e) => {
+    const b = e.target && e.target.closest ? e.target.closest('button, input[type="submit"]') : null;
+    if (b && /calc|compute|run|convert|check|analyze|size|design|evaluate|solve|submit/i.test((b.id||'')+' '+(b.className||'')+' '+(b.textContent||b.value||''))) {
+      markCalc();
+    }
+  });
+  document.addEventListener('submit', markCalc);
+  const onDirty = (e) => {
+    if (!hasCalc) return;
+    const t = e.target;
+    if (t && (t.tagName === 'INPUT' || t.tagName === 'SELECT' || t.tagName === 'TEXTAREA')) {
+      banner.classList.add('visible', 'show');
+    }
+  };
+  document.addEventListener('input', onDirty);
+  document.addEventListener('change', onDirty);
+})();
+</script>
 </body>
 </html>

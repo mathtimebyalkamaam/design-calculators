@@ -3740,22 +3740,26 @@
 (function initBatchStaleGuard(){
   const res = document.querySelector('#result-container,#results-section,#results-card,#results,#resultSection,#output-section,#calc-results,#results-container,.result-container,#results-area,#steps-container,#calculation-details,#tool-result,#output-container,#main-result,#calc-steps-box');
   const banner = document.getElementById('stale-banner');
-  if(!res || !banner) return;
+  if(!banner) return;
   let hasCalc = false;
   const markCalc = () => { hasCalc = true; banner.classList.remove('visible'); };
   document.addEventListener('click', (e) => {
-    const b = e.target.closest('button');
-    if(b && /calc|compute|run|convert|check|analyze|size|design|evaluate/i.test((b.id||'')+' '+(b.textContent||''))){ setTimeout(markCalc, 60); }
+    const b = e.target && e.target.closest ? e.target.closest('button') : null;
+    if(b && /calc|compute|run|convert|check|analyze|size|design|evaluate/i.test((b.id||'')+' '+(b.textContent||''))){ markCalc(); }
   });
-  document.querySelectorAll('input,select').forEach((el) => {
-    el.addEventListener('input', () => { if(hasCalc) banner.classList.add('visible'); });
-    el.addEventListener('change', () => { if(hasCalc) banner.classList.add('visible'); });
-    el.addEventListener('keydown', (e) => {
-      if(e.key === 'Enter' && el.tagName === 'INPUT'){
-        const btn = document.querySelector('button[type="submit"],button[id*="calc" i],button[id*="compute" i],button[id*="run" i],.btn-primary');
-        if(btn){ e.preventDefault(); btn.click(); }
-      }
-    });
+  const onDirty = (e) => {
+    if (!hasCalc) return;
+    const el = e.target;
+    if (el && (el.tagName === 'INPUT' || el.tagName === 'SELECT')) banner.classList.add('visible');
+  };
+  document.addEventListener('input', onDirty);
+  document.addEventListener('change', onDirty);
+  document.addEventListener('keydown', (e) => {
+    const el = e.target;
+    if(e.key === 'Enter' && el && el.tagName === 'INPUT'){
+      const btn = document.querySelector('button[type="submit"],button[id*="calc" i],button[id*="compute" i],button[id*="run" i],.btn-primary');
+      if(btn){ e.preventDefault(); btn.click(); }
+    }
   });
 })();
 </script>

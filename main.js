@@ -747,5 +747,31 @@ document.addEventListener('DOMContentLoaded', () => {
                 footer.prepend(strip);
             }
         } catch (_) {}
+
+        // Universal Stale-Banner Fallback Guard
+        try {
+            const banner = document.getElementById('stale-banner');
+            if (banner && !window.__dcStaleGuardBound) {
+                window.__dcStaleGuardBound = true;
+                let hasCalc = false;
+                const markCalc = () => { hasCalc = true; banner.classList.remove('visible', 'show'); };
+                document.addEventListener('click', (e) => {
+                    const b = e.target && e.target.closest ? e.target.closest('button, input[type="submit"]') : null;
+                    if (b && /calc|compute|run|convert|check|analyze|size|design|evaluate|solve|submit/i.test((b.id || '') + ' ' + (b.className || '') + ' ' + (b.textContent || b.value || ''))) {
+                        markCalc();
+                    }
+                });
+                document.addEventListener('submit', markCalc);
+                const onDirty = (e) => {
+                    if (!hasCalc) return;
+                    const t = e.target;
+                    if (t && (t.tagName === 'INPUT' || t.tagName === 'SELECT' || t.tagName === 'TEXTAREA')) {
+                        banner.classList.add('visible', 'show');
+                    }
+                };
+                document.addEventListener('input', onDirty);
+                document.addEventListener('change', onDirty);
+            }
+        } catch (_) {}
     });
 })();
