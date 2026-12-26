@@ -634,8 +634,26 @@ document.addEventListener('DOMContentLoaded', () => {
         document.body.removeChild(ta);
     }
 
+    window.copyEmbedWidgetCode = function () {
+        try {
+            const canonical = document.querySelector('link[rel="canonical"]')?.href || window.location.href.split('?')[0];
+            const title = (document.querySelector('h1')?.textContent || document.title || 'Engineering Calculator').replace(/\s+/g, ' ').trim();
+            const snippet = `<iframe src="${canonical}" title="${title}" width="100%" height="780" style="border:1px solid #e2e8f0;border-radius:12px;" loading="lazy"></iframe>\n<p style="font-size:12px;text-align:center;">Powered by <a href="${canonical}" target="_blank" rel="noopener">Design Calculators — ${title}</a></p>`;
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(snippet).then(() => {
+                    if (window.showSiteToast) window.showSiteToast('Embed iframe + attribution link copied to clipboard.');
+                }).catch(() => fallbackCopy(snippet));
+            } else {
+                fallbackCopy(snippet);
+            }
+        } catch (_) {
+            if (window.showSiteToast) window.showSiteToast('Could not generate embed code.', 'warn');
+        }
+    };
+
     document.addEventListener('DOMContentLoaded', () => {
-        // 1. Restore calculation inputs if dc_state query param is present
+        // 1. Restore calculation inputs if dc_state OR matching ?inputId=value query params are present
+        let restoredFromUrl = false;
         try {
             const params = new URLSearchParams(window.location.search);
             const rawState = params.get('dc_state');
@@ -652,12 +670,32 @@ document.addEventListener('DOMContentLoaded', () => {
                     }
                     el.dispatchEvent(new Event('change', { bubbles: true }));
                     el.dispatchEvent(new Event('input', { bubbles: true }));
+                    restoredFromUrl = true;
                 });
+            } else {
+                params.forEach((val, key) => {
+                    if (key === 'utm_source' || key === 'utm_medium' || key === 'utm_campaign') return;
+                    const el = document.getElementById(key);
+                    if (!el || !/^(INPUT|SELECT|TEXTAREA)$/i.test(el.tagName)) return;
+                    const type = (el.type || '').toLowerCase();
+                    if (type === 'checkbox' || type === 'radio') {
+                        el.checked = (val === '1' || val === 'true');
+                    } else {
+                        el.value = val;
+                    }
+                    el.dispatchEvent(new Event('change', { bubbles: true }));
+                    el.dispatchEvent(new Event('input', { bubbles: true }));
+                    restoredFromUrl = true;
+                });
+            }
+            if (restoredFromUrl) {
                 if (window.showSiteToast) window.showSiteToast('Shared calculation inputs loaded.');
+                const calcBtn = document.querySelector('#calculate-btn, button[id*="calc" i], button[type="submit"], .calculate-btn');
+                if (calcBtn) setTimeout(() => calcBtn.click(), 80);
             }
         } catch (_) {}
 
-        // 2. Append Copy Share Link to existing export bars or inject full bar into result containers
+        // 2. Append Copy Share Link & Embed Tool to existing export bars or inject full bar into result containers
         const existingBar = document.querySelector('.export-actions-bar, .export-buttons');
         if (existingBar) {
             if (!existingBar.querySelector('.btn-share-link')) {
@@ -667,6 +705,14 @@ document.addEventListener('DOMContentLoaded', () => {
                 shareBtn.innerHTML = '<i class="fas fa-link"></i> Copy Share Link';
                 shareBtn.addEventListener('click', window.copyShareableCalculationLink);
                 existingBar.appendChild(shareBtn);
+            }
+            if (!existingBar.querySelector('.btn-embed-tool')) {
+                const embedBtn = document.createElement('button');
+                embedBtn.type = 'button';
+                embedBtn.className = 'btn-embed-tool';
+                embedBtn.innerHTML = '<i class="fas fa-code"></i> Embed Tool';
+                embedBtn.addEventListener('click', window.copyEmbedWidgetCode);
+                existingBar.appendChild(embedBtn);
             }
             return;
         }
@@ -678,7 +724,8 @@ document.addEventListener('DOMContentLoaded', () => {
             bar.innerHTML =
                 '<button type="button" class="btn-export-csv" onclick="exportCalculationToCSV()"><i class="fas fa-file-csv"></i> Export CSV / Excel</button>' +
                 '<button type="button" class="btn-print-sheet" onclick="printCalculationReport()"><i class="fas fa-print"></i> Print Official Sheet</button>' +
-                '<button type="button" class="btn-share-link" onclick="copyShareableCalculationLink()"><i class="fas fa-link"></i> Copy Share Link</button>';
+                '<button type="button" class="btn-share-link" onclick="copyShareableCalculationLink()"><i class="fas fa-link"></i> Copy Share Link</button>' +
+                '<button type="button" class="btn-embed-tool" onclick="copyEmbedWidgetCode()"><i class="fas fa-code"></i> Embed Tool</button>';
             const firstHeading = resultRoot.querySelector('h2, h3');
             if (firstHeading && firstHeading.parentNode === resultRoot) {
                 firstHeading.insertAdjacentElement('afterend', bar);
