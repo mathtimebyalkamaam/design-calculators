@@ -34,7 +34,7 @@
 11. **10 Pure-LaTeX Steps & Visuals:** Ensure all calculation modes output 10 pure-LaTeX (`$$...$$`) steps, a live dynamic SVG diagram, and an interactive `Chart.js` plot.
 12. **EPC Workflow & Exports:**
     - Collapsed `<details>` drawers for **EPC Project Header (Project/Tag/Rev)**, **Saved Tag Cases (`localStorage`)**, and **Engineering Quick-Reference Tables**.
-    - **Pin Case A vs. Case B** comparison, **Sensitivity Driver** insight, **Cross-Calculator Workflow Chaining**, **Chart PNG**, **CSV**, **True `?share=1` URL Hydration**, **`@media print`**, and **Branded PDF Report (`jsPDF` + `autoTable`)**.
+    - **Pin Case A vs. Case B** comparison, **Sensitivity Driver** insight, **Cross-Calculator Workflow Chaining**, **Chart PNG**, **CSV**, **True `?share=1` URL Hydration**, `@media print`, and **Branded PDF Report (`jsPDF` + `autoTable`)** containing Website Name (`Design Calculators`), URL (`https://designcalculators.co.in`), Logo (`/logo.png`), ALL user-selected inputs, calculated results, sister platforms (`reliabilitytools.co.in`, `livesimulators.com`), and E-E-A-T attribution (*Anil Sharma, 25+ yrs industrial experience*).
 
 ---
 

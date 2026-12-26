@@ -897,30 +897,88 @@
             if (!lastDCReport) calculateDCFault();
             if (!window.jspdf) { window.print(); return; }
             const { jsPDF } = window.jspdf;
-            const doc = new jsPDF();
-            const proj = (document.getElementById('proj-name')?.value || '').trim();
-            const tag = (document.getElementById('proj-tag')?.value || '').trim();
-            const rev = (document.getElementById('proj-rev')?.value || '').trim();
-            doc.setFontSize(16); doc.text('Design Calculators — DC Fault & Trip-Coil Drop Report', 14, 18);
-            doc.setFontSize(10);
-            let y = 27;
-            if (proj || tag || rev) { doc.text(`Project: ${proj || '-'} | Tag: ${tag || '-'} | Rev: ${rev || '-'}`, 14, y); y += 7; }
-            doc.text(`Nominal Bus: ${lastDCReport.vNom} VDC | V_max: ${lastDCReport.vMax.toFixed(1)} V | V_min: ${lastDCReport.vMin.toFixed(1)} V`, 14, y);
-            doc.autoTable({
-                startY: y + 7,
-                head: [['Parameter', 'Calculated Value']],
-                body: [
-                    ['Total Fault Loop R / L', `${(lastDCReport.rLoop*1000).toFixed(2)} mOhm / ${lastDCReport.lLoop_uH.toFixed(1)} uH`],
-                    ['Prospective DC Fault (I_sc,DC)', `${lastDCReport.iTotalFault_kA.toFixed(2)} kA`],
-                    ['Time Constant (L/R)', `${lastDCReport.tau_ms.toFixed(2)} ms`],
-                    ['Initial di/dt Rise', `${lastDCReport.didt_kA_ms.toFixed(2)} kA/ms`],
-                    ['Trip-Coil Current', `${lastDCReport.iTrip.toFixed(2)} A`],
-                    ['Trip-Coil Voltage @ V_min', `${lastDCReport.vCoilActual.toFixed(2)} VDC (Min ${lastDCReport.vCoilReqMin.toFixed(1)} V)`],
-                    ['Trip Verification', lastDCReport.tripOK ? 'PASS' : 'FAIL']
-                ]
-            });
-            doc.text('Preliminary first-principles engineering estimate — verify against DC breaker OEM L/R curves.', 14, doc.lastAutoTable.finalY + 12);
-            doc.save('dc-fault-trip-drop-report.pdf');
+            const doc = new jsPDF('p', 'mm', 'a4');
+            const renderDoc = (logoData) => {
+                doc.setFillColor(30, 58, 138);
+                doc.rect(0, 0, 210, 26, 'F');
+                if (logoData) {
+                    try { doc.addImage(logoData, 'PNG', 12, 4, 18, 18); } catch (e) {}
+                }
+                const xOff = logoData ? 34 : 14;
+                doc.setTextColor(255, 255, 255);
+                doc.setFontSize(14);
+                doc.text('Design Calculators — DC Fault Current & Trip-Coil Drop Report', xOff, 12);
+                doc.setFontSize(9);
+                doc.text('https://designcalculators.co.in  |  Engineering Calculation Dossier', xOff, 19);
+
+                doc.setTextColor(30, 41, 59);
+                doc.setFontSize(9.5);
+                const proj = (document.getElementById('proj-name')?.value || '').trim() || 'N/A';
+                const tag = (document.getElementById('proj-tag')?.value || '').trim() || 'N/A';
+                const rev = (document.getElementById('proj-rev')?.value || '').trim() || 'Rev 0';
+                doc.text(`Project: ${proj}   |   Tag: ${tag}   |   Rev: ${rev}   |   Date: ${new Date().toISOString().slice(0,10)}`, 14, 34);
+
+                const inputRows = [];
+                document.querySelectorAll('.calculator-form input, .calculator-form select').forEach(el => {
+                    if (!el.id || el.id.startsWith('saved-') || el.id.startsWith('proj-')) return;
+                    const lbl = document.querySelector(`label[for="${el.id}"]`);
+                    const name = lbl ? lbl.textContent.replace(/\s+/g, ' ').trim() : el.id;
+                    const val = el.tagName === 'SELECT' ? (el.options[el.selectedIndex]?.text || el.value) : el.value;
+                    inputRows.push([name, String(val)]);
+                });
+
+                doc.autoTable({
+                    startY: 39,
+                    head: [['1. User-Selected Design Input', 'Value']],
+                    body: inputRows,
+                    styles: { fontSize: 8.5, cellPadding: 2.2 },
+                    headStyles: { fillColor: [37, 99, 235] }
+                });
+
+                doc.autoTable({
+                    startY: doc.lastAutoTable.finalY + 6,
+                    head: [['2. Calculated Engineering Result', 'Value']],
+                    body: [
+            ['Total Fault Loop R / L', `${(lastDCReport.rLoop*1000).toFixed(2)} mOhm / ${lastDCReport.lLoop_uH.toFixed(1)} uH`],
+            ['Prospective DC Fault (I_sc,DC)', `${lastDCReport.iTotalFault_kA.toFixed(2)} kA`],
+            ['Time Constant (L/R)', `${lastDCReport.tau_ms.toFixed(2)} ms`],
+            ['Initial di/dt Rise', `${lastDCReport.didt_kA_ms.toFixed(2)} kA/ms`],
+            ['Trip-Coil Current', `${lastDCReport.iTrip.toFixed(2)} A`],
+            ['Trip-Coil Voltage @ V_min', `${lastDCReport.vCoilActual.toFixed(2)} VDC (Min ${lastDCReport.vCoilReqMin.toFixed(1)} V)`],
+            ['Trip Verification', lastDCReport.tripOK ? 'PASS' : 'FAIL']
+        ],
+                    styles: { fontSize: 8.5, cellPadding: 2.4 },
+                    headStyles: { fillColor: [30, 58, 138] }
+                });
+
+                let fy = Math.min(266, doc.lastAutoTable.finalY + 10);
+                if (fy > 255) { doc.addPage(); fy = 20; }
+                doc.setDrawColor(203, 213, 225);
+                doc.line(14, fy, 196, fy);
+                doc.setFontSize(8.5);
+                doc.setTextColor(30, 58, 138);
+                doc.text('Explore Our Engineering Wisdom Network:', 14, fy + 6);
+                doc.setTextColor(51, 65, 85);
+                doc.text('• Reliability & Maintenance Tools: https://reliabilitytools.co.in', 14, fy + 11);
+                doc.text('• Interactive Engineering Simulators: https://livesimulators.com  |  Electrical Safety: https://electrosafe.homes', 14, fy + 16);
+                doc.setFontSize(8);
+                doc.text('E-E-A-T Attribution: Created & Reviewed by Anil Sharma (25+ yrs industrial engineering experience) to empower the global engineering community.', 14, fy + 22, { maxWidth: 182 });
+                doc.text('Notice: Preliminary first-principles engineering estimate — verify final design against project specifications & OEM datasheets.', 14, fy + 29, { maxWidth: 182 });
+                doc.save('dc-fault-trip-drop-report.pdf');
+            };
+
+            const img = new Image();
+            img.crossOrigin = 'anonymous';
+            img.onload = () => {
+                try {
+                    const c = document.createElement('canvas');
+                    c.width = img.width || 64; c.height = img.height || 64;
+                    c.getContext('2d').drawImage(img, 0, 0);
+                    renderDoc(c.toDataURL('image/png'));
+                } catch (e) { renderDoc(null); }
+            };
+            img.onerror = () => renderDoc(null);
+            img.src = '/logo.png';
         }
 
         function exportDCCSV() {

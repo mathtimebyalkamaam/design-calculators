@@ -916,25 +916,88 @@
             if (!lastMotorReport) calculateLockedRotor();
             if (!window.jspdf) { window.print(); return; }
             const { jsPDF } = window.jspdf;
-            const doc = new jsPDF();
-            doc.setFontSize(16); doc.text('Design Calculators — Motor Locked-Rotor & Acceleration Report', 14, 18);
-            doc.setFontSize(10);
-            doc.text(`Motor: ${lastMotorReport.P_kW.toFixed(1)} kW | ${lastMotorReport.V} V | ${lastMotorReport.rpm} RPM`, 14, 28);
-            doc.autoTable({
-                startY: 35,
-                head: [['Parameter', 'Value']],
-                body: [
-                    ['Full-Load Current (FLC)', `${lastMotorReport.FLC.toFixed(2)} A`],
-                    ['Starting Current (I_start)', `${lastMotorReport.I_start.toFixed(1)} A`],
-                    ['Full-Load Torque (T_FL)', `${lastMotorReport.T_FL.toFixed(1)} N-m`],
-                    ['Total Inertia (J_total)', `${lastMotorReport.J_tot.toFixed(2)} kg-m^2`],
-                    ['Acceleration Time (t_acc)', lastMotorReport.stalled ? 'STALLED' : `${lastMotorReport.tAcc.toFixed(2)} s`],
-                    ['Hot Stall Limit (t_stall)', `${lastMotorReport.tStall.toFixed(1)} s`],
-                    ['Start Thermal Usage (% I2t)', lastMotorReport.stalled ? '>100%' : `${lastMotorReport.i2tPct.toFixed(1)}%`]
-                ]
-            });
-            doc.text('Preliminary first-principles engineering estimate — verify against motor thermal curves.', 14, doc.lastAutoTable.finalY + 12);
-            doc.save('motor-locked-rotor-report.pdf');
+            const doc = new jsPDF('p', 'mm', 'a4');
+            const renderDoc = (logoData) => {
+                doc.setFillColor(30, 58, 138);
+                doc.rect(0, 0, 210, 26, 'F');
+                if (logoData) {
+                    try { doc.addImage(logoData, 'PNG', 12, 4, 18, 18); } catch (e) {}
+                }
+                const xOff = logoData ? 34 : 14;
+                doc.setTextColor(255, 255, 255);
+                doc.setFontSize(14);
+                doc.text('Design Calculators — Motor Locked-Rotor (I2t) & Acceleration Report', xOff, 12);
+                doc.setFontSize(9);
+                doc.text('https://designcalculators.co.in  |  Engineering Calculation Dossier', xOff, 19);
+
+                doc.setTextColor(30, 41, 59);
+                doc.setFontSize(9.5);
+                const proj = (document.getElementById('proj-name')?.value || '').trim() || 'N/A';
+                const tag = (document.getElementById('proj-tag')?.value || '').trim() || 'N/A';
+                const rev = (document.getElementById('proj-rev')?.value || '').trim() || 'Rev 0';
+                doc.text(`Project: ${proj}   |   Tag: ${tag}   |   Rev: ${rev}   |   Date: ${new Date().toISOString().slice(0,10)}`, 14, 34);
+
+                const inputRows = [];
+                document.querySelectorAll('.calculator-form input, .calculator-form select').forEach(el => {
+                    if (!el.id || el.id.startsWith('saved-') || el.id.startsWith('proj-')) return;
+                    const lbl = document.querySelector(`label[for="${el.id}"]`);
+                    const name = lbl ? lbl.textContent.replace(/\s+/g, ' ').trim() : el.id;
+                    const val = el.tagName === 'SELECT' ? (el.options[el.selectedIndex]?.text || el.value) : el.value;
+                    inputRows.push([name, String(val)]);
+                });
+
+                doc.autoTable({
+                    startY: 39,
+                    head: [['1. User-Selected Design Input', 'Value']],
+                    body: inputRows,
+                    styles: { fontSize: 8.5, cellPadding: 2.2 },
+                    headStyles: { fillColor: [37, 99, 235] }
+                });
+
+                doc.autoTable({
+                    startY: doc.lastAutoTable.finalY + 6,
+                    head: [['2. Calculated Engineering Result', 'Value']],
+                    body: [
+            ['Full-Load Current (FLC)', `${lastMotorReport.FLC.toFixed(2)} A`],
+            ['Starting Current (I_start)', `${lastMotorReport.I_start.toFixed(1)} A`],
+            ['Full-Load Torque (T_FL)', `${lastMotorReport.T_FL.toFixed(1)} N-m`],
+            ['Total Inertia (J_total)', `${lastMotorReport.J_tot.toFixed(2)} kg-m^2`],
+            ['Acceleration Time (t_acc)', lastMotorReport.stalled ? 'STALLED' : `${lastMotorReport.tAcc.toFixed(2)} s`],
+            ['Hot Stall Limit (t_stall)', `${lastMotorReport.tStall.toFixed(1)} s`],
+            ['Start Thermal Usage (% I2t)', lastMotorReport.stalled ? '>100%' : `${lastMotorReport.i2tPct.toFixed(1)}%`]
+        ],
+                    styles: { fontSize: 8.5, cellPadding: 2.4 },
+                    headStyles: { fillColor: [30, 58, 138] }
+                });
+
+                let fy = Math.min(266, doc.lastAutoTable.finalY + 10);
+                if (fy > 255) { doc.addPage(); fy = 20; }
+                doc.setDrawColor(203, 213, 225);
+                doc.line(14, fy, 196, fy);
+                doc.setFontSize(8.5);
+                doc.setTextColor(30, 58, 138);
+                doc.text('Explore Our Engineering Wisdom Network:', 14, fy + 6);
+                doc.setTextColor(51, 65, 85);
+                doc.text('• Reliability & Maintenance Tools: https://reliabilitytools.co.in', 14, fy + 11);
+                doc.text('• Interactive Engineering Simulators: https://livesimulators.com  |  Electrical Safety: https://electrosafe.homes', 14, fy + 16);
+                doc.setFontSize(8);
+                doc.text('E-E-A-T Attribution: Created & Reviewed by Anil Sharma (25+ yrs industrial engineering experience) to empower the global engineering community.', 14, fy + 22, { maxWidth: 182 });
+                doc.text('Notice: Preliminary first-principles engineering estimate — verify final design against project specifications & OEM datasheets.', 14, fy + 29, { maxWidth: 182 });
+                doc.save('motor-locked-rotor-report.pdf');
+            };
+
+            const img = new Image();
+            img.crossOrigin = 'anonymous';
+            img.onload = () => {
+                try {
+                    const c = document.createElement('canvas');
+                    c.width = img.width || 64; c.height = img.height || 64;
+                    c.getContext('2d').drawImage(img, 0, 0);
+                    renderDoc(c.toDataURL('image/png'));
+                } catch (e) { renderDoc(null); }
+            };
+            img.onerror = () => renderDoc(null);
+            img.src = '/logo.png';
         }
 
         function exportMotorCSV() {

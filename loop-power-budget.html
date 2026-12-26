@@ -965,26 +965,90 @@
             if (!lastLoopReport) calculateLoop();
             if (!window.jspdf) { window.print(); return; }
             const { jsPDF } = window.jspdf;
-            const doc = new jsPDF();
-            doc.setFontSize(16); doc.text('Design Calculators — 4-20 mA Loop Power Budget Report', 14, 18);
-            doc.setFontSize(10);
-            doc.text(`Supply (Min): ${lastLoopReport.vSupMin.toFixed(2)} VDC | I_max: ${lastLoopReport.iMaxmA} mA | Run: ${lastLoopReport.L_m.toFixed(1)} m`, 14, 28);
-            doc.autoTable({
-                startY: 35,
-                head: [['Parameter', 'Calculated Value']],
-                body: [
-                    ['Max Allowable Loop Resistance', `${lastLoopReport.rMax.toFixed(2)} Ohm`],
-                    ['2-Way Cable Resistance', `${lastLoopReport.rWire.toFixed(2)} Ohm`],
-                    ['Series Devices (AI + Barrier + HART)', `${lastLoopReport.rDevices.toFixed(1)} Ohm`],
-                    ['Total Actual Loop Resistance', `${lastLoopReport.rTotal.toFixed(2)} Ohm`],
-                    ['Actual V_tx @ I_max', `${lastLoopReport.vTxActual.toFixed(2)} VDC (Min ${lastLoopReport.vTxMin.toFixed(1)} VDC)`],
-                    ['Voltage Margin', `${lastLoopReport.vMargin.toFixed(2)} VDC`],
-                    ['Max Achievable One-Way Distance', `${Math.floor(lastLoopReport.lMax_m)} m`],
-                    ['HART Window (230-1100 Ohm)', lastLoopReport.hartOK ? 'COMPLIANT' : 'OUT OF RANGE']
-                ]
-            });
-            doc.text('Preliminary first-principles engineering estimate — verify against device datasheets.', 14, doc.lastAutoTable.finalY + 12);
-            doc.save('loop-power-budget-report.pdf');
+            const doc = new jsPDF('p', 'mm', 'a4');
+            const renderDoc = (logoData) => {
+                doc.setFillColor(30, 58, 138);
+                doc.rect(0, 0, 210, 26, 'F');
+                if (logoData) {
+                    try { doc.addImage(logoData, 'PNG', 12, 4, 18, 18); } catch (e) {}
+                }
+                const xOff = logoData ? 34 : 14;
+                doc.setTextColor(255, 255, 255);
+                doc.setFontSize(14);
+                doc.text('Design Calculators — 4-20 mA Loop Power Budget Report', xOff, 12);
+                doc.setFontSize(9);
+                doc.text('https://designcalculators.co.in  |  Engineering Calculation Dossier', xOff, 19);
+
+                doc.setTextColor(30, 41, 59);
+                doc.setFontSize(9.5);
+                const proj = (document.getElementById('proj-name')?.value || '').trim() || 'N/A';
+                const tag = (document.getElementById('proj-tag')?.value || '').trim() || 'N/A';
+                const rev = (document.getElementById('proj-rev')?.value || '').trim() || 'Rev 0';
+                doc.text(`Project: ${proj}   |   Tag: ${tag}   |   Rev: ${rev}   |   Date: ${new Date().toISOString().slice(0,10)}`, 14, 34);
+
+                const inputRows = [];
+                document.querySelectorAll('.calculator-form input, .calculator-form select').forEach(el => {
+                    if (!el.id || el.id.startsWith('saved-') || el.id.startsWith('proj-')) return;
+                    const lbl = document.querySelector(`label[for="${el.id}"]`);
+                    const name = lbl ? lbl.textContent.replace(/\s+/g, ' ').trim() : el.id;
+                    const val = el.tagName === 'SELECT' ? (el.options[el.selectedIndex]?.text || el.value) : el.value;
+                    inputRows.push([name, String(val)]);
+                });
+
+                doc.autoTable({
+                    startY: 39,
+                    head: [['1. User-Selected Design Input', 'Value']],
+                    body: inputRows,
+                    styles: { fontSize: 8.5, cellPadding: 2.2 },
+                    headStyles: { fillColor: [37, 99, 235] }
+                });
+
+                doc.autoTable({
+                    startY: doc.lastAutoTable.finalY + 6,
+                    head: [['2. Calculated Engineering Result', 'Value']],
+                    body: [
+            ['Worst-Case PSU (V_sup,min)', `${lastLoopReport.vSupMin.toFixed(2)} VDC`],
+            ['Max Allowable Loop Resistance', `${lastLoopReport.rMax.toFixed(2)} Ohm`],
+            ['2-Way Cable Resistance', `${lastLoopReport.rWire.toFixed(2)} Ohm`],
+            ['Series Devices (AI + Barrier + HART)', `${lastLoopReport.rDevices.toFixed(1)} Ohm`],
+            ['Total Actual Loop Resistance', `${lastLoopReport.rTotal.toFixed(2)} Ohm`],
+            ['Actual V_tx @ I_max', `${lastLoopReport.vTxActual.toFixed(2)} VDC (Min ${lastLoopReport.vTxMin.toFixed(1)} VDC)`],
+            ['Voltage Margin', `${lastLoopReport.vMargin.toFixed(2)} VDC`],
+            ['Max Achievable One-Way Distance', `${Math.floor(lastLoopReport.lMax_m)} m`],
+            ['HART Window (230-1100 Ohm)', lastLoopReport.hartOK ? 'COMPLIANT' : 'OUT OF RANGE']
+        ],
+                    styles: { fontSize: 8.5, cellPadding: 2.4 },
+                    headStyles: { fillColor: [30, 58, 138] }
+                });
+
+                let fy = Math.min(266, doc.lastAutoTable.finalY + 10);
+                if (fy > 255) { doc.addPage(); fy = 20; }
+                doc.setDrawColor(203, 213, 225);
+                doc.line(14, fy, 196, fy);
+                doc.setFontSize(8.5);
+                doc.setTextColor(30, 58, 138);
+                doc.text('Explore Our Engineering Wisdom Network:', 14, fy + 6);
+                doc.setTextColor(51, 65, 85);
+                doc.text('• Reliability & Maintenance Tools: https://reliabilitytools.co.in', 14, fy + 11);
+                doc.text('• Interactive Engineering Simulators: https://livesimulators.com  |  Electrical Safety: https://electrosafe.homes', 14, fy + 16);
+                doc.setFontSize(8);
+                doc.text('E-E-A-T Attribution: Created & Reviewed by Anil Sharma (25+ yrs industrial engineering experience) to empower the global engineering community.', 14, fy + 22, { maxWidth: 182 });
+                doc.text('Notice: Preliminary first-principles engineering estimate — verify final design against project specifications & OEM datasheets.', 14, fy + 29, { maxWidth: 182 });
+                doc.save('loop-power-budget-report.pdf');
+            };
+
+            const img = new Image();
+            img.crossOrigin = 'anonymous';
+            img.onload = () => {
+                try {
+                    const c = document.createElement('canvas');
+                    c.width = img.width || 64; c.height = img.height || 64;
+                    c.getContext('2d').drawImage(img, 0, 0);
+                    renderDoc(c.toDataURL('image/png'));
+                } catch (e) { renderDoc(null); }
+            };
+            img.onerror = () => renderDoc(null);
+            img.src = '/logo.png';
         }
 
         function exportLoopCSV() {

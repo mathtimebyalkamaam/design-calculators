@@ -104,3 +104,8 @@
 37. **Scoped MathJax (`processHtmlClass: 'math-content'`):** Restrict MathJax DOM scanning to `.math-content` containers for faster mobile INP/rendering.
 38. **Zero CLS & Reserved Heights:** Set explicit `min-height` / `height` on `.chart-wrap` and SVG containers so pages never shift during load.
 39. **WCAG 2.1 AA Accessibility & `Enter` Submit:** Add `aria-live="polite"` on result/warning containers, `:focus-visible` outlines, and `Enter`-key submission inside calculator forms.
+40. **Branded Engineering PDF Dossier Standard:** Every generated PDF MUST include:
+    - **Website Name, URL & Logo:** `Design Calculators` (`https://designcalculators.co.in`) + site logo (`/logo.png` with graceful fallback).
+    - **Complete User-Selected Inputs Table:** Every input/select label and value chosen by the user (plus optional Project/Tag/Rev header).
+    - **Calculated Results Table & Verdict** + preliminary engineering disclaimer.
+    - **Engineering Network & E-E-A-T Attribution Footer:** Highlight sister engineering platforms (`https://reliabilitytools.co.in` and `https://livesimulators.com`) and E-E-A-T credit (*"Created by Anil Sharma (25+ yrs industrial engineering experience) to support the global engineering community"*).
