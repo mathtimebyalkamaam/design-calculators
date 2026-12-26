@@ -7,7 +7,8 @@
 ## 1. Layout, Responsiveness, Speed & Common Site Shell
 1. **Common Header & Footer (Zero Deviation):**
    - Use the exact `<header class="header">` (logo, subtitle, Electrical / Instrumentation / Mechanical mega-dropdowns, Articles, Site Map, and `#theme-switch`) and `<footer>` (3-column Quick Links, Learn More, Our Network, social buttons, disclaimer, copyright) from `battery-sizing.html`.
-   - Include `<div id="custom-message-box"></div>`, `styles.css?v=20261220a`, and `main.js?v=20261224a`.
+   - Include `<div id="custom-message-box"></div>`, `styles.css?v=20261220a`, `<link rel="stylesheet" href="/rtx-related.css?v=20261128d">`, and `main.js?v=20261224a`.
+   - **CRITICAL:** Always include `/rtx-related.css?v=20261128d` so `.verification-card`, `.rtx-section`, `.rtx-head-icon`, and `.rtx-icon` SVGs render at their exact intended dimensions.
 2. **Exact Color Scheme & Dark Mode:**
    - **Light Mode:** `--primary-color: #1E3A8A`, `--secondary-color: #2563EB`, `--accent-color: #F59E0B`, `--success-color: #10B981`, `--bg-color: #F8FAFC`, `--card-bg: #FFFFFF`, `--text-color: #4B5563`, `--heading-color: #111827`, `--border-color: #E2E8F0`.
    - **Dark Mode:** `--primary-color: #10B981`, `--secondary-color: #34D399`, `--bg-color: #0F172A`, `--card-bg: #1E293B`, `--text-color: #CBD5E1`, `--heading-color: #F1F5F9`, `--border-color: #334155`.
@@ -64,14 +65,19 @@
 ---
 
 ## 5. Required Content, Credibility & SEO Sections
-16. **Theory Section (`#initial-theory-section`):** Structured *"The What / The Why / The How"* gradient cards with custom SVG diagrams and LaTeX equations.
-17. **10 Most-Asked Interview & Exam Questions (`#interview-section`):** Top 10 technical interview Q&As with concise, authoritative answers.
+16. **Theory Section (`#initial-theory-section`):** Structured *"The What / The Why / The How"* gradient cards using a 2-column flex layout with detailed engineering prose on the left and **custom SVG diagrams / figures + LaTeX equations** on the right (matching `battery-sizing.html`).
+17. **10 Most-Asked Interview & Exam Questions (`#interview-section`):** Top 10 technical interview Q&As formatted in a **clean, book-like editorial reading layout** (numbered blue headings, full-width readable paragraphs, centered LaTeX equations, and *Practical Takeaway* lines — NOT cramped multi-column cards).
 18. **Interactive FAQ Accordion (`.faq-section`):** Expandable engineering FAQs covering edge cases and troubleshooting.
 19. **Engineering Verification & Standards Basis (`.verification-card`):** Dedicated verification card detailing physical assumptions, methodology basis, and safety disclaimer.
 20. **Companion Calculators ("Level Up Your Engineering"):** 3-card `.rtx-card` grid (`rtx-a-blue`, `rtx-a-green`, `rtx-a-amber`) linking logical next-step calculators.
-21. **SEO-Rich Metadata & Structured Data:**
+21. **Complete SEO & Site-Wide Navigation Registration:**
     - Unique `<title>`, `<meta name="description">`, `<meta name="keywords">`, `<link rel="canonical">`, Open Graph & Twitter tags, and **JSON-LD (`SoftwareApplication` + `FAQPage`)**.
-    - Register every new tool in `tools_db.js` and `sitemap.xml`.
+    - Register every new tool in **all required places**:
+      1. `tools_db.js` (powers the **Search `Ctrl+K`** modal)
+      2. `sitemap.xml` (XML sitemap for search engines)
+      3. `sitemap2.html` (HTML sitemap + navigation grid)
+      4. Corresponding category hub page (`electrical-calculators.html`, `instrumentation-calculators.html`, or `mechanical-calculators.html`)
+      5. Common `<header>` mega-dropdowns.
 
 ---
 
