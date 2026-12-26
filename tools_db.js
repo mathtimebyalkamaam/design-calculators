@@ -1206,6 +1206,13 @@ window.TOOLS_DB = [
         "icon": "fas fa-stopwatch"
     },
     {
+        "title": "PLC & PID Scan Jitter Impact Calculator",
+        "desc": "Evaluate PLC scan time, network RPI, and derivative kick jitter impact on PID loop stability.",
+        "href": "plc-pid-jitter-impact",
+        "category": "instrumentation",
+        "icon": "fas fa-microchip"
+    },
+    {
         "name": "Flash Steam & Vessel Sizing",
         "href": "flash-steam-vessel",
         "category": "mechanical",

@@ -72,8 +72,19 @@ function makeBeforeParse(errs, chartTracker, timers) {
         return new Proxy(pdfObj, { get: (t, k) => (k in t ? t[k] : noop) });
       }
     };
-    win.html2pdf = () => ({ from: () => ({ set: () => ({ save: noop }) }), set: () => ({ from: () => ({ save: noop }) }) });
+    win.html2pdf = () => {
+      const pdfProxy = new Proxy({ internal: { getNumberOfPages: () => 1, pageSize: { getWidth: () => 210, getHeight: () => 297 } } }, { get: (t, k) => (k in t ? t[k] : noop) });
+      const chain = {
+        from: () => chain,
+        set: () => chain,
+        save: noop,
+        toPdf: () => ({ get: () => Promise.resolve(pdfProxy), then: (fn) => { fn(pdfProxy); return chain; } }),
+        then: (fn) => { fn(pdfProxy); return chain; }
+      };
+      return chain;
+    };
     win.html2canvas = async () => ({ toDataURL: () => 'data:image/png;base64,iVBORw0KGgo=', width: 400, height: 300 });
+    win.exportCalculationToCSV = noop;
     win.alert = (m) => errs.push('alert: ' + m);
     win.console.error = (...a) => errs.push('console.error: ' + a.join(' '));
     win.addEventListener('error', (e) => errs.push('uncaught: ' + (e.message || e.error)));
