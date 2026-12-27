@@ -899,6 +899,22 @@ document.addEventListener('DOMContentLoaded', () => {
             // 1. Discipline Pages (.silo-grid)
             const siloGrid = document.querySelector('.silo-grid');
             if (siloGrid && /(?:electrical-calculators|instrumentation-calculators|mechanical-calculators)/i.test(p)) {
+                // Clamp long 8-line intro paragraph to 2 lines with toggle so tools sit above the fold
+                const introP = document.querySelector('.page-intro-block p');
+                if (introP && !document.getElementById('dc-intro-more')) {
+                    introP.classList.add('dc-intro-clamped');
+                    const moreBtn = document.createElement('button');
+                    moreBtn.type = 'button';
+                    moreBtn.id = 'dc-intro-more';
+                    moreBtn.className = 'dc-intro-more-btn';
+                    moreBtn.textContent = 'Read full overview';
+                    moreBtn.addEventListener('click', () => {
+                        const expanded = introP.classList.toggle('expanded');
+                        moreBtn.textContent = expanded ? 'Show less' : 'Read full overview';
+                    });
+                    introP.insertAdjacentElement('afterend', moreBtn);
+                }
+
                 const cards = [...siloGrid.querySelectorAll('.silo-card')];
                 const h1 = document.querySelector('h1');
                 const badge = document.createElement('span');
@@ -907,9 +923,9 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (h1 && !h1.querySelector('.dc-tool-count-badge')) h1.appendChild(badge);
 
                 if (cards.length && !document.getElementById('dc-disc-toolbar')) {
-                    const stds = /electrical/i.test(p) ? ['All', 'IEC', 'IEEE', 'NEC', 'NFPA']
-                        : /instrumentation/i.test(p) ? ['All', 'ISA', 'IEC', 'ISO', 'API', 'ASME']
-                        : ['All', 'ASME', 'API', 'ISO', 'HI', 'ASHRAE'];
+                    const stds = /electrical/i.test(p) ? ['All', 'IEC', 'IEEE', 'NEC', 'Cable', 'Motor', 'Fault', 'Battery']
+                        : /instrumentation/i.test(p) ? ['All', 'ISA', 'IEC', 'ISO', 'API', 'Valve', 'Flow', 'Level', 'RTD']
+                        : ['All', 'ASME', 'API', 'ISO', 'Pump', 'Pipe', 'Heat', 'Vessel'];
                     const bar = document.createElement('div');
                     bar.id = 'dc-disc-toolbar';
                     bar.className = 'dc-disc-toolbar';
@@ -1014,6 +1030,100 @@ document.addEventListener('DOMContentLoaded', () => {
                     }).join('');
                     toc.innerHTML = `<div class="dc-toc-head"><strong>In This Guide</strong><button type="button" class="dc-print-guide-btn" onclick="window.print()"><i class="fas fa-print"></i> Print Guide</button></div><div class="dc-toc-links">${links}</div>`;
                     headings[0].parentNode.insertBefore(toc, headings[0]);
+                }
+                const lastHeading = headings[headings.length - 1];
+                if (lastHeading && !document.getElementById('dc-article-wf-callout')) {
+                    const wf = /valve|orifice|pid|sil|thermowell/i.test(p)
+                        ? ['/workflow-instrumentation-control-loop-design', '8-Step Instrumentation & Control Loop Workflow']
+                        : /pump|pipe|asme|heat|hvac/i.test(p)
+                        ? ['/workflow-mechanical-piping-pump-design', '8-Step Piping, Pump & Thermal Design Workflow']
+                        : ['/workflow-electrical-substation-design', '8-Step Substation & Electrical Design Workflow'];
+                    const callout = document.createElement('div');
+                    callout.id = 'dc-article-wf-callout';
+                    callout.className = 'dc-article-wf-callout';
+                    callout.innerHTML = `<div><strong>Put This Theory Into Practice:</strong> Open our <a href="${wf[0]}">${wf[1]}</a> or browse <a href="/articles">All Engineering Guides</a>.</div>`;
+                    lastHeading.parentNode.appendChild(callout);
+                }
+            }
+
+            // 2b. Workflow Hubs (/workflow-*) -> 8-Step Horizontal Connected Progress Strip
+            if (/\/workflow-/i.test(p)) {
+                const wfGrid = document.querySelector('.workflow-grid');
+                const steps = wfGrid ? [...wfGrid.querySelectorAll('.workflow-step-card')] : [];
+                if (steps.length && !document.getElementById('dc-wf-progress')) {
+                    const strip = document.createElement('div');
+                    strip.id = 'dc-wf-progress';
+                    strip.className = 'dc-wf-progress';
+                    strip.innerHTML = steps.map((s, idx) => {
+                        if (!s.id) s.id = 'wf-step-' + (idx + 1);
+                        const title = (s.querySelector('h2')?.textContent || `Step ${idx + 1}`).split(':')[0].trim();
+                        return `<a href="#${s.id}" class="dc-wf-pill"><span>${idx + 1}</span> ${title}</a>`;
+                    }).join('');
+                    wfGrid.parentNode.insertBefore(strip, wfGrid);
+                }
+            }
+
+            // 2c. Excel Templates (/engineering-excel-calculation-templates) -> Discipline Filter Tabs
+            if (/\/engineering-excel-calculation-templates/i.test(p)) {
+                const tGrid = document.querySelector('.templates-grid');
+                const tCards = tGrid ? [...tGrid.querySelectorAll('.template-card')] : [];
+                if (tCards.length && !document.getElementById('dc-tpl-toolbar')) {
+                    const bar = document.createElement('div');
+                    bar.id = 'dc-tpl-toolbar';
+                    bar.className = 'dc-disc-toolbar';
+                    bar.innerHTML = `<div class="dc-std-chips">${['All', 'Electrical', 'Instrumentation', 'Mechanical'].map((c, i) => `<button type="button" class="dc-std-chip${i === 0 ? ' active' : ''}" data-cat="${c}">${c}</button>`).join('')}</div><span class="dc-disc-shown" id="dc-tpl-shown">${tCards.length} templates</span>`;
+                    tGrid.parentNode.insertBefore(bar, tGrid);
+                    bar.querySelectorAll('.dc-std-chip').forEach(btn => btn.addEventListener('click', () => {
+                        bar.querySelectorAll('.dc-std-chip').forEach(x => x.classList.remove('active'));
+                        btn.classList.add('active');
+                        const cat = btn.dataset.cat;
+                        let shown = 0;
+                        tCards.forEach(c => {
+                            const ok = cat === 'All' || (c.textContent || '').toLowerCase().includes(cat.toLowerCase());
+                            c.style.display = ok ? '' : 'none';
+                            if (ok) shown++;
+                        });
+                        document.getElementById('dc-tpl-shown').textContent = `${shown} templates`;
+                    }));
+                }
+            }
+
+            // 2d. Contact (/contact) -> Quick-Topic Chips & Response Banner; About (/about) -> Ecosystem Highlight
+            if (/\/contact(?:\.html)?$/i.test(p)) {
+                const form = document.querySelector('form.commercial-form, main form');
+                if (form && !document.getElementById('dc-contact-topics')) {
+                    const bar = document.createElement('div');
+                    bar.id = 'dc-contact-topics';
+                    bar.className = 'dc-contact-topics';
+                    bar.innerHTML = `<div class="dc-response-note"><i class="fas fa-clock"></i> Typical engineering response time: <strong>24–48 business hours</strong>.</div>` +
+                        `<div class="dc-std-chips">${['Bug Report', 'Standard Request', 'New Calculator Idea', 'Partnership'].map(t => `<button type="button" class="dc-std-chip" data-topic="${t}">${t}</button>`).join('')}</div>`;
+                    form.parentNode.insertBefore(bar, form);
+                    bar.querySelectorAll('[data-topic]').forEach(b => b.addEventListener('click', () => {
+                        const subj = form.querySelector('input[name*="subject" i], input[id*="subject" i], select');
+                        const msg = form.querySelector('textarea');
+                        if (subj && subj.tagName === 'INPUT') subj.value = `[${b.dataset.topic}] `;
+                        else if (msg && !msg.value.startsWith('[')) msg.value = `[${b.dataset.topic}] ` + msg.value;
+                    }));
+                }
+            }
+            if (/\/about(?:\.html)?$/i.test(p)) {
+                const mainEl = document.querySelector('main .container, main');
+                if (mainEl && !document.getElementById('dc-about-eco')) {
+                    const box = document.createElement('div');
+                    box.id = 'dc-about-eco';
+                    box.className = 'workflow-spotlight-banner';
+                    box.innerHTML = `<div><h3>Engineering Wisdom Ecosystem — Anil Sharma (25+ Years Experience)</h3><p>Explore our sister platforms: <a href="https://reliabilitytools.co.in" target="_blank" rel="noopener">Reliability Tools</a> (MTBF, Weibull, FMEA, IEC 61508) &amp; <a href="https://livesimulators.com" target="_blank" rel="noopener">Live Simulators</a> (Real-time physics &amp; control labs).</p></div>`;
+                    mainEl.appendChild(box);
+                }
+            }
+            if (/\/(?:404|search)(?:\.html)?$/i.test(p)) {
+                const mainEl = document.querySelector('main .container, main');
+                if (mainEl && !document.getElementById('dc-hub-links')) {
+                    const box = document.createElement('div');
+                    box.id = 'dc-hub-links';
+                    box.className = 'sitemap-jump-bar';
+                    box.innerHTML = `<a href="/electrical-calculators">Electrical Tools</a><a href="/instrumentation-calculators">Instrumentation Tools</a><a href="/mechanical-calculators">Mechanical Tools</a><a href="/workflow-electrical-substation-design">Electrical Workflow</a><a href="/workflow-instrumentation-control-loop-design">Instrumentation Workflow</a><a href="/workflow-mechanical-piping-pump-design">Mechanical Workflow</a>`;
+                    mainEl.appendChild(box);
                 }
             }
 
