@@ -784,8 +784,9 @@ document.addEventListener('DOMContentLoaded', () => {
         // #16: Recent Calculations Local History Drawer
         try {
             const HIST_KEY = 'dc_calc_history_v1';
-            const isHomeOrIndex = /^\/(?:index(?:\.html)?)?$/i.test(location.pathname) || /sitemap|articles/i.test(location.pathname);
-            const isCalcPage = !!(!isHomeOrIndex && document.querySelector('h1') && document.querySelector('input, select'));
+            const isNonCalcPath = /^\/(?:index(?:\.html)?)?$/i.test(location.pathname) ||
+                /(?:electrical-calculators|instrumentation-calculators|mechanical-calculators|indexele|indexinst|indexmech|sitemap|articles|about|contact|faq|glossary|templates|privacy-policy|terms-of-service|license|404|search|workflow-|article|-guide|ieee-80-|water-hammer)/i.test(location.pathname);
+            const isCalcPage = !!(!isNonCalcPath && document.querySelector('h1') && document.querySelector('input, select'));
             const readHist = () => {
                 try { return JSON.parse(localStorage.getItem(HIST_KEY) || '[]'); } catch (_) { return []; }
             };
