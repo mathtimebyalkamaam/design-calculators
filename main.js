@@ -831,7 +831,14 @@ document.addEventListener('DOMContentLoaded', () => {
                     btn.className = 'dc-history-toggle';
                     btn.innerHTML = '<i class="fas fa-history"></i> Recent Runs';
                     btn.setAttribute('aria-label', 'Open recent calculations history');
-                    document.body.appendChild(btn);
+
+                    const bread = document.querySelector('.breadcrumb-nav');
+                    if (bread) {
+                        bread.appendChild(btn);
+                    } else {
+                        const mainEl = document.querySelector('main') || document.body;
+                        mainEl.prepend(btn);
+                    }
 
                     const drawer = document.createElement('aside');
                     drawer.id = 'dc-history-drawer';
