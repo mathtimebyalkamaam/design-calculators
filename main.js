@@ -892,5 +892,102 @@ document.addEventListener('DOMContentLoaded', () => {
                 document.addEventListener('change', onDirty);
             }
         } catch (_) {}
+
+        // Phase 3 Non-Calc UX: Discipline Filter Toolbar, Article Auto-TOC, FAQ & Glossary Filter
+        try {
+            const p = location.pathname;
+            // 1. Discipline Pages (.silo-grid)
+            const siloGrid = document.querySelector('.silo-grid');
+            if (siloGrid && /(?:electrical-calculators|instrumentation-calculators|mechanical-calculators)/i.test(p)) {
+                const cards = [...siloGrid.querySelectorAll('.silo-card')];
+                const h1 = document.querySelector('h1');
+                const badge = document.createElement('span');
+                badge.className = 'dc-tool-count-badge';
+                badge.textContent = `${cards.length} Tools`;
+                if (h1 && !h1.querySelector('.dc-tool-count-badge')) h1.appendChild(badge);
+
+                if (cards.length && !document.getElementById('dc-disc-toolbar')) {
+                    const stds = /electrical/i.test(p) ? ['All', 'IEC', 'IEEE', 'NEC', 'NFPA']
+                        : /instrumentation/i.test(p) ? ['All', 'ISA', 'IEC', 'ISO', 'API', 'ASME']
+                        : ['All', 'ASME', 'API', 'ISO', 'HI', 'ASHRAE'];
+                    const bar = document.createElement('div');
+                    bar.id = 'dc-disc-toolbar';
+                    bar.className = 'dc-disc-toolbar';
+                    bar.innerHTML = `<input type="search" id="dc-disc-filter" placeholder="Filter ${cards.length} calculators by name, formula, or standard..." aria-label="Filter calculators">` +
+                        `<div class="dc-std-chips">${stds.map((s, idx) => `<button type="button" class="dc-std-chip${idx === 0 ? ' active' : ''}" data-std="${s}">${s}</button>`).join('')}</div>` +
+                        `<span id="dc-disc-shown" class="dc-disc-shown">${cards.length} shown</span>`;
+                    siloGrid.parentNode.insertBefore(bar, siloGrid);
+
+                    let activeStd = 'All';
+                    const applyFilter = () => {
+                        const q = (document.getElementById('dc-disc-filter').value || '').trim().toLowerCase();
+                        let shown = 0;
+                        cards.forEach(c => {
+                            const txt = (c.textContent || '').toLowerCase();
+                            const matchQ = !q || txt.includes(q);
+                            const matchS = activeStd === 'All' || txt.includes(activeStd.toLowerCase());
+                            const ok = matchQ && matchS;
+                            c.style.display = ok ? '' : 'none';
+                            if (ok) shown++;
+                        });
+                        document.getElementById('dc-disc-shown').textContent = `${shown} shown`;
+                    };
+                    document.getElementById('dc-disc-filter').addEventListener('input', applyFilter);
+                    bar.querySelectorAll('.dc-std-chip').forEach(ch => {
+                        ch.addEventListener('click', () => {
+                            bar.querySelectorAll('.dc-std-chip').forEach(x => x.classList.remove('active'));
+                            ch.classList.add('active');
+                            activeStd = ch.dataset.std || 'All';
+                            applyFilter();
+                        });
+                    });
+                }
+            }
+
+            // 2. Technical Articles (/article*) -> Auto Table of Contents
+            if (/\/article/i.test(p) && !/\/articles(?:\.html)?$/i.test(p)) {
+                const headings = [...document.querySelectorAll('main h2, article h2, .article-content h2')].filter(h => (h.textContent || '').trim().length > 2);
+                if (headings.length >= 3 && !document.getElementById('dc-article-toc')) {
+                    const toc = document.createElement('nav');
+                    toc.id = 'dc-article-toc';
+                    toc.className = 'dc-article-toc';
+                    toc.setAttribute('aria-label', 'Table of Contents');
+                    const links = headings.map((h, i) => {
+                        if (!h.id) h.id = 'sec-' + (i + 1);
+                        return `<a href="#${h.id}">${h.textContent.trim()}</a>`;
+                    }).join('');
+                    toc.innerHTML = `<strong>In This Guide:</strong><div class="dc-toc-links">${links}</div>`;
+                    headings[0].parentNode.insertBefore(toc, headings[0]);
+                }
+            }
+
+            // 3. FAQ & Glossary instant search filter
+            if (/\/faq(?:\.html)?$/i.test(p)) {
+                const items = [...document.querySelectorAll('.faq-item')];
+                if (items.length && !document.getElementById('dc-util-filter')) {
+                    const box = document.createElement('div');
+                    box.className = 'dc-disc-toolbar';
+                    box.innerHTML = `<input type="search" id="dc-util-filter" placeholder="Search ${items.length} FAQs..." aria-label="Search FAQs">`;
+                    items[0].parentNode.insertBefore(box, items[0]);
+                    document.getElementById('dc-util-filter').addEventListener('input', (e) => {
+                        const q = (e.target.value || '').trim().toLowerCase();
+                        items.forEach(it => { it.style.display = (!q || (it.textContent || '').toLowerCase().includes(q)) ? '' : 'none'; });
+                    });
+                }
+            }
+            if (/\/engineering-glossary(?:\.html)?$/i.test(p)) {
+                const terms = [...document.querySelectorAll('.term-card')];
+                if (terms.length && !document.getElementById('dc-util-filter')) {
+                    const box = document.createElement('div');
+                    box.className = 'dc-disc-toolbar';
+                    box.innerHTML = `<input type="search" id="dc-util-filter" placeholder="Filter ${terms.length} engineering glossary terms..." aria-label="Filter glossary terms">`;
+                    terms[0].parentNode.parentNode.insertBefore(box, terms[0].parentNode);
+                    document.getElementById('dc-util-filter').addEventListener('input', (e) => {
+                        const q = (e.target.value || '').trim().toLowerCase();
+                        terms.forEach(it => { it.style.display = (!q || (it.textContent || '').toLowerCase().includes(q)) ? '' : 'none'; });
+                    });
+                }
+            }
+        } catch (_) {}
     });
 })();
