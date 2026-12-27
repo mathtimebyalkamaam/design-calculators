@@ -781,33 +781,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Ecosystem Cross-Promotion Strip in Footer
     document.addEventListener('DOMContentLoaded', function () {
-        try {
-            const footer = document.querySelector('footer');
-            const footerTarget = footer ? (footer.querySelector('.container') || footer) : null;
-            if (footerTarget && !document.getElementById('dc-ecosystem-strip')) {
-                const eeat = document.createElement('div');
-                eeat.id = 'dc-eeat-bar';
-                eeat.className = 'dc-eeat-bar';
-                eeat.innerHTML = '<span><i class="fas fa-user-check"></i> <strong>Technical Author &amp; Reviewer:</strong> Anil Sharma (Technical Professional with 25+ Years Experience)</span>' +
-                    '<span><i class="fas fa-shield-alt"></i> <strong>Standards Basis:</strong> IEC, IEEE, ISA, ASME &amp; API</span>' +
-                    '<span><i class="fas fa-calendar-check"></i> <strong>Verified:</strong> Dec 2026</span>';
-
-                const strip = document.createElement('div');
-                strip.id = 'dc-ecosystem-strip';
-                strip.className = 'dc-ecosystem-strip';
-                strip.innerHTML =
-                    '<div class="dc-eco-label"><i class="fas fa-compass"></i> <strong>Engineering Wisdom Ecosystem</strong> <span>by Anil Sharma</span></div>' +
-                    '<div class="dc-eco-links">' +
-                        '<a class="dc-eco-pill" href="https://designcalculators.co.in/"><i class="fas fa-calculator"></i><span><strong>Design Calculators</strong><small>IEC / IEEE / ISA / ASME</small></span></a>' +
-                        '<a class="dc-eco-pill" href="https://reliabilitytools.co.in/" target="_blank" rel="noopener"><i class="fas fa-chart-line"></i><span><strong>Reliability Tools</strong><small>RAMS &amp; Maintenance</small></span></a>' +
-                        '<a class="dc-eco-pill" href="https://livesimulators.com/" target="_blank" rel="noopener"><i class="fas fa-wave-square"></i><span><strong>Live Simulators</strong><small>Interactive Virtual Labs</small></span></a>' +
-                    '</div>';
-
-                footerTarget.appendChild(eeat);
-                footerTarget.appendChild(strip);
-            }
-        } catch (_) {}
-
         // #16: Recent Calculations Local History Drawer
         try {
             const HIST_KEY = 'dc_calc_history_v1';
