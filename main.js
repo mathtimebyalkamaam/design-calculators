@@ -915,8 +915,39 @@ document.addEventListener('DOMContentLoaded', () => {
                     bar.className = 'dc-disc-toolbar';
                     bar.innerHTML = `<input type="search" id="dc-disc-filter" placeholder="Filter ${cards.length} calculators by name, formula, or standard..." aria-label="Filter calculators">` +
                         `<div class="dc-std-chips">${stds.map((s, idx) => `<button type="button" class="dc-std-chip${idx === 0 ? ' active' : ''}" data-std="${s}">${s}</button>`).join('')}</div>` +
+                        `<div class="dc-view-switch" role="group" aria-label="Layout view">` +
+                        `<button type="button" class="dc-view-btn active" data-view="grid" title="Card Grid"><i class="fas fa-th-large"></i></button>` +
+                        `<button type="button" class="dc-view-btn" data-view="list" title="Compact List"><i class="fas fa-list"></i></button>` +
+                        `</div>` +
                         `<span id="dc-disc-shown" class="dc-disc-shown">${cards.length} shown</span>`;
                     siloGrid.parentNode.insertBefore(bar, siloGrid);
+
+                    // Flagship Top-3 Split-Card Spotlight (breaks 50-card monotony)
+                    const flagshipHrefs = /electrical/i.test(p) ? ['/arcflash', '/cable-sizing', '/short-circuit']
+                        : /instrumentation/i.test(p) ? ['/orifice-plate', '/valve-cv', '/loop-power-budget']
+                        : ['/pipe-flow', '/pump-head', '/asme-vessel'];
+                    const flagshipCards = flagshipHrefs.map(href => cards.find(c => (c.getAttribute('href') || '').includes(href))).filter(Boolean);
+                    if (flagshipCards.length && !document.getElementById('dc-flagship-row')) {
+                        const fWrap = document.createElement('div');
+                        fWrap.id = 'dc-flagship-row';
+                        fWrap.className = 'dc-flagship-row';
+                        fWrap.innerHTML = `<div class="dc-flagship-label"><i class="fas fa-star"></i> Most Popular Engineering Tools</div>` +
+                            `<div class="dc-flagship-grid">${flagshipCards.map(c => {
+                                const title = (c.querySelector('span')?.textContent || '').trim();
+                                const desc = (c.querySelector('p')?.textContent || '').trim();
+                                const iconCls = (c.querySelector('i')?.className || 'fas fa-calculator');
+                                const href = c.getAttribute('href');
+                                return `<a class="dc-flagship-card" href="${href}"><div class="dc-fc-icon"><i class="${iconCls}"></i></div><div class="dc-fc-body"><strong>${title}</strong><span>${desc}</span></div><span class="dc-fc-cta">Open &rarr;</span></a>`;
+                            }).join('')}</div>`;
+                        bar.parentNode.insertBefore(fWrap, bar);
+                    }
+
+                    const emptyBox = document.createElement('div');
+                    emptyBox.id = 'dc-disc-empty';
+                    emptyBox.className = 'dc-disc-empty';
+                    emptyBox.style.display = 'none';
+                    emptyBox.innerHTML = `No matching calculators found. <button type="button" id="dc-disc-reset">Reset Filters</button>`;
+                    siloGrid.parentNode.insertBefore(emptyBox, siloGrid.nextSibling);
 
                     let activeStd = 'All';
                     const applyFilter = () => {
@@ -931,6 +962,7 @@ document.addEventListener('DOMContentLoaded', () => {
                             if (ok) shown++;
                         });
                         document.getElementById('dc-disc-shown').textContent = `${shown} shown`;
+                        emptyBox.style.display = shown === 0 ? 'block' : 'none';
                     };
                     document.getElementById('dc-disc-filter').addEventListener('input', applyFilter);
                     bar.querySelectorAll('.dc-std-chip').forEach(ch => {
@@ -940,6 +972,19 @@ document.addEventListener('DOMContentLoaded', () => {
                             activeStd = ch.dataset.std || 'All';
                             applyFilter();
                         });
+                    });
+                    bar.querySelectorAll('.dc-view-btn').forEach(vb => {
+                        vb.addEventListener('click', () => {
+                            bar.querySelectorAll('.dc-view-btn').forEach(x => x.classList.remove('active'));
+                            vb.classList.add('active');
+                            siloGrid.classList.toggle('dc-compact-list', vb.dataset.view === 'list');
+                        });
+                    });
+                    document.getElementById('dc-disc-reset').addEventListener('click', () => {
+                        document.getElementById('dc-disc-filter').value = '';
+                        activeStd = 'All';
+                        bar.querySelectorAll('.dc-std-chip').forEach((x, idx) => x.classList.toggle('active', idx === 0));
+                        applyFilter();
                     });
                 }
             }
