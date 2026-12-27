@@ -46,6 +46,15 @@ test('Non-Calculator Pages Hygiene, SEO, Links & UI Audit', () => {
     if (/^index(?:ele|inst|mech)\.html$/i.test(f)) {
       if (!/content=["']noindex,\s*follow["']/i.test(h)) legacyNoindex.push(f);
     }
+
+    if (/^(?:electrical|instrumentation|mechanical)-calculators\.html$/i.test(f)) {
+      assert.ok(h.includes('dc-standards-wrap'), `${f} missing dc-standards-wrap`);
+      assert.ok(h.includes('dc-faq-wrap'), `${f} missing dc-faq-wrap`);
+      assert.ok(h.includes('workflow-spotlight-banner'), `${f} missing workflow-spotlight-banner`);
+      assert.ok(!/max-width:\s*900px/i.test(h), `${f} still has narrow 900px cap`);
+      assert.ok(!/<h2[^>]*font-size:\s*2\.5rem/i.test(h), `${f} has h2 larger than h1`);
+      assert.ok(!/built around two\s+primary frameworks/i.test(h), `${f} has two-vs-four frameworks copy bug`);
+    }
   }
 
   assert.deepEqual(mojibake, [], `Mojibake found in: ${mojibake.join(', ')}`);
