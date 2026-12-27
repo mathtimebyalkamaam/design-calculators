@@ -989,8 +989,19 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
             }
 
-            // 2. Technical Articles (/article*) -> Auto Table of Contents
+            // 2. Technical Articles (/article*) -> Auto Table of Contents + Reading Progress Bar
             if (/\/article/i.test(p) && !/\/articles(?:\.html)?$/i.test(p)) {
+                if (!document.getElementById('dc-read-progress')) {
+                    const prog = document.createElement('div');
+                    prog.id = 'dc-read-progress';
+                    prog.className = 'dc-read-progress';
+                    document.body.appendChild(prog);
+                    window.addEventListener('scroll', () => {
+                        const docEl = document.documentElement;
+                        const max = docEl.scrollHeight - docEl.clientHeight;
+                        prog.style.width = (max > 0 ? Math.min(100, (window.scrollY / max) * 100) : 0) + '%';
+                    }, { passive: true });
+                }
                 const headings = [...document.querySelectorAll('main h2, article h2, .article-content h2')].filter(h => (h.textContent || '').trim().length > 2);
                 if (headings.length >= 3 && !document.getElementById('dc-article-toc')) {
                     const toc = document.createElement('nav');
@@ -1001,36 +1012,55 @@ document.addEventListener('DOMContentLoaded', () => {
                         if (!h.id) h.id = 'sec-' + (i + 1);
                         return `<a href="#${h.id}">${h.textContent.trim()}</a>`;
                     }).join('');
-                    toc.innerHTML = `<strong>In This Guide:</strong><div class="dc-toc-links">${links}</div>`;
+                    toc.innerHTML = `<div class="dc-toc-head"><strong>In This Guide</strong><button type="button" class="dc-print-guide-btn" onclick="window.print()"><i class="fas fa-print"></i> Print Guide</button></div><div class="dc-toc-links">${links}</div>`;
                     headings[0].parentNode.insertBefore(toc, headings[0]);
                 }
             }
 
-            // 3. FAQ & Glossary instant search filter
+            // 3. FAQ & Glossary instant search filter + Expand/Collapse + A-Z Jump Bar
             if (/\/faq(?:\.html)?$/i.test(p)) {
                 const items = [...document.querySelectorAll('.faq-item')];
                 if (items.length && !document.getElementById('dc-util-filter')) {
                     const box = document.createElement('div');
                     box.className = 'dc-disc-toolbar';
-                    box.innerHTML = `<input type="search" id="dc-util-filter" placeholder="Search ${items.length} FAQs..." aria-label="Search FAQs">`;
+                    box.innerHTML = `<input type="search" id="dc-util-filter" placeholder="Search ${items.length} FAQs..." aria-label="Search FAQs">` +
+                        `<button type="button" id="dc-faq-expand" class="dc-std-chip">Expand All</button>` +
+                        `<button type="button" id="dc-faq-collapse" class="dc-std-chip">Collapse All</button>`;
                     items[0].parentNode.insertBefore(box, items[0]);
                     document.getElementById('dc-util-filter').addEventListener('input', (e) => {
                         const q = (e.target.value || '').trim().toLowerCase();
                         items.forEach(it => { it.style.display = (!q || (it.textContent || '').toLowerCase().includes(q)) ? '' : 'none'; });
                     });
+                    document.getElementById('dc-faq-expand').addEventListener('click', () => items.forEach(it => it.classList.add('active')));
+                    document.getElementById('dc-faq-collapse').addEventListener('click', () => items.forEach(it => it.classList.remove('active')));
                 }
             }
             if (/\/engineering-glossary(?:\.html)?$/i.test(p)) {
                 const terms = [...document.querySelectorAll('.term-card')];
                 if (terms.length && !document.getElementById('dc-util-filter')) {
+                    const letters = [...new Set(terms.map(t => ((t.querySelector('h3, strong, .term-title') || t).textContent || '').trim().charAt(0).toUpperCase()).filter(c => /[A-Z]/.test(c)))].sort();
                     const box = document.createElement('div');
                     box.className = 'dc-disc-toolbar';
-                    box.innerHTML = `<input type="search" id="dc-util-filter" placeholder="Filter ${terms.length} engineering glossary terms..." aria-label="Filter glossary terms">`;
+                    box.innerHTML = `<input type="search" id="dc-util-filter" placeholder="Filter ${terms.length} engineering glossary terms..." aria-label="Filter glossary terms">` +
+                        `<div class="dc-az-bar"><button type="button" class="dc-std-chip active" data-az="ALL">All</button>${letters.map(l => `<button type="button" class="dc-std-chip" data-az="${l}">${l}</button>`).join('')}</div>`;
                     terms[0].parentNode.parentNode.insertBefore(box, terms[0].parentNode);
-                    document.getElementById('dc-util-filter').addEventListener('input', (e) => {
-                        const q = (e.target.value || '').trim().toLowerCase();
-                        terms.forEach(it => { it.style.display = (!q || (it.textContent || '').toLowerCase().includes(q)) ? '' : 'none'; });
-                    });
+                    let activeAz = 'ALL';
+                    const filterTerms = () => {
+                        const q = (document.getElementById('dc-util-filter').value || '').trim().toLowerCase();
+                        terms.forEach(it => {
+                            const title = ((it.querySelector('h3, strong, .term-title') || it).textContent || '').trim();
+                            const matchQ = !q || (it.textContent || '').toLowerCase().includes(q);
+                            const matchAz = activeAz === 'ALL' || title.toUpperCase().startsWith(activeAz);
+                            it.style.display = (matchQ && matchAz) ? '' : 'none';
+                        });
+                    };
+                    document.getElementById('dc-util-filter').addEventListener('input', filterTerms);
+                    box.querySelectorAll('[data-az]').forEach(b => b.addEventListener('click', () => {
+                        box.querySelectorAll('[data-az]').forEach(x => x.classList.remove('active'));
+                        b.classList.add('active');
+                        activeAz = b.dataset.az;
+                        filterTerms();
+                    }));
                 }
             }
         } catch (_) {}
