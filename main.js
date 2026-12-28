@@ -269,6 +269,20 @@ document.addEventListener('DOMContentLoaded', () => {
         return null;
     }
 
+    function ensureExcelJS() {
+        if (typeof window.ExcelJS !== 'undefined') return Promise.resolve(window.ExcelJS);
+        if (typeof navigator !== 'undefined' && /jsdom/i.test(navigator.userAgent || '')) {
+            return Promise.reject(new Error('JSDOM dry-run'));
+        }
+        return new Promise((resolve, reject) => {
+            const s = document.createElement('script');
+            s.src = 'https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js';
+            s.onload = () => (typeof window.ExcelJS !== 'undefined' ? resolve(window.ExcelJS) : reject(new Error('ExcelJS unavailable')));
+            s.onerror = () => reject(new Error('ExcelJS load failed'));
+            document.head.appendChild(s);
+        });
+    }
+
     window.exportCalculationToCSV = function () {
         const resultsRoot = findResultsRoot();
         if (resultsRoot && !isElementVisible(resultsRoot)) {
@@ -276,11 +290,10 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
 
-        const rows = [];
         const pageHeading = cleanCellText(document.querySelector('main h1, h1')) || document.title;
-        rows.push(['Calculation Report', pageHeading]);
-        rows.push(['Exported At', new Date().toISOString()]);
-        rows.push([]);
+        const pageUrl = document.querySelector('link[rel="canonical"]')?.href || window.location.href.split('?')[0];
+        const exportedAt = new Date().toISOString().replace('T', ' ').substring(0, 19);
+        const promoRemark = 'Engineering Wisdom Ecosystem by Anil Sharma: Design Calculators (https://designcalculators.co.in) | Reliability Tools — MTBF, Weibull, FMEA & IEC 61508 (https://reliabilitytools.co.in) | Live Simulators — Real-Time Physics & Control Labs (https://livesimulators.com)';
 
         const inputScope = document.querySelector('main') || document.body;
         const inputRows = [];
@@ -311,28 +324,22 @@ document.addEventListener('DOMContentLoaded', () => {
             inputRows.push([labelText, valText]);
         });
 
-        if (inputRows.length) {
-            rows.push(['--- Design Inputs ---', '']);
-            rows.push(['Parameter', 'Value']);
-            inputRows.forEach(r => rows.push(r));
-            rows.push([]);
-        }
-
         const scope = resultsRoot || document.querySelector('main') || document.body;
+        const outputBlocks = [];
         let capturedOutputs = 0;
 
         scope.querySelectorAll('table').forEach(tbl => {
             const trs = tbl.querySelectorAll('tr');
             if (!trs.length) return;
-            rows.push(['--- Calculation Results ---', '']);
+            const tableRows = [];
             trs.forEach(tr => {
                 const cells = Array.from(tr.querySelectorAll('th, td')).map(c => cleanCellText(c));
                 if (cells.some(Boolean)) {
-                    rows.push(cells);
+                    tableRows.push(cells);
                     capturedOutputs++;
                 }
             });
-            rows.push([]);
+            if (tableRows.length) outputBlocks.push({ title: '--- Calculation Results ---', rows: tableRows });
         });
 
         if (!capturedOutputs) {
@@ -344,9 +351,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (lbl && val && lbl !== val) metricRows.push([lbl, val]);
             });
             if (metricRows.length) {
-                rows.push(['--- Summary Metrics ---', '']);
-                rows.push(['Metric', 'Value']);
-                metricRows.forEach(r => rows.push(r));
+                outputBlocks.push({ title: '--- Summary Metrics ---', rows: [['Metric', 'Value'], ...metricRows] });
                 capturedOutputs += metricRows.length;
             }
         }
@@ -356,17 +361,122 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
 
-        const csvContent = '\uFEFF' + rows.map(r => r.map(escapeCsv).join(',')).join('\r\n');
-        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-        const url = URL.createObjectURL(blob);
         const slug = (window.location.pathname.split('/').pop() || 'calculation').replace(/\.html$/i, '') || 'calculation';
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `${slug}-calculation.csv`;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+        const fallbackCsv = () => {
+            const rows = [
+                ['Website', 'Design Calculators (https://designcalculators.co.in)'],
+                ['Calculation Report', pageHeading],
+                ['Tool URL', pageUrl],
+                ['Exported At', exportedAt],
+                ['Ecosystem Remark', promoRemark],
+                []
+            ];
+            if (inputRows.length) {
+                rows.push(['--- Design Inputs ---', '']);
+                rows.push(['Parameter', 'Value']);
+                inputRows.forEach(r => rows.push(r));
+                rows.push([]);
+            }
+            outputBlocks.forEach(blk => {
+                rows.push([blk.title, '']);
+                blk.rows.forEach(r => rows.push(r));
+                rows.push([]);
+            });
+            const csvContent = '\uFEFF' + rows.map(r => r.map(escapeCsv).join(',')).join('\r\n');
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `${slug}-calculation.csv`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+        };
+
+        ensureExcelJS().then(async (ExcelJS) => {
+            const wb = new ExcelJS.Workbook();
+            wb.creator = 'Anil Sharma — Design Calculators';
+            wb.company = 'Design Calculators (https://designcalculators.co.in)';
+            const ws = wb.addWorksheet('Calculation Sheet');
+            ws.columns = [{ width: 38 }, { width: 28 }, { width: 26 }, { width: 30 }];
+
+            const r1 = ws.addRow(['Design Calculators — ' + pageHeading]);
+            ws.mergeCells('A1:D1');
+            r1.font = { bold: true, size: 13, color: { argb: 'FFFFFFFF' } };
+            r1.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1E3A8A' } };
+            r1.height = 24;
+
+            const r2 = ws.addRow(['Website: Design Calculators', 'URL: ' + pageUrl, 'Author: Anil Sharma (25+ Yrs Exp.)', 'Exported: ' + exportedAt]);
+            r2.font = { bold: true, size: 10, color: { argb: 'FF0F172A' } };
+            r2.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE2E8F0' } };
+
+            const r3 = ws.addRow([promoRemark]);
+            ws.mergeCells('A3:D3');
+            r3.font = { italic: true, size: 9.5, color: { argb: 'FF1E40AF' } };
+            r3.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFEFF6FF' } };
+            r3.alignment = { wrapText: true };
+            r3.height = 28;
+            ws.addRow([]);
+
+            if (inputRows.length) {
+                const hdrIn = ws.addRow(['1. DESIGN INPUT PARAMETERS (Edit Blue Cells)', 'Value', 'Status']);
+                ws.mergeCells('C' + hdrIn.number + ':D' + hdrIn.number);
+                hdrIn.font = { bold: true, color: { argb: 'FFFFFFFF' } };
+                hdrIn.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF2563EB' } };
+                inputRows.forEach(r => {
+                    const row = ws.addRow([r[0], r[1], 'Editable Input']);
+                    const valCell = row.getCell(2);
+                    valCell.protection = { locked: false };
+                    valCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFDBEAFE' } };
+                    valCell.font = { bold: true, color: { argb: 'FF1E3A8A' } };
+                });
+                ws.addRow([]);
+            }
+
+            outputBlocks.forEach(blk => {
+                const hdrOut = ws.addRow([blk.title.replace(/---/g, '').trim() + ' (Locked)', 'Value']);
+                ws.mergeCells('B' + hdrOut.number + ':D' + hdrOut.number);
+                hdrOut.font = { bold: true, color: { argb: 'FFFFFFFF' } };
+                hdrOut.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF059669' } };
+                blk.rows.forEach(r => {
+                    const row = ws.addRow(r);
+                    if (row.getCell(2)) row.getCell(2).font = { bold: true };
+                });
+                ws.addRow([]);
+            });
+
+            const rFoot = ws.addRow(['Remark & Ecosystem Promotion (Locked): ' + promoRemark + ' | Guidance only — verify against project codes.']);
+            ws.mergeCells('A' + rFoot.number + ':D' + rFoot.number);
+            rFoot.font = { italic: true, size: 9, color: { argb: 'FF475569' } };
+            rFoot.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF1F5F9' } };
+            rFoot.alignment = { wrapText: true };
+            rFoot.height = 30;
+
+            await ws.protect('DC-AnilSharma-2026', {
+                selectLockedCells: false,
+                selectUnlockedCells: true,
+                formatCells: false,
+                formatColumns: false,
+                formatRows: false,
+                insertColumns: false,
+                insertRows: false,
+                deleteColumns: false,
+                deleteRows: false
+            });
+
+            const buf = await wb.xlsx.writeBuffer();
+            const blob = new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `${slug}-calculation.xlsx`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+        }).catch(fallbackCsv);
     };
 
     window.printCalculationReport = function () {
